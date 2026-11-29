@@ -10,12 +10,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let langIndex = 0;
   const t = (key, ...args) => {
-    const arr = L[key];
+    const arr = typeof L !== "undefined" ? L[key] : null;
     let s = arr ? (arr[langIndex] ?? arr[0]) : key;
     args.forEach((v, i) => { s = s.replace(`{${i}}`, v); });
     return s;
   };
-  const currentLang = () => LANGS[langIndex] || "en";
+  const currentLang = () => (typeof LANGS !== "undefined" && LANGS[langIndex]) || "en";
 
   let customRecipes = read("mpd_custom_recipes", []);
   let generatedSuggestions = [];
@@ -36,6 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const toast = msg => {
     const el = $("toast");
+    if (!el) return;
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(toast._t);
@@ -46,21 +47,37 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!store.set(key, JSON.stringify(val))) toast(t("saveFail"));
   };
 
-  const allRecipes = () => [...customRecipes, ...RECIPES];
+  const allRecipes = () => [...customRecipes, ...(typeof RECIPES !== "undefined" ? RECIPES : [])];
   const recipeTitle = r => Array.isArray(r.title) ? (r.title[langIndex] ?? r.title[0]) : r.title;
-  const recipeSteps = r => Array.isArray(r.steps) ? (r.steps[langIndex] ?? r.steps[0]) : r.steps;
+  const recipeSteps = r => {
+    if (Array.isArray(r.steps)) {
+      const candidate = r.steps[langIndex] ?? r.steps[0];
+      return Array.isArray(candidate) ? candidate : [candidate];
+    }
+    return [r.steps || t("defaultSteps")];
+  };
+
+  const formatIngredient = raw => {
+    const clean = String(raw || "").trim();
+    if (!clean) return "";
+    const low = clean.toLowerCase();
+    const entry = typeof INGREDIENT_LABELS !== "undefined" ? INGREDIENT_LABELS[low] : null;
+    if (Array.isArray(entry)) return entry[langIndex] ?? entry[0];
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+  };
 
   const calcRecipeNutrition = (ings = [], servings = 1) => {
     const mult = Math.max(1, Number(servings) || 1);
+    const db = typeof NUTRITION_DB !== "undefined" ? NUTRITION_DB : {};
     let kcal = 0, p = 0, c = 0, f = 0;
 
     ings.forEach(raw => {
       const low = String(raw || "").trim().toLowerCase();
       if (!low) return;
-      let match = NUTRITION_DB[low];
+      let match = db[low];
       if (!match) {
-        const foundKey = Object.keys(NUTRITION_DB).find(k => low.includes(k) || k.includes(low));
-        match = foundKey ? NUTRITION_DB[foundKey] : { kcal: 85, p: 3, c: 12, f: 2.5 };
+        const foundKey = Object.keys(db).find(k => low.includes(k) || k.includes(low));
+        match = foundKey ? db[foundKey] : { kcal: 85, p: 3, c: 12, f: 2.5 };
       }
       kcal += match.kcal * mult;
       p += match.p * mult;
@@ -78,12 +95,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const applyTheme = dark => {
     document.documentElement.classList.toggle("dark", dark);
-    $("btnTheme").textContent = dark ? "☀️" : "🌙";
+    if ($("btnTheme")) $("btnTheme").textContent = dark ? "☀️" : "🌙";
     store.set("mpd_dark", dark ? "1" : "0");
   };
   const savedDark = store.get("mpd_dark");
   applyTheme(savedDark === null ? true : savedDark === "1");
-  $("btnTheme").addEventListener("click", () => applyTheme(!document.documentElement.classList.contains("dark")));
+  $("btnTheme")?.addEventListener("click", () => applyTheme(!document.documentElement.classList.contains("dark")));
 
   const NAV_ITEMS = [
     { id: "recipes", icon: "🍽️", key: "nav_recipes" },
@@ -105,13 +122,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (id === "community") renderPosts();
   };
 
-  $("bottomNav").innerHTML = NAV_ITEMS.map(item =>
-    `<button class="bottom-btn" data-tab="${item.id}" type="button"><span class="icon" aria-hidden="true">${item.icon}</span><span data-t="${item.key}"></span></button>`
-  ).join("");
-  $("bottomNav").addEventListener("click", e => {
-    const btn = e.target.closest(".bottom-btn");
-    if (btn) switchTab(btn.dataset.tab);
-  });
+  if ($("bottomNav")) {
+    $("bottomNav").innerHTML = NAV_ITEMS.map(item =>
+      `<button class="bottom-btn" data-tab="${item.id}" type="button"><span class="icon" aria-hidden="true">${item.icon}</span><span data-t="${item.key}"></span></button>`
+    ).join("");
+    $("bottomNav").addEventListener("click", e => {
+      const btn = e.target.closest(".bottom-btn");
+      if (btn) switchTab(btn.dataset.tab);
+    });
+  }
 
   let onModalClose = null;
   const openModal = (title, html, onClose = null) => {
@@ -127,56 +146,67 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     $("modal").classList.remove("open");
   };
-  $("btnCloseModal").addEventListener("click", closeModal);
-  $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("modal").classList.contains("open")) closeModal(); });
+  $("btnCloseModal")?.addEventListener("click", closeModal);
+  $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("modal")?.classList.contains("open")) closeModal(); });
 
   const populateSelects = () => {
-    const prevDiet = $("diet").value;
-    const prevTime = $("time").value;
-    const prevCuisine = $("cuisine").value;
-    const prevShopCat = $("shopCat").value;
+    const prevDiet = $("diet")?.value || "";
+    const prevTime = $("time")?.value || "";
+    const prevCuisine = $("cuisine")?.value || "";
+    const prevShopCat = $("shopCat")?.value || "";
+    const langs = typeof LANGS !== "undefined" ? LANGS : ["en"];
 
-    $("diet").innerHTML = [
-      ["", t("optAllDiets")],
-      ["veg", t("diet_veg")],
-      ["vegan", t("diet_vegan")],
-      ["gf", t("diet_gf")],
-      ["lowcarb", t("diet_lowcarb")]
-    ].map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+    if ($("diet")) {
+      $("diet").innerHTML = [
+        ["", t("optAllDiets")],
+        ["veg", t("diet_veg")],
+        ["vegan", t("diet_vegan")],
+        ["gf", t("diet_gf")],
+        ["lowcarb", t("diet_lowcarb")]
+      ].map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+    }
 
-    $("time").innerHTML = [
-      ["", t("optAnyTime")],
-      ["15", `≤ 15 ${t("min")}`],
-      ["20", `≤ 20 ${t("min")}`],
-      ["30", `≤ 30 ${t("min")}`]
-    ].map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+    if ($("time")) {
+      $("time").innerHTML = [
+        ["", t("optAnyTime")],
+        ["15", `≤ 15 ${t("min")}`],
+        ["20", `≤ 20 ${t("min")}`],
+        ["30", `≤ 30 ${t("min")}`]
+      ].map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+    }
 
-    $("cuisine").innerHTML = [
-      ["", t("optAllCats")],
-      ["italian", t("cu_italian")],
-      ["med", t("cu_med")],
-      ["asian", t("cu_asian")],
-      ["classic", t("cu_classic")],
-      ["dessert", t("cu_dessert")],
-      ["quick", t("cu_quick")],
-      ["creative", t("cu_creative")]
-    ].map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+    if ($("cuisine")) {
+      $("cuisine").innerHTML = [
+        ["", t("optAllCats")],
+        ["italian", t("cu_italian")],
+        ["med", t("cu_med")],
+        ["asian", t("cu_asian")],
+        ["classic", t("cu_classic")],
+        ["dessert", t("cu_dessert")],
+        ["quick", t("cu_quick")],
+        ["creative", t("cu_creative")]
+      ].map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+    }
 
-    $("shopCat").innerHTML = CATS.map(c => `<option value="${c}">${t("c_" + c)}</option>`).join("");
+    if ($("shopCat") && typeof CATS !== "undefined") {
+      $("shopCat").innerHTML = CATS.map(c => `<option value="${c}">${t("c_" + c)}</option>`).join("");
+    }
 
-    if (prevDiet) $("diet").value = prevDiet;
-    if (prevTime) $("time").value = prevTime;
-    if (prevCuisine) $("cuisine").value = prevCuisine;
-    if (prevShopCat) $("shopCat").value = prevShopCat;
+    if ($("diet") && prevDiet) $("diet").value = prevDiet;
+    if ($("time") && prevTime) $("time").value = prevTime;
+    if ($("cuisine") && prevCuisine) $("cuisine").value = prevCuisine;
+    if ($("shopCat") && prevShopCat) $("shopCat").value = prevShopCat;
+    if ($("langSelect")) $("langSelect").value = langs[langIndex] || "en";
   };
 
   const applyLanguage = idx => {
-    langIndex = (idx >= 0 && idx < LANGS.length) ? idx : 0;
-    const code = LANGS[langIndex];
+    const langs = typeof LANGS !== "undefined" ? LANGS : ["en"];
+    langIndex = (idx >= 0 && idx < langs.length) ? idx : 0;
+    const code = langs[langIndex];
     document.documentElement.lang = code;
     document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
-    $("langSelect").value = code;
+    if ($("langSelect")) $("langSelect").value = code;
     store.set("mpd_lang", code);
 
     document.querySelectorAll("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
@@ -192,13 +222,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (activeTab === "community") renderPosts();
   };
 
-  $("langSelect").addEventListener("change", e => {
-    const idx = LANGS.indexOf(e.target.value);
+  $("langSelect")?.addEventListener("change", e => {
+    const langs = typeof LANGS !== "undefined" ? LANGS : ["en"];
+    const idx = langs.indexOf(e.target.value);
     applyLanguage(idx >= 0 ? idx : 0);
   });
 
   const parseTypedIngredients = () =>
-    $("ingredientInput").value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+    ($("ingredientInput")?.value || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
 
   const activeIngredients = () => {
     const set = new Set(selectedIngs);
@@ -207,11 +238,13 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const updateSelectedCount = () => {
-    $("selectedCount").textContent = activeIngredients().length;
+    if ($("selectedCount")) $("selectedCount").textContent = activeIngredients().length;
   };
 
   const renderQuickTags = () => {
-    $("quickTags").innerHTML = QUICK_TAGS.map(q => {
+    if (!$("quickTags")) return;
+    const tags = typeof QUICK_TAGS !== "undefined" ? QUICK_TAGS : [];
+    $("quickTags").innerHTML = tags.map(q => {
       const sel = selectedIngs.has(q.id);
       const lbl = q.labels[langIndex] ?? q.labels[0];
       return `<button type="button" class="chip ${sel ? "selected" : ""}" data-ing="${q.id}">${q.emoji} ${lbl}</button>`;
@@ -219,7 +252,7 @@ document.addEventListener("DOMContentLoaded", () => {
     updateSelectedCount();
   };
 
-  $("quickTags").addEventListener("click", e => {
+  $("quickTags")?.addEventListener("click", e => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
     const id = chip.dataset.ing;
@@ -229,14 +262,15 @@ document.addEventListener("DOMContentLoaded", () => {
     renderQuickTags();
   });
 
-  $("ingredientInput").addEventListener("input", updateSelectedCount);
+  $("ingredientInput")?.addEventListener("input", updateSelectedCount);
 
-  $("btnVoice").addEventListener("click", () => {
+  $("btnVoice")?.addEventListener("click", () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { toast(t("voiceUnsupported")); return; }
     try {
       const rec = new SR();
-      rec.lang = LOCALES[currentLang()] || "en-US";
+      const locs = typeof LOCALES !== "undefined" ? LOCALES : {};
+      rec.lang = locs[currentLang()] || "en-US";
       rec.interimResults = false;
       rec.onresult = ev => {
         const spoken = Array.from(ev.results).map(r => r[0].transcript).join(", ");
@@ -252,32 +286,71 @@ document.addEventListener("DOMContentLoaded", () => {
   const analyzeImageColors = imgEl => {
     try {
       const c = document.createElement("canvas");
-      c.width = 48; c.height = 48;
+      c.width = 56; c.height = 56;
       const ctx = c.getContext("2d");
-      ctx.drawImage(imgEl, 0, 0, 48, 48);
-      const data = ctx.getImageData(0, 0, 48, 48).data;
-      let red = 0, green = 0, yellow = 0, orange = 0, light = 0;
+      ctx.drawImage(imgEl, 0, 0, 56, 56);
+      const data = ctx.getImageData(0, 0, 56, 56).data;
+      let red = 0, green = 0, yellow = 0, orange = 0, light = 0, dark = 0;
       for (let i = 0; i < data.length; i += 4) {
         const r = data[i], g = data[i + 1], b = data[i + 2];
         if (r > 150 && g < 95 && b < 95) red++;
+        else if (r > 175 && g > 95 && g < 160 && b < 80) orange++;
         else if (g > r + 18 && g > b + 18) green++;
-        else if (r > 170 && g > 140 && b < 110) yellow++;
-        else if (r > 180 && g > 95 && g < 160 && b < 80) orange++;
-        else if (r > 195 && g > 195 && b > 185) light++;
+        else if (r > 165 && g > 135 && b < 110) yellow++;
+        else if (r > 190 && g > 190 && b > 180) light++;
+        else if (r < 75 && g < 75 && b < 85) dark++;
       }
       return [
         { color: "red", v: red },
-        { color: "green", v: green },
-        { color: "yellow", v: yellow },
         { color: "orange", v: orange },
-        { color: "light", v: light }
-      ].sort((a, b) => b.v - a.v).slice(0, 2).map(s => s.color);
+        { color: "yellow", v: yellow },
+        { color: "light", v: light },
+        { color: "dark", v: dark },
+        { color: "green", v: green }
+      ].sort((a, b) => b.v - a.v).slice(0, 3).map(s => s.color);
     } catch {
-      return ["red", "green"];
+      return ["red", "orange", "light"];
     }
   };
 
+  const detectWithGeminiVision = async (apiKey, dataUrl) => {
+    const scanItems = typeof KNOWN_SCAN_ITEMS !== "undefined" ? KNOWN_SCAN_ITEMS : [];
+    const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(dataUrl || "");
+    if (!match || !apiKey) return null;
+    const [, mimeType, base64Data] = match;
+    const allowedKeys = scanItems.map(x => x.key);
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              {
+                text: `Look at this image and identify which ingredients from this list are visibly present: ${allowedKeys.join(", ")}. Return ONLY a JSON array of matching keys from that list, e.g. ["carrots","garlic","onion"].`
+              },
+              {
+                inlineData: { mimeType, data: base64Data }
+              }
+            ]
+          }]
+        })
+      }
+    );
+
+    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+    const json = await res.json();
+    const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const jsonMatch = /\[[\s\S]*?\]/.exec(text);
+    const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : [];
+    const valid = parsed.map(k => String(k || "").trim().toLowerCase()).filter(k => allowedKeys.includes(k));
+    return [...new Set(valid)];
+  };
+
   const openScanModal = () => {
+    const scanItems = typeof KNOWN_SCAN_ITEMS !== "undefined" ? KNOWN_SCAN_ITEMS : [];
     let stream = null;
     const stopStream = () => {
       if (stream) {
@@ -285,12 +358,16 @@ document.addEventListener("DOMContentLoaded", () => {
         stream = null;
       }
     };
+    const savedKey = store.get("mpd_gemini_key") || "";
 
     openModal(
       t("scanTitle"),
       `
       <div class="field">
         <div class="hint">${t("scanHint")}</div>
+        <label>${t("geminiKeyLbl")}
+          <input id="scanGeminiKey" type="password" value="${savedKey}" placeholder="${t("geminiKeyPh")}" autocomplete="off">
+        </label>
         <div class="row">
           <button type="button" class="iconbtn" id="scanStartCam">${t("openCamera")}</button>
           <label class="iconbtn" style="cursor:pointer;">
@@ -304,6 +381,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <canvas id="scanCanvas" style="display:none;"></canvas>
         <button type="button" class="primary-btn" id="scanDetect" disabled>${t("detectIngredients")}</button>
         <div id="scanResults" style="display:none;">
+          <div class="hint" id="scanModeNote" style="margin-bottom:6px;"></div>
           <div class="hint" style="margin-bottom:8px;">${t("detectedLabel")}</div>
           <div class="chips" id="scanChips"></div>
           <button type="button" class="primary-btn" id="scanApply" style="margin-top:10px;">${t("applyDetected")}</button>
@@ -319,6 +397,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const snapBtn = $("scanSnap");
     const detectBtn = $("scanDetect");
     const resultsBox = $("scanResults");
+    const modeNote = $("scanModeNote");
     const chipsBox = $("scanChips");
     let pickedScan = new Set();
 
@@ -332,7 +411,7 @@ document.addEventListener("DOMContentLoaded", () => {
       resultsBox.style.display = "none";
     };
 
-    $("scanStartCam").addEventListener("click", async () => {
+    $("scanStartCam")?.addEventListener("click", async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         toast(t("cameraUnavailable"));
         return;
@@ -350,7 +429,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    snapBtn.addEventListener("click", () => {
+    snapBtn?.addEventListener("click", () => {
       if (!video.videoWidth) return;
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
@@ -358,7 +437,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showImage(canvas.toDataURL("image/jpeg", 0.85));
     });
 
-    $("scanFile").addEventListener("change", e => {
+    $("scanFile")?.addEventListener("change", e => {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
@@ -366,44 +445,63 @@ document.addEventListener("DOMContentLoaded", () => {
       reader.readAsDataURL(file);
     });
 
-    detectBtn.addEventListener("click", () => {
+    const renderCandidates = (candidates, usedAi) => {
+      pickedScan = new Set(candidates.map(c => c.key));
+      detectBtn.textContent = t("detectIngredients");
+      detectBtn.disabled = false;
+      modeNote.textContent = usedAi ? "✨ Gemini Vision" : t("visionFallback");
+
+      const renderScanChips = () => {
+        chipsBox.innerHTML = candidates.map(c => {
+          const active = pickedScan.has(c.key);
+          const lbl = c.labels[langIndex] ?? c.labels[0];
+          return `<button type="button" class="chip ${active ? "selected" : ""}" data-sk="${c.key}">${lbl}</button>`;
+        }).join("");
+      };
+      renderScanChips();
+      resultsBox.style.display = "block";
+
+      chipsBox.onclick = ev => {
+        const chip = ev.target.closest(".chip");
+        if (!chip) return;
+        const sk = chip.dataset.sk;
+        if (pickedScan.has(sk)) pickedScan.delete(sk);
+        else pickedScan.add(sk);
+        renderScanChips();
+      };
+    };
+
+    detectBtn?.addEventListener("click", async () => {
+      const apiKey = String($("scanGeminiKey")?.value || "").trim();
+      if (apiKey) store.set("mpd_gemini_key", apiKey);
+      else store.del("mpd_gemini_key");
+
       detectBtn.disabled = true;
       detectBtn.textContent = t("analyzing");
 
+      if (apiKey && preview.src.startsWith("data:image/")) {
+        try {
+          const keys = await detectWithGeminiVision(apiKey, preview.src);
+          if (keys && keys.length) {
+            const aiCandidates = keys.map(k => scanItems.find(x => x.key === k)).filter(Boolean);
+            renderCandidates(aiCandidates, true);
+            return;
+          }
+        } catch {}
+      }
+
       setTimeout(() => {
-        const nameSeed = ($("scanFile").files?.[0]?.name || "").toLowerCase();
-        const byName = KNOWN_SCAN_ITEMS.filter(it => nameSeed.includes(it.key));
+        const nameSeed = ($("scanFile")?.files?.[0]?.name || "").toLowerCase();
+        const byName = scanItems.filter(it => nameSeed.includes(it.key));
         const dominantColors = analyzeImageColors(preview);
-        const byColor = KNOWN_SCAN_ITEMS.filter(it => dominantColors.includes(it.color));
+        const byColor = scanItems.filter(it => dominantColors.includes(it.color));
         const merged = [...new Map([...byName, ...byColor].map(x => [x.key, x])).values()].slice(0, 5);
-        const candidates = merged.length ? merged : KNOWN_SCAN_ITEMS.slice(0, 4);
-
-        pickedScan = new Set(candidates.map(c => c.key));
-        detectBtn.textContent = t("detectIngredients");
-        detectBtn.disabled = false;
-
-        const renderScanChips = () => {
-          chipsBox.innerHTML = candidates.map(c => {
-            const active = pickedScan.has(c.key);
-            const lbl = c.labels[langIndex] ?? c.labels[0];
-            return `<button type="button" class="chip ${active ? "selected" : ""}" data-sk="${c.key}">${lbl}</button>`;
-          }).join("");
-        };
-        renderScanChips();
-        resultsBox.style.display = "block";
-
-        chipsBox.onclick = ev => {
-          const chip = ev.target.closest(".chip");
-          if (!chip) return;
-          const sk = chip.dataset.sk;
-          if (pickedScan.has(sk)) pickedScan.delete(sk);
-          else pickedScan.add(sk);
-          renderScanChips();
-        };
-      }, 320);
+        const candidates = merged.length ? merged : scanItems.slice(0, 5);
+        renderCandidates(candidates, false);
+      }, 280);
     });
 
-    $("scanApply").addEventListener("click", () => {
+    $("scanApply")?.addEventListener("click", () => {
       pickedScan.forEach(sk => selectedIngs.add(sk));
       persist("mpd_selected_ings", [...selectedIngs]);
       renderQuickTags();
@@ -415,23 +513,42 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
 
-  $("btnScan").addEventListener("click", openScanModal);
-  $("btnCameraInline").addEventListener("click", openScanModal);
+  $("btnScan")?.addEventListener("click", openScanModal);
+  $("btnCameraInline")?.addEventListener("click", openScanModal);
+
+  const buildDetailedSteps = (style, tokens) => {
+    const rawSet = style.stepSets?.[langIndex] ?? style.stepSets?.[0];
+    if (!Array.isArray(rawSet) || !rawSet.length) {
+      return [t("defaultSteps")];
+    }
+    return rawSet.map(line =>
+      line.replace(/\{(\d+)\}/g, (_, idx) => tokens[Number(idx)] ?? tokens[0] ?? "")
+    );
+  };
 
   const createBatchSuggestions = (count = 6) => {
+    const styles = typeof GENERATOR_STYLES !== "undefined" ? GENERATOR_STYLES : [];
+    if (!styles.length) return 0;
     const ings = activeIngredients();
     const pool = ings.length ? ings : ["pasta", "tomatoes", "chicken", "rice", "eggs", "spinach"];
-    const selectedCuisine = $("cuisine").value;
+    const selectedCuisine = $("cuisine")?.value || "";
     const batch = [];
 
     for (let i = 0; i < count; i++) {
       genBatchCounter++;
       const main = pool[(genBatchCounter + i) % pool.length];
       const second = pool[(genBatchCounter + i + 1) % pool.length];
-      const style = GENERATOR_STYLES[(genBatchCounter + i) % GENERATOR_STYLES.length];
+      const style = styles[(genBatchCounter + i) % styles.length];
       const suffixLbl = style.suffix[langIndex] ?? style.suffix[0];
-      const capMain = main.charAt(0).toUpperCase() + main.slice(1);
+      const capMain = formatIngredient(main);
       const mergedIngs = [...new Set([main, second !== main ? second : null, ...style.extras].filter(Boolean))];
+      const stepTokens = [
+        formatIngredient(main),
+        formatIngredient(second !== main ? second : style.extras[0] || main),
+        formatIngredient(style.extras[0] || "olive oil"),
+        formatIngredient(style.extras[1] || "garlic"),
+        formatIngredient(style.extras[2] || "salt")
+      ];
 
       batch.push({
         id: `sug_${genBatchCounter}_${i}_${Date.now()}`,
@@ -442,7 +559,7 @@ document.addEventListener("DOMContentLoaded", () => {
         emoji: style.emoji,
         isSuggestion: true,
         ings: mergedIngs,
-        steps: t("defaultSteps")
+        steps: buildDetailedSteps(style, stepTokens)
       });
     }
 
@@ -453,9 +570,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const getAllDisplayableRecipes = () => [...generatedSuggestions, ...allRecipes()];
 
   const renderRecipes = () => {
-    const dietVal = $("diet").value;
-    const maxTime = Number($("time").value) || 0;
-    const cuisineVal = $("cuisine").value;
+    if (!$("recipes")) return;
+    const dietVal = $("diet")?.value || "";
+    const maxTime = Number($("time")?.value) || 0;
+    const cuisineVal = $("cuisine")?.value || "";
     const ings = activeIngredients();
 
     const sugs = showSuggestions ? generatedSuggestions : [];
@@ -473,7 +591,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return true;
     });
 
-    $("recipeCount").textContent = filtered.length;
+    if ($("recipeCount")) $("recipeCount").textContent = filtered.length;
 
     if (!filtered.length) {
       $("recipes").innerHTML = `<div class="card"><div class="hint">${t("noRecipes")} ${!ings.length ? t("noIngHint") : ""}</div></div>`;
@@ -488,7 +606,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ...(r.diets || []).map(d => `<span class="badge" data-d="${d}">${t("diet_" + d)}</span>`)
       ].join("");
       const catLbl = t("cu_" + r.cuisine) || r.cuisine;
-      const ingText = (r.ings || []).join(", ");
+      const ingText = (r.ings || []).map(formatIngredient).join(", ");
       return `
         <article class="recipe-card" data-c="${r.cuisine}">
           <div class="noimg" aria-hidden="true">${r.emoji || "🍽️"}</div>
@@ -505,21 +623,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }).join("");
   };
 
-  $("btnGenerate").addEventListener("click", () => {
+  $("btnGenerate")?.addEventListener("click", () => {
     showSuggestions = true;
     createBatchSuggestions(6);
     renderRecipes();
     toast(t("sugUpdated"));
   });
 
-  $("btnGenerateMore").addEventListener("click", () => {
+  $("btnGenerateMore")?.addEventListener("click", () => {
     showSuggestions = true;
     const addedCount = createBatchSuggestions(6);
     renderRecipes();
     toast(t("moreGenerated", addedCount));
   });
 
-  ["diet", "time", "cuisine"].forEach(id => $(id).addEventListener("change", renderRecipes));
+  ["diet", "time", "cuisine"].forEach(id => $(id)?.addEventListener("change", renderRecipes));
 
   const addItemsToShopping = items => {
     const pantryNames = new Set(pantry.map(p => p.name.trim().toLowerCase()));
@@ -527,7 +645,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let added = 0;
     let skipped = 0;
     items.forEach(raw => {
-      const clean = raw.trim();
+      const clean = formatIngredient(raw);
       if (!clean) return;
       const low = clean.toLowerCase();
       if (pantryNames.has(low) || shopNames.has(low)) {
@@ -543,15 +661,14 @@ document.addEventListener("DOMContentLoaded", () => {
     toast(t("addedToShop", added, skipped));
   };
 
-  $("recipes").addEventListener("click", e => {
+  $("recipes")?.addEventListener("click", e => {
     const btn = e.target.closest("[data-open-recipe]");
     if (!btn) return;
     const id = btn.dataset.openRecipe;
     const r = getAllDisplayableRecipes().find(x => x.id === id);
     if (!r) return;
 
-    const steps = recipeSteps(r);
-    const stepList = Array.isArray(steps) ? steps : [steps];
+    const stepList = recipeSteps(r);
     const sugNotice = r.isSuggestion ? `<p class="hint">${t("sugNote")}</p>` : "";
     const initN = calcRecipeNutrition(r.ings || [], 1);
 
@@ -572,14 +689,14 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       </div>
       <h4>${t("ingredientsLbl")}</h4>
-      <ul>${(r.ings || []).map(i => `<li>${i}</li>`).join("")}</ul>
+      <ul>${(r.ings || []).map(i => `<li>${formatIngredient(i)}</li>`).join("")}</ul>
       <h4>${t("stepsLbl")}</h4>
       <ol>${stepList.map(s => `<li>${s}</li>`).join("")}</ol>
       <button type="button" class="primary-btn" id="modalAddShop" style="margin-top:14px;">🛒 ${t("addToShop")}</button>
       `
     );
 
-    $("modalServings").addEventListener("change", ev => {
+    $("modalServings")?.addEventListener("change", ev => {
       const n = calcRecipeNutrition(r.ings || [], Number(ev.target.value) || 1);
       $("modalNutritionBox").innerHTML = `
         <strong>🔥 ~${n.kcal} kcal</strong> · ${t("proteinShort")}: <b>${n.p}g</b> · ${t("carbsShort")}: <b>${n.c}g</b> · ${t("fatShort")}: <b>${n.f}g</b>
@@ -587,13 +704,13 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
     });
 
-    $("modalAddShop").addEventListener("click", () => {
+    $("modalAddShop")?.addEventListener("click", () => {
       addItemsToShopping(r.ings || []);
       closeModal();
     });
   });
 
-  $("btnAddRecipe").addEventListener("click", () => {
+  $("btnAddRecipe")?.addEventListener("click", () => {
     openModal(
       t("newRecipe"),
       `
@@ -618,7 +735,7 @@ document.addEventListener("DOMContentLoaded", () => {
       `
     );
 
-    $("formCustomRecipe").addEventListener("submit", ev => {
+    $("formCustomRecipe")?.addEventListener("submit", ev => {
       ev.preventDefault();
       const fd = new FormData(ev.target);
       const title = String(fd.get("title") || "").trim();
@@ -646,16 +763,21 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const dayLabel = d => {
-    const idx = DAYS.indexOf(d);
+    const days = typeof DAYS !== "undefined" ? DAYS : ["monday"];
+    const locs = typeof LOCALES !== "undefined" ? LOCALES : {};
+    const idx = days.indexOf(d);
     const base = new Date(Date.UTC(2026, 10, 23 + (idx >= 0 ? idx : 0)));
-    return base.toLocaleDateString(LOCALES[currentLang()] || "en-US", { weekday: "long", timeZone: "UTC" });
+    return base.toLocaleDateString(locs[currentLang()] || "en-US", { weekday: "long", timeZone: "UTC" });
   };
 
   const renderWeek = () => {
+    if (!$("week")) return;
+    const days = typeof DAYS !== "undefined" ? DAYS : [];
+    const meals = typeof MEALS !== "undefined" ? MEALS : [];
     const pickerList = getAllDisplayableRecipes();
-    $("week").innerHTML = DAYS.map(d => {
+    $("week").innerHTML = days.map(d => {
       const dayPlan = plan[d] || {};
-      const slotsHtml = MEALS.map(m => {
+      const slotsHtml = meals.map(m => {
         const entry = dayPlan[m];
         const rec = entry?.recipeId ? pickerList.find(r => r.id === entry.recipeId) : null;
         const label = rec ? recipeTitle(rec) : (entry?.customText || t("none"));
@@ -679,7 +801,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }).join("");
   };
 
-  $("week").addEventListener("click", e => {
+  $("week")?.addEventListener("click", e => {
     const btn = e.target.closest("[data-edit-slot]");
     if (!btn) return;
     const [d, m] = btn.dataset.editSlot.split("|");
@@ -707,7 +829,7 @@ document.addEventListener("DOMContentLoaded", () => {
       `
     );
 
-    $("formSlot").addEventListener("submit", ev => {
+    $("formSlot")?.addEventListener("submit", ev => {
       ev.preventDefault();
       const fd = new FormData(ev.target);
       const recipeId = String(fd.get("recipeId") || "");
@@ -721,7 +843,7 @@ document.addEventListener("DOMContentLoaded", () => {
       toast(t("saved"));
     });
 
-    $("btnRemoveSlot").addEventListener("click", () => {
+    $("btnRemoveSlot")?.addEventListener("click", () => {
       if (plan[d]) delete plan[d][m];
       persist("mpd_plan", plan);
       renderWeek();
@@ -730,18 +852,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  $("btnClearPlan").addEventListener("click", () => {
+  $("btnClearPlan")?.addEventListener("click", () => {
     plan = {};
     persist("mpd_plan", plan);
     renderWeek();
     toast(t("planCleared"));
   });
 
-  $("btnPlanToShop").addEventListener("click", () => {
+  $("btnPlanToShop")?.addEventListener("click", () => {
+    const days = typeof DAYS !== "undefined" ? DAYS : [];
+    const meals = typeof MEALS !== "undefined" ? MEALS : [];
     const pickerList = getAllDisplayableRecipes();
     const collected = [];
-    DAYS.forEach(d => {
-      MEALS.forEach(m => {
+    days.forEach(d => {
+      meals.forEach(m => {
         const entry = plan[d]?.[m];
         if (!entry?.recipeId) return;
         const rec = pickerList.find(r => r.id === entry.recipeId);
@@ -757,11 +881,13 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const renderShopping = () => {
+    if (!$("shoppingList")) return;
     if (!shopping.length) {
       $("shoppingList").innerHTML = `<div class="hint" style="padding:14px 0;">${t("shopEmpty")}</div>`;
       return;
     }
-    $("shoppingList").innerHTML = CATS.map(c => {
+    const cats = typeof CATS !== "undefined" ? CATS : ["other"];
+    $("shoppingList").innerHTML = cats.map(c => {
       const items = shopping.filter(x => (x.cat || "other") === c);
       if (!items.length) return "";
       return `
@@ -778,18 +904,18 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const addShopItem = () => {
-    const name = $("shopInput").value.trim();
+    const name = $("shopInput")?.value.trim() || "";
     if (!name) return;
-    shopping.push({ id: "sh_" + Date.now(), name, cat: $("shopCat").value || "other", done: false });
+    shopping.push({ id: "sh_" + Date.now(), name, cat: $("shopCat")?.value || "other", done: false });
     persist("mpd_shopping", shopping);
-    $("shopInput").value = "";
+    if ($("shopInput")) $("shopInput").value = "";
     renderShopping();
   };
 
-  $("btnAddShop").addEventListener("click", addShopItem);
-  $("shopInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addShopItem(); } });
+  $("btnAddShop")?.addEventListener("click", addShopItem);
+  $("shopInput")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addShopItem(); } });
 
-  $("shoppingList").addEventListener("change", e => {
+  $("shoppingList")?.addEventListener("change", e => {
     const row = e.target.closest(".shop-row");
     if (!row) return;
     const item = shopping.find(x => x.id === row.dataset.shopId);
@@ -800,7 +926,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  $("shoppingList").addEventListener("click", e => {
+  $("shoppingList")?.addEventListener("click", e => {
     const btn = e.target.closest("[data-del-shop]");
     if (!btn) return;
     shopping = shopping.filter(x => x.id !== btn.dataset.delShop);
@@ -808,13 +934,13 @@ document.addEventListener("DOMContentLoaded", () => {
     renderShopping();
   });
 
-  $("btnClearChecked").addEventListener("click", () => {
+  $("btnClearChecked")?.addEventListener("click", () => {
     shopping = shopping.filter(x => !x.done);
     persist("mpd_shopping", shopping);
     renderShopping();
   });
 
-  $("btnCopyList").addEventListener("click", async () => {
+  $("btnCopyList")?.addEventListener("click", async () => {
     const text = shopping.map(x => `${x.done ? "[x]" : "[ ]"} ${x.name}`).join("\n");
     if (!text) return;
     try {
@@ -826,6 +952,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const renderPantry = () => {
+    if (!$("pantryList")) return;
     $("pantryList").innerHTML = pantry.map(p => `
       <tr>
         <td><strong>${p.name}</strong></td>
@@ -836,8 +963,9 @@ document.addEventListener("DOMContentLoaded", () => {
     `).join("");
   };
 
-  $("btnAddPantry").addEventListener("click", () => {
-    const catOpts = CATS.map(c => `<option value="${c}">${t("c_" + c)}</option>`).join("");
+  $("btnAddPantry")?.addEventListener("click", () => {
+    const cats = typeof CATS !== "undefined" ? CATS : ["other"];
+    const catOpts = cats.map(c => `<option value="${c}">${t("c_" + c)}</option>`).join("");
     openModal(
       t("addPantry"),
       `
@@ -849,7 +977,7 @@ document.addEventListener("DOMContentLoaded", () => {
       </form>
       `
     );
-    $("formPantry").addEventListener("submit", ev => {
+    $("formPantry")?.addEventListener("submit", ev => {
       ev.preventDefault();
       const fd = new FormData(ev.target);
       const name = String(fd.get("name") || "").trim();
@@ -867,7 +995,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  $("pantryList").addEventListener("click", e => {
+  $("pantryList")?.addEventListener("click", e => {
     const btn = e.target.closest("[data-del-pantry]");
     if (!btn) return;
     pantry = pantry.filter(x => x.id !== btn.dataset.delPantry);
@@ -876,6 +1004,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const renderPosts = () => {
+    if (!$("posts")) return;
     $("posts").innerHTML = posts.map(p => `
       <article class="card" style="margin-bottom:0;">
         <div class="row spread">
@@ -887,7 +1016,7 @@ document.addEventListener("DOMContentLoaded", () => {
     `).join("");
   };
 
-  $("btnAddPost").addEventListener("click", () => {
+  $("btnAddPost")?.addEventListener("click", () => {
     openModal(
       t("addPost"),
       `
@@ -898,7 +1027,7 @@ document.addEventListener("DOMContentLoaded", () => {
       </form>
       `
     );
-    $("formPost").addEventListener("submit", ev => {
+    $("formPost")?.addEventListener("submit", ev => {
       ev.preventDefault();
       const fd = new FormData(ev.target);
       const title = String(fd.get("title") || "").trim();
@@ -926,7 +1055,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
   };
 
-  $("btnTimer").addEventListener("click", () => {
+  $("btnTimer")?.addEventListener("click", () => {
     openModal(
       t("timerTitle"),
       `
@@ -949,7 +1078,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (el) el.textContent = fmtTimer(timerSec);
     };
 
-    $("timerMinsInput").addEventListener("change", e => {
+    $("timerMinsInput")?.addEventListener("change", e => {
       clearInterval(timerInterval);
       timerInterval = null;
       const mins = Math.max(1, Math.min(180, Number(e.target.value) || 10));
@@ -957,7 +1086,7 @@ document.addEventListener("DOMContentLoaded", () => {
       syncReadout();
     });
 
-    $("timerStart").addEventListener("click", () => {
+    $("timerStart")?.addEventListener("click", () => {
       if (timerInterval) return;
       if (timerSec <= 0) {
         const mins = Math.max(1, Number($("timerMinsInput")?.value) || 10);
@@ -976,12 +1105,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }, 1000);
     });
 
-    $("timerPause").addEventListener("click", () => {
+    $("timerPause")?.addEventListener("click", () => {
       clearInterval(timerInterval);
       timerInterval = null;
     });
 
-    $("timerReset").addEventListener("click", () => {
+    $("timerReset")?.addEventListener("click", () => {
       clearInterval(timerInterval);
       timerInterval = null;
       const mins = Math.max(1, Number($("timerMinsInput")?.value) || 10);
@@ -990,8 +1119,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  const langs = typeof LANGS !== "undefined" ? LANGS : ["en"];
   const savedLang = store.get("mpd_lang");
-  const initIdx = savedLang ? LANGS.indexOf(savedLang) : 1;
+  const initIdx = savedLang ? langs.indexOf(savedLang) : 1;
   applyLanguage(initIdx >= 0 ? initIdx : 1);
   switchTab(activeTab);
 });
