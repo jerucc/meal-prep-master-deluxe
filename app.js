@@ -18,6 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const currentLang = () => LANGS[langIndex] || "en";
 
   let customRecipes = read("mpd_custom_recipes", []);
+  let generatedSuggestions = [];
+  let genBatchCounter = 0;
   let selectedIngs = new Set(read("mpd_selected_ings", []));
   let plan = read("mpd_plan", {});
   let shopping = read("mpd_shopping", []);
@@ -47,6 +49,32 @@ document.addEventListener("DOMContentLoaded", () => {
   const allRecipes = () => [...customRecipes, ...RECIPES];
   const recipeTitle = r => Array.isArray(r.title) ? (r.title[langIndex] ?? r.title[0]) : r.title;
   const recipeSteps = r => Array.isArray(r.steps) ? (r.steps[langIndex] ?? r.steps[0]) : r.steps;
+
+  const calcRecipeNutrition = (ings = [], servings = 1) => {
+    const mult = Math.max(1, Number(servings) || 1);
+    let kcal = 0, p = 0, c = 0, f = 0;
+
+    ings.forEach(raw => {
+      const low = String(raw || "").trim().toLowerCase();
+      if (!low) return;
+      let match = NUTRITION_DB[low];
+      if (!match) {
+        const foundKey = Object.keys(NUTRITION_DB).find(k => low.includes(k) || k.includes(low));
+        match = foundKey ? NUTRITION_DB[foundKey] : { kcal: 85, p: 3, c: 12, f: 2.5 };
+      }
+      kcal += match.kcal * mult;
+      p += match.p * mult;
+      c += match.c * mult;
+      f += match.f * mult;
+    });
+
+    return {
+      kcal: Math.round(kcal),
+      p: Math.round(p * 10) / 10,
+      c: Math.round(c * 10) / 10,
+      f: Math.round(f * 10) / 10
+    };
+  };
 
   const applyTheme = dark => {
     document.documentElement.classList.toggle("dark", dark);
@@ -380,6 +408,7 @@ document.addEventListener("DOMContentLoaded", () => {
       persist("mpd_selected_ings", [...selectedIngs]);
       renderQuickTags();
       showSuggestions = true;
+      createBatchSuggestions(6);
       renderRecipes();
       closeModal();
       toast(t("sugUpdated"));
@@ -389,25 +418,39 @@ document.addEventListener("DOMContentLoaded", () => {
   $("btnScan").addEventListener("click", openScanModal);
   $("btnCameraInline").addEventListener("click", openScanModal);
 
-  const buildTemplateSuggestions = ings => {
-    if (!ings.length) return [];
-    const main = ings[0];
-    const extra = ings.slice(1, 3);
-    const ingList = extra.length ? [main, ...extra, "olive oil", "salt"] : [main, "garlic", "olive oil", "salt"];
-    return [
-      {
-        id: "sug_" + ings.join("_"),
-        title: `${main.charAt(0).toUpperCase() + main.slice(1)} Skillet Bowl`,
-        cuisine: "creative",
-        time: 20,
-        diets: ["veg"],
-        emoji: "✨",
+  const createBatchSuggestions = (count = 6) => {
+    const ings = activeIngredients();
+    const pool = ings.length ? ings : ["pasta", "tomatoes", "chicken", "rice", "eggs", "spinach"];
+    const selectedCuisine = $("cuisine").value;
+    const batch = [];
+
+    for (let i = 0; i < count; i++) {
+      genBatchCounter++;
+      const main = pool[(genBatchCounter + i) % pool.length];
+      const second = pool[(genBatchCounter + i + 1) % pool.length];
+      const style = GENERATOR_STYLES[(genBatchCounter + i) % GENERATOR_STYLES.length];
+      const suffixLbl = style.suffix[langIndex] ?? style.suffix[0];
+      const capMain = main.charAt(0).toUpperCase() + main.slice(1);
+      const mergedIngs = [...new Set([main, second !== main ? second : null, ...style.extras].filter(Boolean))];
+
+      batch.push({
+        id: `sug_${genBatchCounter}_${i}_${Date.now()}`,
+        title: `${capMain} ${suffixLbl}`,
+        cuisine: selectedCuisine || style.cuisine,
+        time: style.time,
+        diets: style.diets,
+        emoji: style.emoji,
         isSuggestion: true,
-        ings: ingList,
+        ings: mergedIngs,
         steps: t("defaultSteps")
-      }
-    ];
+      });
+    }
+
+    generatedSuggestions = [...batch, ...generatedSuggestions].slice(0, 24);
+    return batch.length;
   };
+
+  const getAllDisplayableRecipes = () => [...generatedSuggestions, ...allRecipes()];
 
   const renderRecipes = () => {
     const dietVal = $("diet").value;
@@ -415,7 +458,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const cuisineVal = $("cuisine").value;
     const ings = activeIngredients();
 
-    const sugs = showSuggestions ? buildTemplateSuggestions(ings) : [];
+    const sugs = showSuggestions ? generatedSuggestions : [];
     const combined = [...sugs, ...allRecipes()];
 
     const filtered = combined.filter(r => {
@@ -439,6 +482,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     $("recipes").innerHTML = filtered.map(r => {
       const title = recipeTitle(r);
+      const n = calcRecipeNutrition(r.ings || [], 1);
       const badges = [
         r.isSuggestion ? `<span class="badge sug">${t("badgeSug")}</span>` : "",
         ...(r.diets || []).map(d => `<span class="badge" data-d="${d}">${t("diet_" + d)}</span>`)
@@ -451,7 +495,8 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="recipe-body">
             <div class="badges">${badges}</div>
             <h3>${title}</h3>
-            <div class="recipe-meta">⏱ ${r.time} ${t("min")} · ${catLbl}</div>
+            <div class="recipe-meta">⏱ ${r.time} ${t("min")} · 🔥 ~${n.kcal} kcal · ${catLbl}</div>
+            <div class="recipe-meta" style="margin-top:-6px;">${t("proteinShort")}: ${n.p}g · ${t("carbsShort")}: ${n.c}g · ${t("fatShort")}: ${n.f}g</div>
             <div class="recipe-ings"><b>${t("ingredientsLbl")}</b> ${ingText}</div>
             <button type="button" class="primary-btn" data-open-recipe="${r.id}">${t("details")}</button>
           </div>
@@ -462,9 +507,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("btnGenerate").addEventListener("click", () => {
     showSuggestions = true;
+    createBatchSuggestions(6);
     renderRecipes();
     toast(t("sugUpdated"));
   });
+
+  $("btnGenerateMore").addEventListener("click", () => {
+    showSuggestions = true;
+    const addedCount = createBatchSuggestions(6);
+    renderRecipes();
+    toast(t("moreGenerated", addedCount));
+  });
+
   ["diet", "time", "cuisine"].forEach(id => $(id).addEventListener("change", renderRecipes));
 
   const addItemsToShopping = items => {
@@ -493,19 +547,30 @@ document.addEventListener("DOMContentLoaded", () => {
     const btn = e.target.closest("[data-open-recipe]");
     if (!btn) return;
     const id = btn.dataset.openRecipe;
-    const sugs = showSuggestions ? buildTemplateSuggestions(activeIngredients()) : [];
-    const r = [...sugs, ...allRecipes()].find(x => x.id === id);
+    const r = getAllDisplayableRecipes().find(x => x.id === id);
     if (!r) return;
 
     const steps = recipeSteps(r);
     const stepList = Array.isArray(steps) ? steps : [steps];
     const sugNotice = r.isSuggestion ? `<p class="hint">${t("sugNote")}</p>` : "";
+    const initN = calcRecipeNutrition(r.ings || [], 1);
 
     openModal(
       recipeTitle(r),
       `
       ${sugNotice}
       <div class="recipe-meta">⏱ ${r.time} ${t("min")} · ${t("cu_" + r.cuisine) || r.cuisine}</div>
+      <div class="field" style="margin:10px 0 14px;">
+        <label>${t("servingsLbl")}
+          <select id="modalServings" style="width:auto; min-width:110px;">
+            ${[1, 2, 3, 4, 6].map(num => `<option value="${num}">${num}</option>`).join("")}
+          </select>
+        </label>
+        <div id="modalNutritionBox" class="slot" style="margin:0;">
+          <strong>🔥 ~${initN.kcal} kcal</strong> · ${t("proteinShort")}: <b>${initN.p}g</b> · ${t("carbsShort")}: <b>${initN.c}g</b> · ${t("fatShort")}: <b>${initN.f}g</b>
+          <div class="hint" style="margin-top:4px;">${t("approxMacroNote")}</div>
+        </div>
+      </div>
       <h4>${t("ingredientsLbl")}</h4>
       <ul>${(r.ings || []).map(i => `<li>${i}</li>`).join("")}</ul>
       <h4>${t("stepsLbl")}</h4>
@@ -513,6 +578,14 @@ document.addEventListener("DOMContentLoaded", () => {
       <button type="button" class="primary-btn" id="modalAddShop" style="margin-top:14px;">🛒 ${t("addToShop")}</button>
       `
     );
+
+    $("modalServings").addEventListener("change", ev => {
+      const n = calcRecipeNutrition(r.ings || [], Number(ev.target.value) || 1);
+      $("modalNutritionBox").innerHTML = `
+        <strong>🔥 ~${n.kcal} kcal</strong> · ${t("proteinShort")}: <b>${n.p}g</b> · ${t("carbsShort")}: <b>${n.c}g</b> · ${t("fatShort")}: <b>${n.f}g</b>
+        <div class="hint" style="margin-top:4px;">${t("approxMacroNote")}</div>
+      `;
+    });
 
     $("modalAddShop").addEventListener("click", () => {
       addItemsToShopping(r.ings || []);
@@ -579,13 +652,18 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const renderWeek = () => {
+    const pickerList = getAllDisplayableRecipes();
     $("week").innerHTML = DAYS.map(d => {
       const dayPlan = plan[d] || {};
       const slotsHtml = MEALS.map(m => {
         const entry = dayPlan[m];
-        const rec = entry?.recipeId ? allRecipes().find(r => r.id === entry.recipeId) : null;
+        const rec = entry?.recipeId ? pickerList.find(r => r.id === entry.recipeId) : null;
         const label = rec ? recipeTitle(rec) : (entry?.customText || t("none"));
         const hasVal = Boolean(rec || entry?.customText);
+        const macroLine = rec ? (() => {
+          const n = calcRecipeNutrition(rec.ings || [], 1);
+          return `<div class="hint" style="margin-top:2px;">🔥 ~${n.kcal} kcal · ${t("proteinShort")}: ${n.p}g</div>`;
+        })() : "";
         return `
           <div class="slot" data-m="${m}">
             <div class="row spread">
@@ -593,6 +671,7 @@ document.addEventListener("DOMContentLoaded", () => {
               <button type="button" class="iconbtn small" data-edit-slot="${d}|${m}">${hasVal ? t("editSlot") : t("addSlot")}</button>
             </div>
             <div class="hint" style="margin-top:4px;">${label}</div>
+            ${macroLine}
           </div>
         `;
       }).join("");
@@ -605,7 +684,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!btn) return;
     const [d, m] = btn.dataset.editSlot.split("|");
     const cur = (plan[d] && plan[d][m]) || {};
-    const opts = allRecipes().map(r => `<option value="${r.id}" ${cur.recipeId === r.id ? "selected" : ""}>${recipeTitle(r)}</option>`).join("");
+    const opts = getAllDisplayableRecipes().map(r => `<option value="${r.id}" ${cur.recipeId === r.id ? "selected" : ""}>${recipeTitle(r)}</option>`).join("");
 
     openModal(
       t("mealTitle", dayLabel(d), t("m_" + m)),
@@ -659,12 +738,13 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   $("btnPlanToShop").addEventListener("click", () => {
+    const pickerList = getAllDisplayableRecipes();
     const collected = [];
     DAYS.forEach(d => {
       MEALS.forEach(m => {
         const entry = plan[d]?.[m];
         if (!entry?.recipeId) return;
-        const rec = allRecipes().find(r => r.id === entry.recipeId);
+        const rec = pickerList.find(r => r.id === entry.recipeId);
         if (rec?.ings) collected.push(...rec.ings);
       });
     });
