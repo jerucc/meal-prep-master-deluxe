@@ -179,7 +179,16 @@
     }, 2600);
   };
 
+  let activeCameraStream = null;
+  const stopCameraStream = () => {
+    if (activeCameraStream) {
+      activeCameraStream.getTracks().forEach(tr => tr.stop());
+      activeCameraStream = null;
+    }
+  };
+
   const openModal = (title, html) => {
+    stopCameraStream();
     const modal = $("modal");
     const titleEl = $("modalTitle");
     const bodyEl = $("modalBody");
@@ -190,6 +199,7 @@
   };
 
   const closeModal = () => {
+    stopCameraStream();
     $("modal")?.classList.remove("open");
   };
 
@@ -1082,7 +1092,7 @@ Write the title and steps in language code "${lang}".`;
       t("scanTitle"),
       `
       <form class="field" id="formCameraScan">
-        <div class="hint">${lang === "de" ? "Wähle zwischen Kamera-Scan oder Foto-Upload, um ein Rezept zu erstellen." : "Choose between Camera Scan or Photo Upload to generate a recipe."}</div>
+        <div class="hint">${lang === "de" ? "Nutze Kamera-Scan für den Live-Stream oder Foto-Upload für ein Bild von deinem Gerät." : "Use Camera Scan for a live camera feed or Photo Upload to pick a file."}</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="iconbtn" id="btnTriggerCamera" style="flex:1; justify-content:center;">
             ${lang === "de" ? "📷 Kamera-Scan" : "📷 Camera Scan"}
@@ -1091,7 +1101,13 @@ Write the title and steps in language code "${lang}".`;
             ${lang === "de" ? "🖼️ Foto hochladen" : "🖼️ Photo Upload"}
           </button>
         </div>
-        <input id="scanCameraInput" type="file" accept="image/*" capture="environment" style="display:none;">
+        <div id="liveCamBox" style="display:none; text-align:center;">
+          <video id="liveCamVideo" autoplay playsinline style="width:100%; max-height:220px; border-radius:10px; background:#000; object-fit:cover;"></video>
+          <div style="display:flex; gap:8px; justify-content:center; margin-top:8px;">
+            <button type="button" class="primary-btn" id="btnSnapPhoto">${lang === "de" ? "📸 Foto aufnehmen" : "📸 Snap Photo"}</button>
+            <button type="button" class="iconbtn" id="btnStopCam">${lang === "de" ? "Kamera aus" : "Stop Camera"}</button>
+          </div>
+        </div>
         <input id="scanUploadInput" type="file" accept="image/*" style="display:none;">
         <div id="scanSelectedName" class="hint"></div>
         <div id="scanPreviewBox" style="display:none; text-align:center;">
@@ -1125,16 +1141,60 @@ Write the title and steps in language code "${lang}".`;
       }
     };
 
-    $("btnTriggerCamera")?.addEventListener("click", () => {
-      $("scanCameraInput")?.click();
+    const startLiveCamera = async () => {
+      const camBox = $("liveCamBox");
+      const videoEl = $("liveCamVideo");
+      const statusEl = $("scanStatusMsg");
+      if (!navigator.mediaDevices?.getUserMedia || !camBox || !videoEl) {
+        toast(lang === "de" ? "Live-Kamera hier nicht verfügbar – nutze Foto hochladen." : "Live camera unavailable here — use Photo Upload.");
+        return;
+      }
+      try {
+        stopCameraStream();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        activeCameraStream = stream;
+        videoEl.srcObject = stream;
+        camBox.style.display = "block";
+        if (statusEl) statusEl.textContent = lang === "de" ? "Live-Kamera aktiv." : "Live camera active.";
+      } catch {
+        toast(lang === "de" ? "Kamera-Zugriff nicht möglich – nutze Foto hochladen." : "Could not access camera — use Photo Upload.");
+      }
+    };
+
+    $("btnTriggerCamera")?.addEventListener("click", startLiveCamera);
+
+    $("btnStopCam")?.addEventListener("click", () => {
+      stopCameraStream();
+      const camBox = $("liveCamBox");
+      if (camBox) camBox.style.display = "none";
+    });
+
+    $("btnSnapPhoto")?.addEventListener("click", () => {
+      const videoEl = $("liveCamVideo");
+      if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = videoEl.videoWidth;
+      canvas.height = videoEl.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx?.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const shotFile = new File([blob], `camera-scan-${Date.now()}.jpg`, { type: "image/jpeg" });
+        stopCameraStream();
+        const camBox = $("liveCamBox");
+        if (camBox) camBox.style.display = "none";
+        handlePickedFile(shotFile);
+      }, "image/jpeg", 0.9);
     });
 
     $("btnTriggerUpload")?.addEventListener("click", () => {
+      stopCameraStream();
+      const camBox = $("liveCamBox");
+      if (camBox) camBox.style.display = "none";
       $("scanUploadInput")?.click();
-    });
-
-    $("scanCameraInput")?.addEventListener("change", ev => {
-      handlePickedFile(ev.target?.files?.[0]);
     });
 
     $("scanUploadInput")?.addEventListener("change", ev => {
@@ -1148,7 +1208,7 @@ Write the title and steps in language code "${lang}".`;
       const apiKey = String($("scanKeyInput")?.value || "").trim();
 
       if (!selectedFile) {
-        toast(lang === "de" ? "Bitte zuerst Kamera-Scan oder Foto hochladen nutzen." : "Please use Camera Scan or Photo Upload first.");
+        toast(lang === "de" ? "Bitte zuerst ein Foto aufnehmen oder hochladen." : "Please snap or upload a photo first.");
         return;
       }
 
