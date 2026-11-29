@@ -1,64 +1,69 @@
 <!doctype html>
-<html lang="en">
+<html lang="de" class="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Meal PrepMaster Deluxe</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-tab="recipes">
-  <header>
-    <div class="top">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">🍳</div>
-        <div class="brand-title">Meal PrepMaster</div>
-        <small>DELUXE</small>
-      </div>
-      <div class="row">
-        <select id="langSelect" aria-label="Language" style="width:auto; min-width:74px; padding:7px 10px; font-size:13px;">
-          <option value="en">EN</option>
-          <option value="de">DE</option>
-          <option value="fr">FR</option>
-          <option value="it">IT</option>
-          <option value="tr">TR</option>
-          <option value="ar">AR</option>
-        </select>
-        <button type="button" class="iconbtn" id="btnScan" data-t-label="scanTitle" title="AI Camera Scan">📸</button>
-        <button type="button" class="iconbtn" id="btnTimer" data-t-label="timerTitle" title="Timer">⏱️</button>
-        <button type="button" class="iconbtn" id="btnTheme" data-t-label="theme" title="Theme">☀️</button>
-      </div>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span>Meal PrepMaster</span>
+      <span class="brand-tag">Deluxe</span>
+    </div>
+    <div class="controls">
+      <select id="langSelect" aria-label="Language">
+        <option value="en">EN</option>
+        <option value="de">DE</option>
+        <option value="fr">FR</option>
+        <option value="it">IT</option>
+        <option value="tr">TR</option>
+        <option value="ar">AR</option>
+      </select>
+      <button type="button" class="iconbtn" id="btnScan" data-t="scanTitle"></button>
+      <button type="button" class="iconbtn" id="btnTimer" data-t="timerTitle"></button>
+      <button type="button" class="iconbtn" id="btnTheme" data-t-label="theme" aria-label="Theme">🌙</button>
     </div>
   </header>
 
-  <main>
+  <main class="container">
     <section id="tab-recipes" class="tab active">
-      <div class="card hero">
-        <div class="hero-kicker" data-t="subtitle"></div>
-        <h2 style="margin-top:6px;"><span class="fancy-text" data-t="heroTitle"></span></h2>
+      <div class="hero">
+        <div class="eyebrow" data-t="subtitle"></div>
+        <h1 data-t="heroTitle"></h1>
 
-        <div class="inputrow">
+        <div class="search-row">
           <input id="ingredientInput" type="text" data-t-ph="ingPh" autocomplete="off">
-          <button type="button" class="iconbtn" id="btnCameraInline" data-t-label="scanTitle">📸</button>
-          <button type="button" class="iconbtn" id="btnVoice" data-t-label="voice">🎙️</button>
+          <button type="button" class="iconbtn" id="btnCameraInline" data-t-label="scanTitle" aria-label="Scan">📷</button>
+          <button type="button" class="iconbtn" id="btnVoice" data-t-label="voice" aria-label="Voice input">🎤</button>
         </div>
 
-        <div style="margin-top:14px;">
-          <div class="hint" style="font-weight:800; letter-spacing:0.04em;" data-t="quickSelect"></div>
-          <div class="chips" id="quickTags"></div>
-        </div>
+        <div class="quick-label" data-t="quickSelect"></div>
+        <div class="chips" id="quickTags"></div>
 
-        <button type="button" class="primary-btn" id="btnGenerate" style="margin-top:14px;">
+        <button type="button" class="primary-btn" id="btnGenerate">
           <span data-t="suggestBtn"></span> (<span id="selectedCount">0</span>)
         </button>
 
         <div class="filters">
-          <label><span data-t="dietLabel"></span><select id="diet"></select></label>
-          <label><span data-t="timeLabel"></span><select id="time"></select></label>
-          <label><span data-t="catLabel"></span><select id="cuisine"></select></label>
+          <label>
+            <span data-t="dietLabel"></span>
+            <select id="diet"></select>
+          </label>
+          <label>
+            <span data-t="timeLabel"></span>
+            <select id="time"></select>
+          </label>
+          <label>
+            <span data-t="catLabel"></span>
+            <select id="cuisine"></select>
+          </label>
         </div>
       </div>
 
-      <div class="row spread" style="margin-bottom:10px;">
+      <div class="row spread" style="margin-bottom:10px; gap:10px;">
         <h2 style="margin:0;"><span data-t="recipesTitle"></span> (<span id="recipeCount">0</span>)</h2>
         <div class="row">
           <button type="button" class="iconbtn" id="btnAskAi" data-t="askAiBtn"></button>
@@ -67,23 +72,23 @@
         </div>
       </div>
 
-      <div class="grid" id="recipes"></div>
+      <div id="recipes" class="recipes-grid"></div>
     </section>
 
     <section id="tab-weekly" class="tab">
       <div class="card">
         <div class="row spread">
           <div>
-            <h2 style="margin:0;" data-t="plannerTitle"></h2>
+            <h2 style="margin:0 0 4px;" data-t="plannerTitle"></h2>
             <div class="hint" data-t="plannerDesc"></div>
           </div>
           <div class="row">
-            <button type="button" class="iconbtn" id="btnPlanToShop" data-t="toShopping"></button>
+            <button type="button" class="primary-btn inline" id="btnPlanToShop" data-t="toShopping"></button>
             <button type="button" class="iconbtn danger" id="btnClearPlan" data-t="clear"></button>
           </div>
         </div>
       </div>
-      <div class="daygrid" id="week"></div>
+      <div id="week" class="week-grid"></div>
     </section>
 
     <section id="tab-shopping" class="tab">
@@ -95,12 +100,12 @@
             <button type="button" class="iconbtn danger" id="btnClearChecked" data-t="clearDone"></button>
           </div>
         </div>
-        <div class="inputrow" style="margin-top:0;">
-          <input id="shopInput" type="text" data-t-ph="shopPh" autocomplete="off">
-          <select id="shopCat" style="width:auto; min-width:120px;"></select>
+        <div class="row">
+          <input id="shopInput" type="text" data-t-ph="shopPh" style="flex:1; min-width:180px;">
+          <select id="shopCat"></select>
           <button type="button" class="primary-btn inline" id="btnAddShop" data-t="add"></button>
         </div>
-        <div id="shoppingList"></div>
+        <div id="shoppingList" style="margin-top:12px;"></div>
       </div>
     </section>
 
@@ -110,7 +115,7 @@
           <h2 style="margin:0;" data-t="pantryTitle"></h2>
           <button type="button" class="primary-btn inline" id="btnAddPantry" data-t="addPantry"></button>
         </div>
-        <div style="overflow-x:auto;">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -130,23 +135,23 @@
       <div class="card">
         <div class="row spread">
           <div>
-            <h2 style="margin:0;" data-t="communityTitle"></h2>
+            <h2 style="margin:0 0 4px;" data-t="communityTitle"></h2>
             <div class="hint" data-t="communityHint"></div>
           </div>
           <button type="button" class="primary-btn inline" id="btnAddPost" data-t="addPost"></button>
         </div>
       </div>
-      <div class="field" id="posts"></div>
+      <div id="posts" class="field"></div>
     </section>
   </main>
 
-  <nav class="bottom-nav" id="bottomNav" aria-label="Primary"></nav>
+  <nav class="bottom-nav" id="bottomNav" aria-label="Navigation"></nav>
 
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modalbox">
-      <div class="row spread" style="margin-bottom:12px;">
-        <h3 id="modalTitle" style="margin:0; font-size:18px;"></h3>
-        <button type="button" class="iconbtn small" id="btnCloseModal" data-t-label="close">✕</button>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle"></h3>
+        <button type="button" class="iconbtn small" id="btnCloseModal" data-t-label="close" aria-label="Close">✕</button>
       </div>
       <div id="modalBody"></div>
     </div>
