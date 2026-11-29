@@ -114,7 +114,39 @@ const L = {
   nav_weekly: ["Plan", "Plan", "Plan", "Piano", "Plan", "الجدول"],
   nav_shopping: ["Shop", "Einkauf", "Courses", "Spesa", "Liste", "التسوق"],
   nav_pantry: ["Pantry", "Vorrat", "Stock", "Dispensa", "Kiler", "المخزن"],
-  nav_community: ["Tips", "Tipps", "Astuces", "Consigli", "İpuçları", "نصائح"]
+  nav_community: ["Tips", "Tipps", "Astuces", "Consigli", "İpuçları", "نصائح"],
+  servingsLbl: ["Servings", "Portionen", "Portions", "Porzioni", "Porsiyon", "الحصص"],
+  proteinShort: ["Protein", "Eiweiß", "Protéines", "Proteine", "Protein", "بروتين"],
+  carbsShort: ["Carbs", "Kohlenhydrate", "Glucides", "Carboidrati", "Karbonhidrat", "كربوهيدرات"],
+  fatShort: ["Fat", "Fett", "Lipides", "Grassi", "Yağ", "دهون"],
+  approxMacroNote: ["Approximate values per serving based on standard ingredient portions.", "Ungefähre Nährwerte pro Portion auf Basis üblicher Zutatenmengen.", "Valeurs approximatives par portion selon les quantités habituelles.", "Valori approssimativi per porzione in base alle quantità standard.", "Standart malzeme porsiyonlarına göre yaklaşık porsiyon değerleri.", "قيم تقريبية لكل حصة بناءً على كميات المكونات القياسية."]
+};
+
+// Richtwerte pro üblicher Zutatportion: { kcal, p (Eiweiß g), c (Kohlenhydrate g), f (Fett g) }
+const NUTRITION_DB = {
+  pasta: { kcal: 280, p: 10, c: 56, f: 1.5 },
+  tomatoes: { kcal: 30, p: 1.5, c: 6, f: 0.3 },
+  garlic: { kcal: 15, p: 0.6, c: 3, f: 0.1 },
+  basil: { kcal: 5, p: 0.4, c: 0.6, f: 0.1 },
+  cream: { kcal: 145, p: 1.5, c: 2, f: 15 },
+  chicken: { kcal: 230, p: 34, c: 0, f: 9 },
+  rice: { kcal: 210, p: 4, c: 45, f: 0.5 },
+  onion: { kcal: 40, p: 1, c: 9, f: 0.1 },
+  "olive oil": { kcal: 120, p: 0, c: 0, f: 13.5 },
+  eggs: { kcal: 145, p: 12.5, c: 1, f: 10 },
+  spinach: { kcal: 25, p: 2.8, c: 2, f: 0.4 },
+  chickpeas: { kcal: 180, p: 9.5, c: 28, f: 3 },
+  cucumber: { kcal: 20, p: 0.8, c: 4, f: 0.2 },
+  lemon: { kcal: 10, p: 0.3, c: 3, f: 0.1 },
+  carrots: { kcal: 35, p: 0.8, c: 7.5, f: 0.2 },
+  peas: { kcal: 65, p: 4.5, c: 11, f: 0.3 },
+  ginger: { kcal: 10, p: 0.2, c: 2, f: 0.1 },
+  "soy sauce": { kcal: 12, p: 1.5, c: 1, f: 0 },
+  yogurt: { kcal: 110, p: 7, c: 9, f: 4.5 },
+  berries: { kcal: 55, p: 1, c: 12, f: 0.4 },
+  honey: { kcal: 65, p: 0.1, c: 17, f: 0 },
+  oats: { kcal: 150, p: 5.5, c: 25, f: 3 },
+  salt: { kcal: 0, p: 0, c: 0, f: 0 }
 };
 
 const QUICK_TAGS = [
