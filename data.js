@@ -7,6 +7,8 @@ const L = {
   ingPh: ["Enter ingredients (e.g. pasta, tomatoes)…", "Zutaten eingeben (z. B. Pasta, Tomaten)…", "Saisir des ingrédients (ex. pâtes, tomates)…", "Inserisci ingredienti (es. pasta, pomodori)…", "Malzeme girin (ör. makarna, domates)…", "أدخل المكونات (مثل: معكرونة، طماطم)…"],
   quickSelect: ["QUICK SELECT INGREDIENTS:", "SCHNELLAUSWAHL ZUTATEN:", "SÉLECTION RAPIDE D'INGRÉDIENTS :", "SELEZIONE RAPIDA INGREDIENTI:", "HIZLI MALZEME SEÇİMİ:", "اختيار سريع للمكونات:"],
   suggestBtn: ["Show recipe suggestions", "Rezeptvorschläge anzeigen", "Afficher des suggestions", "Mostra suggerimenti", "Tarif önerilerini göster", "عرض اقتراحات الوصفات"],
+  generateMore: ["⚡ Generate More", "⚡ Mehr generieren", "⚡ Générer plus", "⚡ Genera altre", "⚡ Daha fazla üret", "⚡ توليد المزيد"],
+  moreGenerated: ["Generated {0} new recipe ideas!", "{0} neue Rezeptideen generiert!", "{0} nouvelles idées générées !", "{0} nuove idee generate!", "{0} yeni tarif fikri üretildi!", "تم توليد {0} أفكار وصفات جديدة!"],
   sugUpdated: ["Suggestions updated", "Vorschläge aktualisiert", "Suggestions mises à jour", "Suggerimenti aggiornati", "Öneriler güncellendi", "تم تحديث الاقتراحات"],
   dietLabel: ["Diet", "Ernährung", "Régime", "Dieta", "Diyet", "النظام الغذائي"],
   timeLabel: ["Max time", "Max. Zeit", "Temps max", "Tempo max", "Maks süre", "الوقت الأقصى"],
@@ -122,7 +124,6 @@ const L = {
   approxMacroNote: ["Approximate values per serving based on standard ingredient portions.", "Ungefähre Nährwerte pro Portion auf Basis üblicher Zutatenmengen.", "Valeurs approximatives par portion selon les quantités habituelles.", "Valori approssimativi per porzione in base alle quantità standard.", "Standart malzeme porsiyonlarına göre yaklaşık porsiyon değerleri.", "قيم تقريبية لكل حصة بناءً على كميات المكونات القياسية."]
 };
 
-// Richtwerte pro üblicher Zutatportion: { kcal, p (Eiweiß g), c (Kohlenhydrate g), f (Fett g) }
 const NUTRITION_DB = {
   pasta: { kcal: 280, p: 10, c: 56, f: 1.5 },
   tomatoes: { kcal: 30, p: 1.5, c: 6, f: 0.3 },
@@ -149,6 +150,15 @@ const NUTRITION_DB = {
   salt: { kcal: 0, p: 0, c: 0, f: 0 }
 };
 
+const GENERATOR_STYLES = [
+  { suffix: ["Skillet Bowl", "Pfannen-Bowl", "Bol poêlé", "Bowl in padella", "Tava Kasesi", "وعاء المقلاة"], cuisine: "creative", time: 20, diets: ["veg"], emoji: "✨", extras: ["olive oil", "garlic", "salt"] },
+  { suffix: ["Crispy Pan Roast", "Knusprige Pfanne", "Rôti croustillant", "Arrostito in padella", "Çıtır Tava", "مقلاة مقرمشة"], cuisine: "quick", time: 15, diets: ["gf"], emoji: "🔥", extras: ["olive oil", "onion", "lemon"] },
+  { suffix: ["Med Herb Toss", "Mediterrane Pfanne", "Poêlée méditerranéenne", "Saltata mediterranea", "Akdeniz Lezzeti", "خلطة متوسطية"], cuisine: "med", time: 20, diets: ["vegan"], emoji: "🌿", extras: ["olive oil", "tomatoes", "garlic"] },
+  { suffix: ["Golden Wok Stir", "Goldener Wok", "Wok doré", "Wok dorato", "Altın Wok", "ووك ذهبي"], cuisine: "asian", time: 18, diets: ["vegan"], emoji: "🥢", extras: ["ginger", "soy sauce", "carrots"] },
+  { suffix: ["Comfort Bake", "Herzhafter Auflauf", "Gratin réconfortant", "Gratin saporito", "Sıcak Fırın", "صينية دافئة"], cuisine: "classic", time: 30, diets: ["veg"], emoji: "🥘", extras: ["cream", "onion", "garlic"] },
+  { suffix: ["Sweet Morning Cup", "Süßer Frühstücks-Cup", "Coupe sucrée", "Coppa dolce", "Tatlı Kase", "كوب حلو"], cuisine: "dessert", time: 10, diets: ["veg", "gf"], emoji: "🍨", extras: ["yogurt", "honey", "berries"] }
+];
+
 const QUICK_TAGS = [
   { id: "pasta", emoji: "🍝", labels: ["Pasta", "Pasta", "Pâtes", "Pasta", "Makarna", "معكرونة"] },
   { id: "tomatoes", emoji: "🍅", labels: ["Tomatoes", "Tomaten", "Tomates", "Pomodori", "Domates", "طماطم"] },
@@ -164,7 +174,9 @@ const RECIPES = [
   { id: "r3", title: ["Spinach & Egg Skillet", "Spinat-Ei-Pfanne", "Poêlée d'épinards et œufs", "Padellata di spinaci e uova", "Ispanaklı ve Yumurtalı Tava", "مقلاة السبانخ والبيض"], cuisine: "quick", time: 15, diets: ["veg", "gf", "lowcarb"], emoji: "🍳", ings: ["eggs", "spinach", "onion", "olive oil"], steps: ["Soften chopped onion in olive oil over medium heat.", "Wilt spinach into the pan, then crack eggs directly over top.", "Cover briefly until egg whites set and season to taste."] },
   { id: "r4", title: ["Mediterranean Chickpea Bowl", "Mediterrane Kichererbsen-Bowl", "Bol méditerranéen aux pois chiches", "Bowl mediterranea ai ceci", "Akdeniz Nohut Kasesi", "وعاء الحمص المتوسطي"], cuisine: "med", time: 15, diets: ["vegan", "gf"], emoji: "🥗", ings: ["chickpeas", "tomatoes", "cucumber", "olive oil", "lemon"], steps: ["Rinse chickpeas and dice tomatoes and cucumber.", "Whisk olive oil, lemon juice, salt, and pepper.", "Toss everything together and serve fresh."] },
   { id: "r5", title: ["Ginger Soy Veggie Fried Rice", "Ingwer-Soja-Gemüse-Bratreis", "Riz sauté aux légumes, gingembre et soja", "Riso saltato alle verdure, zenzero e soia", "Zencefilli Soya Soslu Sebzeli Pilav", "أرز مقلي بالخضار والزنجبيل والصويا"], cuisine: "asian", time: 20, diets: ["vegan"], emoji: "🍚", ings: ["rice", "carrots", "peas", "ginger", "soy sauce"], steps: ["Grate fresh ginger and dice carrots.", "Stir-fry carrots, peas, and ginger in a hot wok or skillet.", "Add cooked rice and soy sauce, tossing until hot."] },
-  { id: "r6", title: ["Berry Yogurt Parfait", "Beeren-Joghurt-Parfait", "Parfait yaourt et baies", "Parfait allo yogurt e frutti di bosco", "Çilekli Yoğurtlu Parfe", "بارفيه الزبادي والتوت"], cuisine: "dessert", time: 10, diets: ["veg", "gf"], emoji: "🍨", ings: ["yogurt", "berries", "honey", "oats"], steps: ["Layer creamy yogurt, berries, and oats in a glass.", "Drizzle honey over the top and chill briefly or serve right away."] }
+  { id: "r6", title: ["Berry Yogurt Parfait", "Beeren-Joghurt-Parfait", "Parfait yaourt et baies", "Parfait allo yogurt e frutti di bosco", "Çilekli Yoğurtlu Parfe", "بارفيه الزبادي والتوت"], cuisine: "dessert", time: 10, diets: ["veg", "gf"], emoji: "🍨", ings: ["yogurt", "berries", "honey", "oats"], steps: ["Layer creamy yogurt, berries, and oats in a glass.", "Drizzle honey over the top and chill briefly or serve right away."] },
+  { id: "r7", title: ["Garlic Lemon Chicken Skillet", "Knoblauch-Zitronen-Hähnchenpfanne", "Poêlée poulet citron & ail", "Padellata di pollo al limone e aglio", "Limonlu Sarımsaklı Tavuk Tava", "مقلاة الدجاج بالليمون والثوم"], cuisine: "med", time: 25, diets: ["gf", "lowcarb"], emoji: "🍋", ings: ["chicken", "lemon", "garlic", "spinach", "olive oil"], steps: ["Sear chicken in olive oil with garlic until golden.", "Stir in spinach and fresh lemon juice until wilted.", "Season and serve hot."] },
+  { id: "r8", title: ["Honey Oat Berry Bowl", "Honig-Hafer-Beeren-Bowl", "Bol avoine, miel et baies", "Bowl avena, miele e frutti di bosco", "Ballı Yulaflı Meyve Kasesi", "وعاء الشوفان والعسل والتوت"], cuisine: "dessert", time: 10, diets: ["veg"], emoji: "🍯", ings: ["oats", "yogurt", "berries", "honey"], steps: ["Combine oats and yogurt in a bowl.", "Top with fresh berries and a drizzle of honey."] }
 ];
 
 const KNOWN_SCAN_ITEMS = [
