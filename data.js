@@ -151,12 +151,102 @@ const NUTRITION_DB = {
 };
 
 const GENERATOR_STYLES = [
-  { suffix: ["Skillet Bowl", "Pfannen-Bowl", "Bol poêlé", "Bowl in padella", "Tava Kasesi", "وعاء المقلاة"], cuisine: "creative", time: 20, diets: ["veg"], emoji: "✨", extras: ["olive oil", "garlic", "salt"] },
-  { suffix: ["Crispy Pan Roast", "Knusprige Pfanne", "Rôti croustillant", "Arrostito in padella", "Çıtır Tava", "مقلاة مقرمشة"], cuisine: "quick", time: 15, diets: ["gf"], emoji: "🔥", extras: ["olive oil", "onion", "lemon"] },
-  { suffix: ["Med Herb Toss", "Mediterrane Pfanne", "Poêlée méditerranéenne", "Saltata mediterranea", "Akdeniz Lezzeti", "خلطة متوسطية"], cuisine: "med", time: 20, diets: ["vegan"], emoji: "🌿", extras: ["olive oil", "tomatoes", "garlic"] },
-  { suffix: ["Golden Wok Stir", "Goldener Wok", "Wok doré", "Wok dorato", "Altın Wok", "ووك ذهبي"], cuisine: "asian", time: 18, diets: ["vegan"], emoji: "🥢", extras: ["ginger", "soy sauce", "carrots"] },
-  { suffix: ["Comfort Bake", "Herzhafter Auflauf", "Gratin réconfortant", "Gratin saporito", "Sıcak Fırın", "صينية دافئة"], cuisine: "classic", time: 30, diets: ["veg"], emoji: "🥘", extras: ["cream", "onion", "garlic"] },
-  { suffix: ["Sweet Morning Cup", "Süßer Frühstücks-Cup", "Coupe sucrée", "Coppa dolce", "Tatlı Kase", "كوب حلو"], cuisine: "dessert", time: 10, diets: ["veg", "gf"], emoji: "🍨", extras: ["yogurt", "honey", "berries"] }
+  {
+    suffix: ["Skillet Bowl", "Pfannen-Bowl", "Bol poêlé", "Bowl in padella", "Tava Kasesi", "وعاء المقلاة"],
+    cuisine: "creative",
+    time: 20,
+    diets: ["veg"],
+    emoji: "✨",
+    extras: ["olive oil", "garlic", "salt"],
+    stepSets: [
+      ["Prep and chop {0} and {1} into bite-sized pieces.", "Heat {2} and {3} in a wide skillet over medium-high heat for 2 minutes.", "Sear {0} and {1} for 6–8 minutes, stirring occasionally until tender and lightly browned.", "Season with {4} and pepper, rest 1 minute, and serve warm."],
+      ["{0} und {1} waschen und mundgerecht schneiden.", "{2} und {3} in einer großen Pfanne bei mittlerer Hitze kurz erwärmen.", "{0} und {1} ca. 6–8 Minuten unter gelegentlichem Wenden anbraten, bis alles gar ist.", "Mit {4} und Pfeffer abschmecken und heiß servieren."],
+      ["Laver et couper {0} et {1} en morceaux réguliers.", "Faire chauffer {2} et {3} dans une poêle à feu moyen.", "Saisir {0} et {1} pendant 6 à 8 minutes en remuant jusqu'à légère coloration.", "Assaisonner de {4} et de poivre avant de servir."],
+      ["Lava e taglia {0} e {1} a pezzetti.", "Scalda {2} e {3} in padella a fiamma media.", "Rosola {0} e {1} per 6–8 minuti mescolando fino a cottura uniforme.", "Regola di {4} e pepe e servi caldo."],
+      ["{0} ve {1} malzemelerini yıkayıp lokmalık doğrayın.", "Geniş bir tavada {2} ve {3} malzemelerini orta ateşte ısıtın.", "{0} ve {1} malzemelerini ara sıra karıştırarak 6–8 dakika kavurun.", "{4} ve karabiber ile tatlandırıp sıcak servis edin."],
+      ["اغسل {0} و{1} وقطّعهما إلى قطع مناسبة.", "سخّن {2} و{3} في مقلاة واسعة على نار متوسطة.", "شوّح {0} و{1} لمدة 6–8 دقائق مع التقليب حتى ينضجا.", "تبّل بـ{4} والفلفل الأسود وقدّمه ساخناً."]
+    ]
+  },
+  {
+    suffix: ["Crispy Pan Roast", "Knusprige Pfanne", "Rôti croustillant", "Arrostito in padella", "Çıtır Tava", "مقلاة مقرمشة"],
+    cuisine: "quick",
+    time: 15,
+    diets: ["gf"],
+    emoji: "🔥",
+    extras: ["olive oil", "onion", "lemon"],
+    stepSets: [
+      ["Pat {0} dry, dice {1} and {2}, and halve {3}.", "Heat {4} in a skillet until shimmering, then cook {2} for 3 minutes until translucent.", "Add {0} and {1}; cook 7–9 minutes until crisp edges form.", "Squeeze fresh {3} juice over the pan right before serving."],
+      ["{0} trocken tupfen, {1} und {2} würfeln, {3} halbieren.", "{4} in der Pfanne erhitzen und {2} ca. 3 Minuten glasig dünsten.", "{0} und {1} zugeben und 7–9 Minuten knusprig anbraten.", "Vor dem Servieren frischen {3}-Saft darüberträufeln."],
+      ["Sécher {0}, couper {1} et {2} en dés, presser {3}.", "Chauffer {4} et faire revenir {2} 3 minutes.", "Ajouter {0} et {1}, cuire 7 à 9 minutes jusqu'à ce que ce soit doré.", "Ajouter un filet de jus de {3} juste avant de servir."],
+      ["Asciuga {0}, taglia a dadini {1} e {2}, ricava il succo da {3}.", "Scalda {4} in padella e appassisci {2} per 3 minuti.", "Unisci {0} e {1} e rosola per 7–9 minuti fino a doratura.", "Sfuma con succo di {3} a fine cottura."],
+      ["{0} malzemesini kurulayın, {1} ve {2} doğrayın, {3} suyunu hazırlayın.", "Tavada {4} ısıtıp {2} malzemesini 3 dakika soteleyin.", "{0} ve {1} ekleyip 7–9 dakika kızarana kadar pişirin.", "Servis öncesi {3} suyu gezdirin."],
+      ["جفّف {0}، وقطّع {1} و{2} إلى مكعبات، وجهّز عصير {3}.", "سخّن {4} في المقلاة وذبّل {2} لمدة 3 دقائق.", "أضف {0} و{1} واطههما لمدة 7–9 دقائق حتى تكتسب قشرة مقرمشة.", "أضف عصير {3} الطازج قبل التقديم مباشرة."]
+    ]
+  },
+  {
+    suffix: ["Med Herb Toss", "Mediterrane Pfanne", "Poêlée méditerranéenne", "Saltata mediterranea", "Akdeniz Lezzeti", "خلطة متوسطية"],
+    cuisine: "med",
+    time: 20,
+    diets: ["vegan"],
+    emoji: "🌿",
+    extras: ["olive oil", "tomatoes", "garlic"],
+    stepSets: [
+      ["Chop {0}, {1}, {2}, and finely mince {3}.", "Warm {4} over medium heat and sauté {3} for 1 minute without browning.", "Add {2} and cook 4 minutes until juices release, then fold in {0} and {1}.", "Simmer gently for 4–5 minutes until flavors blend and serve."],
+      ["{0}, {1} und {2} schneiden, {3} fein hacken.", "{4} bei mittlerer Hitze erwärmen und {3} 1 Minute anschwitzen.", "{2} ca. 4 Minuten garen, dann {0} und {1} unterheben.", "Noch 4–5 Minuten ziehen lassen und servieren."],
+      ["Couper {0}, {1} et {2}, hacher finement {3}.", "Faire revenir {3} dans {4} 1 minute à feu doux.", "Ajouter {2} pour 4 minutes, puis incorporer {0} et {1}.", "Laisser mijoter 4 à 5 minutes avant de servir."],
+      ["Taglia {0}, {1} e {2}, trita finemente {3}.", "Scalda {4} e fai insaporire {3} per 1 minuto.", "Unisci {2} per 4 minuti, poi aggiungi {0} e {1}.", "Lascia insaporire per 4–5 minuti e servi."],
+      ["{0}, {1}, {2} doğrayın; {3} malzemesini ince kıyın.", "{4} ile {3} malzemesini 1 dakika kokusu çıkana kadar kavurun.", "{2} ekleyip 4 dakika pişirin, ardından {0} ve {1} ilave edin.", "4–5 dakika daha pişirip servis edin."],
+      ["قطّع {0} و{1} و{2}، وافرم {3} فرماً ناعماً.", "شوّح {3} في {4} لمدة دقيقة على نار هادئة.", "أضف {2} لمدة 4 دقائق ثم أضف {0} و{1}.", "اترك المزيج يتجانس لمدة 4–5 دقائق وقدّمه."]
+    ]
+  },
+  {
+    suffix: ["Golden Wok Stir", "Goldener Wok", "Wok doré", "Wok dorato", "Altın Wok", "ووك ذهبي"],
+    cuisine: "asian",
+    time: 18,
+    diets: ["vegan"],
+    emoji: "🥢",
+    extras: ["ginger", "soy sauce", "carrots"],
+    stepSets: [
+      ["Slice {0} and {1}, grate {2}, and dice {3}.", "Heat oil in a wok or large pan over high heat and stir-fry {2} and {3} for 2 minutes.", "Toss in {0} and {1} for 4–5 minutes until crisp-tender.", "Splash in {4}, toss quickly for 1 minute, and serve immediately."],
+      ["{0} und {1} schneiden, {2} reiben und {3} würfeln.", "Wok oder Pfanne stark erhitzen, {2} und {3} 2 Minuten pfannenrühren.", "{0} und {1} 4–5 Minuten bissfest mitbraten.", "Mit {4} ablöschen, 1 Minute schwenken und sofort servieren."],
+      ["Émincer {0} et {1}, râper {2} et couper {3}.", "Saisir {2} et {3} à feu vif pendant 2 minutes.", "Ajouter {0} et {1} et faire sauter 4 à 5 minutes.", "Verser {4}, mélanger 1 minute et servir aussitôt."],
+      ["Affetta {0} e {1}, grattugia {2} e taglia {3} a cubetti.", "Scalda bene il wok e salta {2} e {3} per 2 minuti.", "Aggiungi {0} e {1} e cuoci per 4–5 minuti.", "Sfuma con {4}, mescola 1 minuto e servi."],
+      ["{0} ve {1} dilimleyin, {2} rendeleyin, {3} küp doğrayın.", "Yüksek ateşte {2} ve {3} malzemelerini 2 dakika çevirin.", "{0} ve {1} ekleyip 4–5 dakika soteleyin.", "{4} ekleyip 1 dakika karıştırın ve sıcak servis edin."],
+      ["شرّح {0} و{1}، وابشر {2}، وقطّع {3} مكعبات.", "قلّب {2} و{3} على نار عالية لمدة دقيقتين.", "أضف {0} و{1} وقلّبهما لمدة 4–5 دقائق.", "أضف {4} وقلّب دقيقة واحدة وقدّمه فوراً."]
+    ]
+  },
+  {
+    suffix: ["Comfort Bake", "Herzhafter Auflauf", "Gratin réconfortant", "Gratin saporito", "Sıcak Fırın", "صينية دافئة"],
+    cuisine: "classic",
+    time: 30,
+    diets: ["veg"],
+    emoji: "🥘",
+    extras: ["cream", "onion", "garlic"],
+    stepSets: [
+      ["Preheat oven to 190°C (375°F) and lightly grease an oven dish.", "Chop {0}, {1}, {2}, and {3}, then layer or mix them in the dish.", "Pour {4} evenly over the top so everything stays moist while baking.", "Bake for 20–25 minutes until bubbling and golden on top."],
+      ["Backofen auf 190 °C vorheizen und eine Auflaufform leicht einfetten.", "{0}, {1}, {2} und {3} zerkleinern und in die Form geben.", "{4} gleichmäßig darübergeben, damit alles saftig bleibt.", "Ca. 20–25 Minuten backen, bis die Oberfläche goldbraun blubbert."],
+      ["Préchauffer le four à 190 °C et huiler un plat à gratin.", "Couper {0}, {1}, {2} et {3} et les disposer dans le plat.", "Napper de {4} de manière homogène.", "Cuire 20 à 25 minutes jusqu'à ce que le dessus soit doré."],
+      ["Preriscalda il forno a 190 °C e ungi una pirofila.", "Taglia {0}, {1}, {2} e {3} e sistemali nella pirofila.", "Versa {4} in modo uniforme sopra gli ingredienti.", "Inforna per 20–25 minuti fino a doratura."],
+      ["Fırını 190 °C'ye ısıtın ve fırın kabını hafifçe yağlayın.", "{0}, {1}, {2} ve {3} malzemelerini hazırlayıp kaba alın.", "Üzerine {4} gezdirin.", "Üzeri kızarana kadar 20–25 dakika pişirin."],
+      ["سخّن الفرن على 190°م وادهن صينية الفرن بقليل من الزيت.", "قطّع {0} و{1} و{2} و{3} وضعها في الصينية.", "اسكب {4} بالتساوي فوق المكونات.", "اخبزها لمدة 20–25 دقيقة حتى تتحمر وتصبح فقاعية."]
+    ]
+  },
+  {
+    suffix: ["Sweet Morning Cup", "Süßer Frühstücks-Cup", "Coupe sucrée", "Coppa dolce", "Tatlı Kase", "كوب حلو"],
+    cuisine: "dessert",
+    time: 10,
+    diets: ["veg", "gf"],
+    emoji: "🍨",
+    extras: ["yogurt", "honey", "berries"],
+    stepSets: [
+      ["Rinse and prep {0} and {1}, and measure out {2}, {3}, and {4}.", "Spoon half of {2} and {4} into a serving bowl or glass.", "Add {0}, {1}, and the remaining {2} and {4} in layers.", "Finish with a drizzle of {3} and serve chilled or right away."],
+      ["{0} und {1} waschen/vorbereiten, {2}, {3} und {4} bereitstellen.", "Die Hälfte von {2} und {4} in ein Glas oder eine Schale füllen.", "{0}, {1} sowie den Rest von {2} und {4} einschichten.", "Mit {3} verfeinern und direkt oder gekühlt genießen."],
+      ["Préparer {0} et {1}, puis disposer {2}, {3} et {4}.", "Déposer la moitié de {2} et {4} au fond d'une coupe.", "Alterner avec {0}, {1} et le reste de {2} et {4}.", "Arroser de {3} et déguster frais."],
+      ["Prepara {0} e {1} e tieni pronti {2}, {3} e {4}.", "Fai un primo strato con metà di {2} e {4}.", "Aggiungi {0}, {1} e il resto di {2} e {4}.", "Completa con un filo di {3} e servi."],
+      ["{0} ve {1} hazırlayın; {2}, {3} ve {4} malzemelerini yanınıza alın.", "Kaseye {2} ve {4} yarısını koyun.", "Üzerine {0}, {1} ve kalan {2} ile {4} ekleyin.", "{3} gezdirip servis edin."],
+      ["حضّر {0} و{1} وجهّز {2} و{3} و{4}.", "ضع نصف كمية {2} و{4} في كأس أو وعاء التقديم.", "أضف طبقات من {0} و{1} وبقية {2} و{4}.", "زيّن برشة {3} وقدّمه بارداً أو فوراً."]
+    ]
+  }
 ];
 
 const QUICK_TAGS = [
@@ -169,14 +259,142 @@ const QUICK_TAGS = [
 ];
 
 const RECIPES = [
-  { id: "r1", title: ["Creamy Tomato Basil Pasta", "Cremige Tomaten-Basilikum-Pasta", "Pâtes crémeuses tomate & basilic", "Pasta cremosa al pomodoro e basilico", "Kremalı Domatesli Fesleğenli Makarna", "معكرونة كريمية بالطماطم والريحان"], cuisine: "italian", time: 20, diets: ["veg"], emoji: "🍝", ings: ["pasta", "tomatoes", "garlic", "basil", "cream"], steps: ["Boil pasta in salted water until al dente.", "Sauté garlic and crushed tomatoes in olive oil.", "Stir in cream and fresh basil, toss with pasta and serve."] },
-  { id: "r2", title: ["Herb Garlic Chicken & Rice", "Kräuter-Knoblauch-Hähnchen mit Reis", "Poulet à l'ail et aux herbes sur riz", "Pollo alle erbe e aglio con riso", "Sarımsaklı Otlu Tavuk ve Pirinç", "دجاج بالأعشاب والثوم مع الأرز"], cuisine: "classic", time: 30, diets: ["gf"], emoji: "🍗", ings: ["chicken", "rice", "garlic", "onion", "olive oil"], steps: ["Cook rice until tender and fluff with a fork.", "Pan-sear seasoned chicken with onion and garlic until cooked through.", "Plate chicken alongside rice and pan juices."] },
-  { id: "r3", title: ["Spinach & Egg Skillet", "Spinat-Ei-Pfanne", "Poêlée d'épinards et œufs", "Padellata di spinaci e uova", "Ispanaklı ve Yumurtalı Tava", "مقلاة السبانخ والبيض"], cuisine: "quick", time: 15, diets: ["veg", "gf", "lowcarb"], emoji: "🍳", ings: ["eggs", "spinach", "onion", "olive oil"], steps: ["Soften chopped onion in olive oil over medium heat.", "Wilt spinach into the pan, then crack eggs directly over top.", "Cover briefly until egg whites set and season to taste."] },
-  { id: "r4", title: ["Mediterranean Chickpea Bowl", "Mediterrane Kichererbsen-Bowl", "Bol méditerranéen aux pois chiches", "Bowl mediterranea ai ceci", "Akdeniz Nohut Kasesi", "وعاء الحمص المتوسطي"], cuisine: "med", time: 15, diets: ["vegan", "gf"], emoji: "🥗", ings: ["chickpeas", "tomatoes", "cucumber", "olive oil", "lemon"], steps: ["Rinse chickpeas and dice tomatoes and cucumber.", "Whisk olive oil, lemon juice, salt, and pepper.", "Toss everything together and serve fresh."] },
-  { id: "r5", title: ["Ginger Soy Veggie Fried Rice", "Ingwer-Soja-Gemüse-Bratreis", "Riz sauté aux légumes, gingembre et soja", "Riso saltato alle verdure, zenzero e soia", "Zencefilli Soya Soslu Sebzeli Pilav", "أرز مقلي بالخضار والزنجبيل والصويا"], cuisine: "asian", time: 20, diets: ["vegan"], emoji: "🍚", ings: ["rice", "carrots", "peas", "ginger", "soy sauce"], steps: ["Grate fresh ginger and dice carrots.", "Stir-fry carrots, peas, and ginger in a hot wok or skillet.", "Add cooked rice and soy sauce, tossing until hot."] },
-  { id: "r6", title: ["Berry Yogurt Parfait", "Beeren-Joghurt-Parfait", "Parfait yaourt et baies", "Parfait allo yogurt e frutti di bosco", "Çilekli Yoğurtlu Parfe", "بارفيه الزبادي والتوت"], cuisine: "dessert", time: 10, diets: ["veg", "gf"], emoji: "🍨", ings: ["yogurt", "berries", "honey", "oats"], steps: ["Layer creamy yogurt, berries, and oats in a glass.", "Drizzle honey over the top and chill briefly or serve right away."] },
-  { id: "r7", title: ["Garlic Lemon Chicken Skillet", "Knoblauch-Zitronen-Hähnchenpfanne", "Poêlée poulet citron & ail", "Padellata di pollo al limone e aglio", "Limonlu Sarımsaklı Tavuk Tava", "مقلاة الدجاج بالليمون والثوم"], cuisine: "med", time: 25, diets: ["gf", "lowcarb"], emoji: "🍋", ings: ["chicken", "lemon", "garlic", "spinach", "olive oil"], steps: ["Sear chicken in olive oil with garlic until golden.", "Stir in spinach and fresh lemon juice until wilted.", "Season and serve hot."] },
-  { id: "r8", title: ["Honey Oat Berry Bowl", "Honig-Hafer-Beeren-Bowl", "Bol avoine, miel et baies", "Bowl avena, miele e frutti di bosco", "Ballı Yulaflı Meyve Kasesi", "وعاء الشوفان والعسل والتوت"], cuisine: "dessert", time: 10, diets: ["veg"], emoji: "🍯", ings: ["oats", "yogurt", "berries", "honey"], steps: ["Combine oats and yogurt in a bowl.", "Top with fresh berries and a drizzle of honey."] }
+  {
+    id: "r1",
+    title: ["Creamy Tomato Basil Pasta", "Cremige Tomaten-Basilikum-Pasta", "Pâtes crémeuses tomate & basilic", "Pasta cremosa al pomodoro e basilico", "Kremalı Domatesli Fesleğenli Makarna", "معكرونة كريمية بالطماطم والريحان"],
+    cuisine: "italian",
+    time: 20,
+    diets: ["veg"],
+    emoji: "🍝",
+    ings: ["pasta", "tomatoes", "garlic", "basil", "cream"],
+    steps: [
+      ["Bring a large pot of salted water to a boil and cook pasta until al dente; reserve a splash of pasta water before draining.", "Meanwhile, warm olive oil over medium heat and sauté minced garlic for 45–60 seconds until fragrant.", "Add chopped tomatoes and simmer for 6–7 minutes until saucy, then stir in cream and torn fresh basil.", "Toss drained pasta into the sauce for 1–2 minutes until glossy and season with salt and black pepper."],
+      ["Einen großen Topf mit Salzwasser aufkochen und die Pasta bissfest garen; vor dem Abgießen etwas Kochwasser auffangen.", "Parallel Knoblauch in wenig Öl bei mittlerer Hitze ca. 45–60 Sekunden glasig dünsten, ohne ihn zu bräunen.", "Tomaten zugeben und 6–7 Minuten einkochen lassen, danach Sahne und grob gezupftes Basilikum einrühren.", "Abgetropfte Pasta in der Soße 1–2 Minuten schwenken, bei Bedarf mit Kochwasser binden und abschmecken."],
+      ["Porter une grande casserole d'eau salée à ébullition et cuire les pâtes al dente en gardant un peu d'eau de cuisson.", "Faire revenir l'ail à feu moyen pendant 45 à 60 secondes jusqu'à ce qu'il dégage son arôme.", "Ajouter les tomates et laisser mijoter 6 à 7 minutes, puis incorporer la crème et le basilic ciselé.", "Mélanger les pâtes égouttées à la sauce pendant 1 à 2 minutes et assaisonner."],
+      ["Porta a bollore abbondante acqua salata e cuoci la pasta al dente, tenendo da parte un po' di acqua di cottura.", "Nel frattempo rosola l'aglio a fuoco dolce per 45–60 secondi senza farlo scurire.", "Unisci i pomodori e cuoci per 6–7 minuti fino a ottenere una salsa, poi aggiungi panna e basilico.", "Salta la pasta scolata nel condimento per 1–2 minuti, regola di sale e pepe e servi."],
+      ["Büyük bir tencerede tuzlu suyu kaynatıp makarnayı diri kalacak şekilde haşlayın; süzmeden önce biraz haşlama suyu ayırın.", "Ayrı tavada sarımsağı orta ateşte 45–60 saniye kokusu çıkana kadar kavurun.", "Domatesleri ekleyip 6–7 dakika sos kıvamına getirin, ardından krema ve taze fesleğen ekleyin.", "Süzülen makarnayı sosla 1–2 dakika harmanlayıp tuz ve karabiberle tatlandırın."],
+      ["اسلق المعكرونة في ماء مملّح حتى تصبح متماسكة مع الاحتفاظ بقليل من ماء السلق قبل تصفيتها.", "في مقلاة على نار متوسطة، شوّح الثوم لمدة 45–60 ثانية حتى تظهر رائحته دون أن يحترق.", "أضف الطماطم واتركها تتسبك لمدة 6–7 دقائق، ثم أضف الكريمة وأوراق الريحان.", "قلّب المعكرونة المسلوقة مع الصلصة لمدة 1–2 دقيقة وتبّل بالملح والفلفل."]
+    ]
+  },
+  {
+    id: "r2",
+    title: ["Herb Garlic Chicken & Rice", "Kräuter-Knoblauch-Hähnchen mit Reis", "Poulet à l'ail et aux herbes sur riz", "Pollo alle erbe e aglio con riso", "Sarımsaklı Otlu Tavuk ve Pirinç", "دجاج بالأعشاب والثوم مع الأرز"],
+    cuisine: "classic",
+    time: 30,
+    diets: ["gf"],
+    emoji: "🍗",
+    ings: ["chicken", "rice", "garlic", "onion", "olive oil"],
+    steps: [
+      ["Rinse rice under cold water and cook with water and a pinch of salt until tender, then fluff with a fork.", "Season chicken pieces with salt, pepper, and herbs; dice onion and mince garlic.", "Sear chicken in olive oil for 5–6 minutes per side until golden and cooked through, then transfer to a plate.", "Sauté onion for 3 minutes and garlic for 30 seconds in the pan, spoon pan juices over chicken, and serve with rice."],
+      ["Reis kalt abspülen, mit Wasser und einer Prise Salz gar kochen und mit einer Gabel auflockern.", "Hähnchen würzen, Zwiebel würfeln und Knoblauch fein hacken.", "Hähnchen in Olivenöl ca. 5–6 Minuten pro Seite goldbraun durchbraten und kurz beiseitestellen.", "Zwiebel 3 Minuten und Knoblauch 30 Sekunden in der Pfanne anbraten, Bratensaft darübergeben und mit Reis servieren."],
+      ["Rincer le riz, le cuire à l'eau salée jusqu'à absorption puis l'égrener à la fourchette.", "Assaisonner le poulet, émincer l'oignon et hacher l'ail.", "Faire dorer le poulet dans l'huile d'olive 5 à 6 minutes par face jusqu'à cuisson complète.", "Faire revenir l'oignon 3 minutes puis l'ail 30 secondes, napper le poulet et servir avec le riz."],
+      ["Sciacqua il riso e cuocilo in acqua salata fino a completo assorbimento, poi sgranalo.", "Condisci il pollo, trita l'aglio e affetta la cipolla.", "Rosola il pollo con olio d'oliva per 5–6 minuti per lato fino a doratura e cottura interna.", "Stufa la cipolla per 3 minuti e l'aglio per 30 secondi nella padella e servi con il riso."],
+      ["Pirinci yıkayıp tuzlu suyla yumuşayana kadar pişirin ve çatalla kabartın.", "Tavuğu baharatlayın; soğan ve sarımsağı doğrayın.", "Zeytinyağında tavuğun her iki yüzünü 5–6 dakika pişirip tabağa alın.", "Aynı tavada soğanı 3 dakika, sarımsağı 30 saniye soteleyip tavukla ve pilavla servis edin."],
+      ["اغسل الأرز واطهه في ماء مملّح حتى ينضج ثم فككه بالشوكة.", "تبّل الدجاج وقطّع البصل وافرم الثوم.", "حمّر الدجاج في زيت الزيتون لمدة 5–6 دقائق لكل جانب حتى ينضج تماماً.", "شوّح البصل 3 دقائق والثوم 30 ثانية في المقلاة وقدّمه مع الأرز."]
+    ]
+  },
+  {
+    id: "r3",
+    title: ["Spinach & Egg Skillet", "Spinat-Ei-Pfanne", "Poêlée d'épinards et œufs", "Padellata di spinaci e uova", "Ispanaklı ve Yumurtalı Tava", "مقلاة السبانخ والبيض"],
+    cuisine: "quick",
+    time: 15,
+    diets: ["veg", "gf", "lowcarb"],
+    emoji: "🍳",
+    ings: ["eggs", "spinach", "onion", "olive oil"],
+    steps: [
+      ["Finely chop onion and wash spinach leaves thoroughly.", "Warm olive oil in a skillet over medium heat and cook onion for 3–4 minutes until softened.", "Add spinach in handfuls and stir for 2 minutes until wilted and excess moisture cooks off.", "Make small wells in the spinach, crack in the eggs, cover for 3–4 minutes until whites set, and season."],
+      ["Zwiebel fein würfeln und Spinat gründlich waschen.", "Olivenöl in einer Pfanne bei mittlerer Hitze erwärmen und die Zwiebel 3–4 Minuten weich dünsten.", "Spinat portionsweise zugeben und ca. 2 Minuten zusammenfallen lassen, bis überschüssige Flüssigkeit verdampft ist.", "Mulden formen, Eier hineinschlagen, zugedeckt 3–4 Minuten stocken lassen und würzen."],
+      ["Émincer l'oignon et laver les épinards.", "Faire revenir l'oignon dans l'huile d'olive 3 à 4 minutes à feu moyen.", "Ajouter les épinards et remuer 2 minutes jusqu'à ce qu'ils tombent.", "Casser les œufs dans des puits, couvrir 3 à 4 minutes jusqu'à ce que le blanc soit pris et assaisonner."],
+      ["Trita la cipolla e lava gli spinaci.", "Scalda l'olio in padella a fuoco medio e cuoci la cipolla per 3–4 minuti.", "Unisci gli spinaci e lasciali appassire per 2 minuti.", "Crea degli incavi, rompi le uova, copri per 3–4 minuti finché l'albume è rappreso e condisci."],
+      ["Soğanı doğrayıp ıspanağı yıkayın.", "Zeytinyağında soğanı orta ateşte 3–4 dakika yumuşayana kadar kavurun.", "Ispanağı ekleyip 2 dakika suyunu çekene kadar çevirin.", "Açtığınız boşluklara yumurtaları kırıp kapağı kapalı 3–4 dakika pişirin."],
+      ["افرم البصل واغسل السبانخ جيداً.", "شوّح البصل في زيت الزيتون على نار متوسطة لمدة 3–4 دقائق.", "أضف السبانخ وقلّبها لمدة دقيقتين حتى تذبل.", "اصنع فجوات واكسر البيض بداخلها، ثم غطّ المقلاة 3–4 دقائق حتى يتماسك البياض."]
+    ]
+  },
+  {
+    id: "r4",
+    title: ["Mediterranean Chickpea Bowl", "Mediterrane Kichererbsen-Bowl", "Bol méditerranéen aux pois chiches", "Bowl mediterranea ai ceci", "Akdeniz Nohut Kasesi", "وعاء الحمص المتوسطي"],
+    cuisine: "med",
+    time: 15,
+    diets: ["vegan", "gf"],
+    emoji: "🥗",
+    ings: ["chickpeas", "tomatoes", "cucumber", "olive oil", "lemon"],
+    steps: [
+      ["Drain and rinse chickpeas well; dice tomatoes and cucumber into even cubes.", "Whisk olive oil, fresh lemon juice, salt, and black pepper in a small bowl until emulsified.", "Spoon chickpeas into bowls and arrange diced tomatoes and cucumber on top.", "Drizzle the lemon dressing over everything and toss gently before eating."],
+      ["Kichererbsen abgießen und abspülen; Tomaten und Gurke in gleichmäßige Würfel schneiden.", "Olivenöl, frischen Zitronensaft, Salz und Pfeffer in einer kleinen Schale verrühren.", "Kichererbsen in Schalen füllen und Tomaten sowie Gurke darauf anrichten.", "Mit dem Zitronen-Dressing beträufeln, kurz durchschwenken und servieren."],
+      ["Égoutter et rincer les pois chiches ; couper tomates et concombres en dés.", "Fouetter l'huile d'olive, le jus de citron, le sel et le poivre.", "Répartir les pois chiches dans des bols avec les tomates et le concombre.", "Arroser de vinaigrette au citron, mélanger délicatement et servir."],
+      ["Scola e sciacqua i ceci; riduci pomodori e cetrioli a cubetti.", "Emulsiona olio extravergine, succo di limone, sale e pepe.", "Componi le ciotole con ceci, pomodori e cetrioli.", "Condisci con l'emulsione al limone e mescola prima di servire."],
+      ["Nohutları süzüp yıkayın; domates ve salatalığı küp doğrayın.", "Zeytinyağı, limon suyu, tuz ve karabiberi çırpın.", "Nohutları kaselere alıp üzerine domates ve salatalık ekleyin.", "Limonlu sosu gezdirip karıştırarak servis edin."],
+      ["صفّ الحمص واشطفه جيداً، وقطّع الطماطم والخيار مكعبات.", "اخلط زيت الزيتون وعصير الليمون والملح والفلفل في وعاء صغير.", "ضع الحمص في الأطباق وأضف الطماطم والخيار فوقه.", "اسكب تتبيلة الليمون وقلّب برفق قبل التقديم."]
+    ]
+  },
+  {
+    id: "r5",
+    title: ["Ginger Soy Veggie Fried Rice", "Ingwer-Soja-Gemüse-Bratreis", "Riz sauté aux légumes, gingembre et soja", "Riso saltato alle verdure, zenzero e soia", "Zencefilli Soya Soslu Sebzeli Pilav", "أرز مقلي بالخضار والزنجبيل والصويا"],
+    cuisine: "asian",
+    time: 20,
+    diets: ["vegan"],
+    emoji: "🍚",
+    ings: ["rice", "carrots", "peas", "ginger", "soy sauce"],
+    steps: [
+      ["Dice carrots finely and grate fresh ginger; have cooked rice and peas ready.", "Heat a little oil in a wok or large skillet over high heat and stir-fry carrots and ginger for 3 minutes.", "Add peas and cold or room-temperature rice, breaking up clumps as you toss for 4–5 minutes.", "Pour soy sauce around the edge of the pan and stir-fry 1–2 minutes until hot and evenly coated."],
+      ["Karotten fein würfeln und frischen Ingwer reiben; gegarten Reis und Erbsen bereitlegen.", "Wok oder große Pfanne stark erhitzen und Karotten mit Ingwer 3 Minuten anbraten.", "Erbsen und Reis zugeben, Klümpchen auflockern und 4–5 Minuten krümelig braten.", "Sojasoße an den Pfannenrand geben, 1–2 Minuten durchschwenken und heiß servieren."],
+      ["Couper les carottes en petits dés et râper le gingembre ; préparer le riz cuit et les petits pois.", "Faire sauter carottes et gingembre à feu vif pendant 3 minutes.", "Ajouter les petits pois et le riz en détachant les grains pendant 4 à 5 minutes.", "Verser la sauce soja, mélanger 1 à 2 minutes et servir chaud."],
+      ["Taglia le carote a dadini e grattugia lo zenzero; tieni pronti riso cotto e piselli.", "Salta carote e zenzero a fiamma viva per 3 minuti.", "Aggiungi piselli e riso sgranato e cuoci per 4–5 minuti.", "Sfuma con salsa di soia, mescola per 1–2 minuti e servi."],
+      ["Havuçları küçük küp doğrayın ve taze zencefil rendeleyin; pişmiş pirinç ve bezelyeyi hazırlayın.", "Yüksek ateşte havuç ve zencefili 3 dakika soteleyin.", "Bezelye ve pirinci ekleyip topakları açarak 4–5 dakika kavurun.", "Soya sosunu ekleyip 1–2 dakika karıştırın ve sıcak servis edin."],
+      ["قطّع الجزر مكعبات صغيرة وابشر الزنجبيل الطازج، وجهّز الأرز المطبوخ والبازلاء.", "قلّب الجزر والزنجبيل على نار عالية لمدة 3 دقائق.", "أضف البازلاء والأرز وقلّبهما لمدة 4–5 دقائق مع تفكيك التكتلات.", "أضف صلصة الصويا وقلّب لمدة 1–2 دقيقة وقدّمه ساخناً."]
+    ]
+  },
+  {
+    id: "r6",
+    title: ["Berry Yogurt Parfait", "Beeren-Joghurt-Parfait", "Parfait yaourt et baies", "Parfait allo yogurt e frutti di bosco", "Çilekli Yoğurtlu Parfe", "بارفيه الزبادي والتوت"],
+    cuisine: "dessert",
+    time: 10,
+    diets: ["veg", "gf"],
+    emoji: "🍨",
+    ings: ["yogurt", "berries", "honey", "oats"],
+    steps: [
+      ["Rinse berries gently and pat dry; stir yogurt until smooth.", "Spoon a base layer of yogurt into two glasses or bowls.", "Add a layer of oats and berries, then repeat with remaining yogurt, oats, and berries.", "Drizzle honey over the top and serve immediately for crunchy oats, or chill 15 minutes."],
+      ["Beeren vorsichtig waschen und trocken tupfen; Joghurt glatt rühren.", "Eine erste Schicht Joghurt in Gläser oder Schalen füllen.", "Haferflocken und Beeren einschichten und den Vorgang mit dem Rest wiederholen.", "Mit Honig beträufeln und direkt knusprig oder nach 15 Minuten gekühlt servieren."],
+      ["Rincer délicatement les baies et lisser le yaourt.", "Déposer une couche de yaourt au fond des verres.", "Ajouter des flocons d'avoine et des baies, puis répéter les couches.", "Napperl de miel et déguster aussitôt ou après 15 minutes au frais."],
+      ["Sciacqua delicatamente i frutti di bosco e mescola lo yogurt fino a renderlo cremoso.", "Fai uno strato di yogurt sul fondo di bicchieri o coppette.", "Aggiungi fiocchi d'avena e frutti di bosco e ripeti gli strati.", "Completa con miele e servi subito o dopo 15 minuti in frigorifero."],
+      ["Çilek/meyveleri nazikçe yıkayıp kurulayın; yoğurdu pürüzsüz hale getirin.", "Bardak veya kaselerin tabanına yoğurt koyun.", "Yulaf ve meyveleri ekleyip katmanları tekrarlayın.", "Üzerine bal gezdirip hemen veya 15 dakika soğutup servis edin."],
+      ["اشطف التوت برفق وجفّفه، وحرّك الزبادي حتى يصبح ناعماً.", "ضع طبقة من الزبادي في قاعدة أكواب أو أطباق التقديم.", "أضف طبقة من الشوفان والتوت ثم كرر الطبقات المتبقية.", "أضف رشة عسل وقدّمه فوراً أو بعد تبريده 15 دقيقة."]
+    ]
+  },
+  {
+    id: "r7",
+    title: ["Garlic Lemon Chicken Skillet", "Knoblauch-Zitronen-Hähnchenpfanne", "Poêlée poulet citron & ail", "Padellata di pollo al limone e aglio", "Limonlu Sarımsaklı Tavuk Tava", "مقلاة الدجاج بالليمون والثوم"],
+    cuisine: "med",
+    time: 25,
+    diets: ["gf", "lowcarb"],
+    emoji: "🍋",
+    ings: ["chicken", "lemon", "garlic", "spinach", "olive oil"],
+    steps: [
+      ["Cut chicken into bite-sized pieces, mince garlic, rinse spinach, and squeeze fresh lemon juice.", "Heat olive oil in a wide skillet over medium-high heat and sear chicken for 6–7 minutes until golden and cooked through.", "Add minced garlic and stir for 45 seconds until aromatic, then add spinach in batches until wilted.", "Pour in fresh lemon juice, season with salt and pepper, toss for 1 minute, and serve warm."],
+      ["Hähnchen in mundgerechte Stücke schneiden, Knoblauch fein hacken, Spinat waschen und Zitrone auspressen.", "Olivenöl in einer großen Pfanne bei mittlerer bis hoher Hitze erhitzen und das Hähnchen 6–7 Minuten goldbraun durchbraten.", "Gehackten Knoblauch ca. 45 Sekunden mitbraten, danach den Spinat portionsweise unterheben, bis er zusammenfällt.", "Frischen Zitronensaft angießen, mit Salz und Pfeffer abschmecken, 1 Minute schwenken und heiß servieren."],
+      ["Couper le poulet en morceaux, hacher l'ail, laver les épinards et presser le citron.", "Saisir le poulet dans l'huile d'olive à feu moyen-vif pendant 6 à 7 minutes jusqu'à ce qu'il soit cuit.", "Ajouter l'ail pendant 45 secondes, puis incorporer les épinards jusqu'à ce qu'ils tombent.", "Ajouter le jus de citron, assaisonner de sel et de poivre, mélanger 1 minute et servir chaud."],
+      ["Taglia il pollo a bocconcini, trita l'aglio, lava gli spinaci e spremi il limone.", "Rosola il pollo con olio d'oliva a fiamma medio-alta per 6–7 minuti fino a cottura completa.", "Unisci l'aglio per 45 secondi, poi aggiungi gli spinaci finché appassiscono.", "Sfuma con succo di limone, regola di sale e pepe, mescola 1 minuto e servi caldo."],
+      ["Tavuğu lokmalık doğrayın, sarımsağı kıyın, ıspanağı yıkayın ve limonun suyunu sıkın.", "Orta-yüksek ateşte zeytinyağında tavuğu 6–7 dakika kızarana kadar pişirin.", "Sarımsağı ekleyip 45 saniye kavurun, ardından ıspanağı ekleyip soldurun.", "Limon suyunu ekleyin, tuz ve karabiberle tatlandırıp 1 dakika çevirin ve sıcak servis edin."],
+      ["قطّع الدجاج إلى مكعبات مناسبة، وافرم الثوم، واغسل السبانخ، واعصر الليمون.", "شوّح الدجاج في زيت الزيتون على نار متوسطة إلى عالية لمدة 6–7 دقائق حتى ينضج تماماً.", "أضف الثوم وقلّبه 45 ثانية، ثم أضف السبانخ وقلّبها حتى تذبل.", "أضف عصير الليمون وتبّل بالملح والفلفل، ثم قلّب لمدة دقيقة وقدّمه ساخناً."]
+    ]
+  },
+  {
+    id: "r8",
+    title: ["Honey Oat Berry Bowl", "Honig-Hafer-Beeren-Bowl", "Bol avoine, miel et baies", "Bowl avena, miele e frutti di bosco", "Ballı Yulaflı Meyve Kasesi", "وعاء الشوفان والعسل والتوت"],
+    cuisine: "dessert",
+    time: 10,
+    diets: ["veg"],
+    emoji: "🍯",
+    ings: ["oats", "yogurt", "berries", "honey"],
+    steps: [
+      ["Stir oats and yogurt together in a bowl until evenly combined.", "Let the mixture sit for 3–5 minutes if you prefer softer oats, or keep it creamy right away.", "Top with fresh berries and drizzle honey over the bowl.", "Serve immediately with a spoon."],
+      ["Haferflocken und Joghurt in einer Schale verrühren, bis alles gleichmäßig vermengt ist.", "Für weichere Flocken 3–5 Minuten ruhen lassen oder direkt cremig genießen.", "Mit frischen Beeren belegen und Honig darüberträufeln.", "Sofort servieren."],
+      ["Mélanger les flocons d'avoine et le yaourt dans un bol.", "Laisser reposer 3 à 5 minutes si souhaité pour une texture plus tendre.", "Ajouter les baies et verser un filet de miel.", "Servir immédiatement."],
+      ["Mescola fiocchi d'avena e yogurt in una ciotola fino ad amalgamarli.", "Lascia riposare 3–5 minuti se preferisci i fiocchi più morbidi.", "Completa con frutti di bosco e miele.", "Servi subito."],
+      ["Yulaf ve yoğurdu bir kasede karıştırın.", "Daha yumuşak doku isterseniz 3–5 dakika bekletin.", "Üzerine meyveleri ekleyin ve bal gezdirin.", "Hemen servis edin."],
+      ["اخلط الشوفان والزبادي في وعاء حتى يتجانسا.", "اترك الخليط 3–5 دقائق إذا رغبت في قوام أطرى للشوفان.", "أضف التوت فوقه واسكب العسل.", "قدّمه فوراً."]
+    ]
+  }
 ];
 
 const KNOWN_SCAN_ITEMS = [
