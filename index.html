@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meal PrepMaster Deluxe</title>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🍴</span>
+      <span class="brand-title">Meal PrepMaster</span>
+      <small>DELUXE</small>
+    </div>
+    <div class="row">
+      <select id="langSelect" aria-label="Language" style="width:auto; padding:6px 10px; font-size:12px; font-weight:700;">
+        <option value="en">EN</option>
+        <option value="de">DE</option>
+        <option value="fr">FR</option>
+        <option value="it">IT</option>
+        <option value="tr">TR</option>
+        <option value="ar">AR</option>
+      </select>
+      <button class="iconbtn" id="btnScan" data-t-label="scanTitle">📷</button>
+      <button class="iconbtn" id="btnTimer" data-t-label="timerTitle">⏱</button>
+      <button class="iconbtn" id="btnTheme" data-t-label="theme">☀️</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="tab active" id="tab-recipes">
+    <div class="card hero">
+      <div class="hero-kicker" data-t="subtitle"></div>
+      <h2 style="margin-top:4px;" data-t="heroTitle"></h2>
+
+      <div class="inputrow">
+        <input id="ingredientInput" data-t-ph="ingPh" autocomplete="off">
+        <button class="iconbtn" id="btnCameraInline" data-t-label="scanTitle">📷</button>
+        <button class="iconbtn" id="btnVoice" data-t-label="voice">🎙️</button>
+      </div>
+
+      <div style="margin-top:14px; font-size:12px; font-weight:750; color:var(--muted);" data-t="quickSelect"></div>
+      <div class="chips" id="quickTags"></div>
+
+      <button class="primary-btn" id="btnGenerate" style="margin-top:16px;">
+        ✨ <span data-t="suggestBtn"></span> (<span id="selectedCount">0</span>)
+      </button>
+
+      <div class="filters">
+        <label><span data-t="dietLabel"></span><select id="diet"></select></label>
+        <label><span data-t="timeLabel"></span><select id="time"></select></label>
+        <label><span data-t="catLabel"></span><select id="cuisine"></select></label>
+      </div>
+    </div>
+
+    <div class="row spread" style="margin-bottom:14px;">
+      <h2 class="fancy-text" style="margin:0;"><span data-t="recipesTitle"></span> (<span id="recipeCount">0</span>)</h2>
+      <button class="iconbtn" id="btnAddRecipe" data-t="addCustomRecipe"></button>
+    </div>
+    <div class="grid" id="recipes"></div>
+  </section>
+
+  <section class="tab" id="tab-weekly">
+    <div class="card">
+      <div class="row spread">
+        <div>
+          <h2 class="fancy-text" style="margin:0;" data-t="plannerTitle"></h2>
+          <div class="hint" data-t="plannerDesc"></div>
+        </div>
+        <div class="row">
+          <button class="iconbtn" id="btnClearPlan" data-t="clear"></button>
+          <button class="primary-btn inline" id="btnPlanToShop" data-t="toShopping"></button>
+        </div>
+      </div>
+    </div>
+    <div class="daygrid" id="week"></div>
+  </section>
+
+  <section class="tab" id="tab-shopping">
+    <div class="card">
+      <div class="row spread" style="margin-bottom:12px;">
+        <h2 class="fancy-text" style="margin:0;" data-t="shoppingTitle"></h2>
+        <div class="row">
+          <button class="iconbtn" id="btnCopyList" data-t="copy"></button>
+          <button class="iconbtn danger" id="btnClearChecked" data-t="clearDone"></button>
+        </div>
+      </div>
+      <div class="row">
+        <input id="shopInput" data-t-ph="shopPh" style="flex:1; width:auto; min-width:140px;" autocomplete="off">
+        <select id="shopCat" style="width:auto;" aria-label="Category"></select>
+        <button class="primary-btn inline" id="btnAddShop" data-t-label="add">＋</button>
+      </div>
+      <div id="shoppingList" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-pantry">
+    <div class="card">
+      <div class="row spread" style="margin-bottom:12px;">
+        <h2 class="fancy-text" style="margin:0;" data-t="pantryTitle"></h2>
+        <button class="primary-btn inline" id="btnAddPantry" data-t="addPantry"></button>
+      </div>
+      <div style="overflow:auto">
+        <table>
+          <thead>
+            <tr>
+              <th data-t="item"></th><th data-t="qty"></th><th data-t="cat"></th><th data-t="action"></th>
+            </tr>
+          </thead>
+          <tbody id="pantryList"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-community">
+    <div class="card">
+      <div class="row spread">
+        <div>
+          <h2 class="fancy-text" style="margin:0;" data-t="communityTitle"></h2>
+          <div class="hint" data-t="communityHint"></div>
+        </div>
+        <button class="primary-btn inline" id="btnAddPost" data-t="addPost"></button>
+      </div>
+    </div>
+    <div id="posts" style="display:grid; gap:14px;"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav" id="bottomNav"></nav>
+
+<div class="modal" id="modal">
+  <div class="modalbox" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="row spread" style="margin-bottom:12px;">
+      <h3 id="modalTitle" style="margin:0;"></h3>
+      <button class="iconbtn" id="btnCloseModal" data-t-label="close">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
