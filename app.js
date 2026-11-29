@@ -63,6 +63,7 @@
     addCustomRecipe: ["+ Custom recipe", "+ Eigenes Rezept", "+ Recette perso", "+ Ricetta personale", "+ Özel tarif", "+ وصفة مخصصة"],
     detailsCook: ["Details & cook", "Details & kochen", "Détails et cuisiner", "Dettagli e cucina", "Detaylar ve pişir", "التفاصيل والطهي"],
     ingredientsLbl: ["Ingredients", "Zutaten", "Ingrédients", "Ingredienti", "Malzemeler", "المكونات"],
+    stepsLbl: ["Preparation", "Zubereitung", "Préparation", "Preparazione", "Hazırlanışı", "طريقة التحضير"],
     suggestionBadge: ["Suggestion", "Vorschlag", "Suggestion", "Suggerimento", "Öneri", "اقتراح"],
     scanTitle: ["AI Scan", "KI-Scan", "Scan IA", "Scansione IA", "YZ Tarama", "مسح ذكي"],
     timerTitle: ["Timers", "Timer", "Minuteurs", "Timer", "Zamanlayıcı", "المؤقتات"],
@@ -96,6 +97,30 @@
 
   const L = Object.assign({}, FALLBACK_L, window.L || {});
 
+  const ING_LABELS = {
+    pasta: { en: "Pasta", de: "Nudeln", fr: "Pâtes", it: "Pasta", tr: "Makarna", ar: "معكرونة" },
+    tomatoes: { en: "Tomatoes", de: "Tomaten", fr: "Tomates", it: "Pomodori", tr: "Domates", ar: "طماطم" },
+    "olive oil": { en: "Olive oil", de: "Olivenöl", fr: "Huile d'olive", it: "Olio d'oliva", tr: "Zeytinyağı", ar: "زيت زيتون" },
+    onion: { en: "Onion", de: "Zwiebel", fr: "Oignon", it: "Cipolla", tr: "Soğan", ar: "بصل" },
+    lemon: { en: "Lemon", de: "Zitrone", fr: "Citron", it: "Limone", tr: "Limon", ar: "ليمون" },
+    chicken: { en: "Chicken", de: "Hähnchen", fr: "Poulet", it: "Pollo", tr: "Tavuk", ar: "دجاج" },
+    rice: { en: "Rice", de: "Reis", fr: "Riz", it: "Riso", tr: "Pirinç", ar: "أرز" },
+    ginger: { en: "Ginger", de: "Ingwer", fr: "Gingembre", it: "Zenzero", tr: "Zencefil", ar: "زنجبيل" },
+    "soy sauce": { en: "Soy sauce", de: "Sojasoße", fr: "Sauce soja", it: "Salsa di soia", tr: "Soya sosu", ar: "صلصة الصويا" },
+    carrots: { en: "Carrots", de: "Karotten", fr: "Carottes", it: "Carote", tr: "Havuç", ar: "جزر" },
+    eggs: { en: "Eggs", de: "Eier", fr: "Œufs", it: "Uova", tr: "Yumurta", ar: "بيض" },
+    spinach: { en: "Spinach", de: "Spinat", fr: "Épinards", it: "Spinaci", tr: "Ispanak", ar: "سبانخ" },
+    yogurt: { en: "Yogurt", de: "Joghurt", fr: "Yaourt", it: "Yogurt", tr: "Yoğurt", ar: "زبادي" },
+    honey: { en: "Honey", de: "Honig", fr: "Miel", it: "Miele", tr: "Bal", ar: "عسل" },
+    berries: { en: "Berries", de: "Beeren", fr: "Baies", it: "Frutti di bosco", tr: "Meyveler", ar: "توت" },
+    garlic: { en: "Garlic", de: "Knoblauch", fr: "Ail", it: "Aglio", tr: "Sarımsak", ar: "ثوم" },
+    basil: { en: "Basil", de: "Basilikum", fr: "Basilic", it: "Basilico", tr: "Fesleğen", ar: "ريحان" },
+    cream: { en: "Cream", de: "Sahne", fr: "Crème", it: "Panna", it2: "Panna", tr: "Krema", ar: "كريمة" },
+    chickpeas: { en: "Chickpeas", de: "Kichererbsen", fr: "Pois chiches", it: "Ceci", tr: "Nohut", ar: "حمص" },
+    cucumber: { en: "Cucumber", de: "Gurke", fr: "Concombre", it: "Cetriolo", tr: "Salatalık", ar: "خيار" },
+    peas: { en: "Peas", de: "Erbsen", fr: "Petits pois", it: "Piselli", tr: "Bezelye", ar: "بازلاء" }
+  };
+
   const currentLang = () => {
     const sel = $("langSelect");
     const val = sel?.value || store.get("mpd_lang") || document.documentElement.lang || "de";
@@ -114,6 +139,24 @@
       str = str.replace(new RegExp(`\\{${i}\\}`, "g"), String(arg ?? ""));
     });
     return str;
+  };
+
+  const localizeIng = ing => {
+    const raw = String(ing || "").trim();
+    if (!raw) return "";
+    const entry = ING_LABELS[raw.toLowerCase()];
+    if (!entry) return raw;
+    return entry[currentLang()] || entry.en || raw;
+  };
+
+  const localizeSteps = steps => {
+    if (!steps) return [];
+    const lang = currentLang();
+    if (Array.isArray(steps)) return steps;
+    if (typeof steps === "object") {
+      return steps[lang] || steps.de || steps.en || [];
+    }
+    return [];
   };
 
   let toastTimer = null;
@@ -146,7 +189,7 @@
     { key: "pasta", emoji: "🍝", label: { en: "Pasta", de: "Nudeln", fr: "Pâtes", it: "Pasta", tr: "Makarna", ar: "معكرونة" } },
     { key: "tomatoes", emoji: "🍅", label: { en: "Tomatoes", de: "Tomaten", fr: "Tomates", it: "Pomodori", tr: "Domates", ar: "طماطم" } },
     { key: "chicken", emoji: "🍗", label: { en: "Chicken", de: "Hähnchen", fr: "Poulet", it: "Pollo", tr: "Tavuk", ar: "دجاج" } },
-    { key: "rice", emoji: "🍚", label: { en: "Rice", de: "Reis", fr: "Riz", it: "Riso", tr: "Pirinc", ar: "أرز" } },
+    { key: "rice", emoji: "🍚", label: { en: "Rice", de: "Reis", fr: "Riz", it: "Riso", tr: "Pirinç", ar: "أرز" } },
     { key: "eggs", emoji: "🥚", label: { en: "Eggs", de: "Eier", fr: "Œufs", it: "Uova", tr: "Yumurta", ar: "بيض" } },
     { key: "spinach", emoji: "🥬", label: { en: "Spinach", de: "Spinat", fr: "Épinards", it: "Spinaci", tr: "Ispanak", ar: "سبانخ" } }
   ];
@@ -163,7 +206,44 @@
       isSuggestion: true,
       ingredients: ["Pasta", "Tomatoes", "Olive oil", "Onion", "Lemon"],
       macros: { protein: "12.8g", carbs: "74g", fat: "15.5g" },
-      steps: ["Boil pasta until al dente and drain.", "Sauté onion and tomatoes in olive oil.", "Toss pasta in the pan until lightly crisp and season with lemon."]
+      steps: {
+        de: [
+          "Nudeln in reichlich Salzwasser bissfest kochen, abgießen und ca. 3 EL Kochwasser auffangen.",
+          "Zwiebel fein würfeln und Tomaten in Stücke schneiden; in einer großen Pfanne mit Olivenöl 3–4 Minuten glasig anbraten.",
+          "Nudeln und einen Schuss Kochwasser zugeben, bei mittlerer bis hoher Hitze 2–3 Minuten anrösten, bis leichte Röststellen entstehen.",
+          "Mit frisch gepresstem Zitronensaft, Salz, Pfeffer und nach Wunsch Kräutern abschmecken und sofort servieren."
+        ],
+        en: [
+          "Cook pasta in salted boiling water until al dente, drain, and reserve about 3 tbsp of pasta water.",
+          "Dice the onion and chop the tomatoes, then sauté in olive oil over medium heat for 3–4 minutes until softened.",
+          "Add the pasta and a splash of cooking water, tossing over medium-high heat for 2–3 minutes until lightly crisp.",
+          "Finish with fresh lemon juice, salt, pepper, and herbs, then serve warm."
+        ],
+        fr: [
+          "Faites cuire les pâtes dans l'eau bouillante salée jusqu'à ce qu'elles soient al dente et gardez 3 c. à s. d'eau de cuisson.",
+          "Émincez l'oignon et coupez les tomates, puis faites-les revenir 3–4 minutes dans l'huile d'olive.",
+          "Ajoutez les pâtes et un peu d'eau de cuisson, puis saisissez 2–3 minutes à feu moyen-vif pour obtenir une légère croûte.",
+          "Assaisonnez de jus de citron, sel et poivre avant de servir."
+        ],
+        it: [
+          "Cuoci la pasta in acqua bollente salata al dente, scolala e tieni da parte 3 cucchiai di acqua di cottura.",
+          "Trita la cipolla e taglia i pomodori a cubetti, poi rosolali in olio d'oliva per 3–4 minuti.",
+          "Unisci la pasta e un goccio di acqua di cottura, saltandola a fiamma medio-alta per 2–3 minuti finché leggermente dorata.",
+          "Completa con succo di limone fresco, sale e pepe."
+        ],
+        tr: [
+          "Makarnayı tuzlu kaynar suda diri kalacak şekilde haşlayın, süzün ve 3 yemek kaşığı haşlama suyu ayırın.",
+          "Soğanı ve domatesleri doğrayıp zeytinyağında 3–4 dakika kavurun.",
+          "Makarnayı ve biraz haşlama suyunu ekleyip orta-yüksek ateşte 2–3 dakika hafif kızarana kadar çevirin.",
+          "Taze limon suyu, tuz ve karabiberle tatlandırıp sıcak servis edin."
+        ],
+        ar: [
+          "اسلق المعكرونة في ماء مملح حتى تصبح متماسكة، ثم صفّها واحتفظ بـ 3 ملاعق كبيرة من ماء السلق.",
+          "قطّع البصل والطماطم وقلّبهما في زيت الزيتون لمدة 3–4 دقائق حتى يذبلا.",
+          "أضف المعكرونة وقليلاً من ماء السلق وقلّب على نار متوسطة إلى عالية لمدة 2–3 دقائق حتى تتحمص قليلاً.",
+          "تبّل بعصير الليمون الطازج والملح والفلفل وقدّمها ساخنة."
+        ]
+      }
     },
     {
       id: "r2",
@@ -176,7 +256,44 @@
       isSuggestion: true,
       ingredients: ["Chicken", "Rice", "Ginger", "Soy sauce", "Carrots"],
       macros: { protein: "40.5g", carbs: "55.5g", fat: "9.8g" },
-      steps: ["Sear diced ingredients in hot oil.", "Add ginger, carrots, and soy sauce.", "Serve hot over cooked rice."]
+      steps: {
+        de: [
+          "Reis nach Packungsanweisung gar kochen und lockern; Karotten in dünne Streifen oder Scheiben schneiden und Ingwer fein reiben.",
+          "Fleisch bzw. Zutaten in mundgerechte Stücke schneiden und im heißen Wok oder einer Pfanne mit wenig Öl scharf anbraten.",
+          "Karotten und geriebenen Ingwer zugeben und 2–3 Minuten unter Rühren knackig braten.",
+          "Mit Sojasoße ablöschen, kurz einkochen lassen und direkt über dem heißen Reis anrichten."
+        ],
+        en: [
+          "Cook rice until tender and fluff with a fork; slice carrots thinly and grate the fresh ginger.",
+          "Cut ingredients into bite-sized pieces and sear over high heat in a wok or skillet with a little oil.",
+          "Toss in the carrots and grated ginger, stir-frying for 2–3 minutes until crisp-tender.",
+          "Pour in soy sauce, toss briefly to coat, and serve immediately over hot rice."
+        ],
+        fr: [
+          "Faites cuire le riz et égrenez-le ; coupez les carottes en fines lamelles et râpez le gingembre.",
+          "Coupez les ingrédients en bouchées et saisissez-les à feu vif dans un wok avec un peu d'huile.",
+          "Ajoutez les carottes et le gingembre râpé, puis faites sauter 2–3 minutes.",
+          "Versez la sauce soja, mélangez rapidement et servez chaud sur le riz."
+        ],
+        it: [
+          "Cuoci il riso e sgranarlo; taglia le carote a rondelle sottili e grattugia lo zenzero.",
+          "Taglia gli ingredienti a bocconcini e rosolali a fuoco vivo nel wok con poco olio.",
+          "Aggiungi carote e zenzero e salta per 2–3 minuti mantenendo le verdure croccanti.",
+          "Sfuma con salsa di soia, mescola velocemente e servi sul riso caldo."
+        ],
+        tr: [
+          "Pirinci pişirip demlendirin; havuçları ince dilimleyin ve zencefili rendeleyin.",
+          "Malzemeleri lokmalık doğrayıp wok veya tavada az yağla yüksek ateşte mühürleyin.",
+          "Havuç ve rendelenmiş zencefili ekleyip 2–3 dakika diri kalacak şekilde soteleyin.",
+          "Soya sosunu ekleyip kısa süre karıştırın ve sıcak pilavın üzerine servis edin."
+        ],
+        ar: [
+          "اطبخ الأرز حتى ينضج، وقطّع الجزر شرائح رفيعة وابشر الزنجبيل.",
+          "قطّع المكونات إلى قطع صغيرة وشوّحها على نار عالية في مقلاة ووك مع قليل من الزيت.",
+          "أضف الجزر والزنجبيل المبشور وقلّب لمدة 2–3 دقائق مع الحفاظ على قوام الخضار.",
+          "أضف صلصة الصويا وقلّب سريعاً ثم قدّمها فوراً فوق الأرز الساخن."
+        ]
+      }
     },
     {
       id: "r3",
@@ -189,7 +306,44 @@
       isSuggestion: true,
       ingredients: ["Eggs", "Spinach", "Yogurt", "Honey", "Berries"],
       macros: { protein: "23.4g", carbs: "41g", fat: "15.3g" },
-      steps: ["Prepare your base ingredients.", "Layer berries, yogurt, and a drizzle of honey.", "Enjoy fresh."]
+      steps: {
+        de: [
+          "Beeren und Spinat gründlich waschen und abtropfen lassen.",
+          "Joghurt in eine Schale oder ein Glas füllen und mit einem Teil der Beeren schichten.",
+          "Mit Honig verfeinern und die restlichen Beeren obenauf verteilen.",
+          "Direkt zum Frühstück genießen oder gut gekühlt im Kühlschrank aufbewahren."
+        ],
+        en: [
+          "Wash and drain the berries and greens thoroughly.",
+          "Spoon yogurt into a bowl or jar and layer with part of the berries.",
+          "Drizzle with honey and top with the remaining berries.",
+          "Serve right away for breakfast or keep chilled in the refrigerator."
+        ],
+        fr: [
+          "Lavez et égouttez soigneusement les baies et les feuilles.",
+          "Versez le yaourt dans un bol ou une verrine et alternez avec une partie des baies.",
+          "Ajoutez un filet de miel et parsemez du reste des baies.",
+          "Dégustez aussitôt ou réservez au frais."
+        ],
+        it: [
+          "Lava e sgocciola accuratamente i frutti di bosco e le foglie.",
+          "Versa lo yogurt in una ciotola o bicchiere alternandolo con parte dei frutti di bosco.",
+          "Completa con un filo di miele e il resto dei frutti di bosco.",
+          "Servi subito a colazione oppure conserva in frigorifero."
+        ],
+        tr: [
+          "Meyveleri ve yaprakları iyice yıkayıp süzün.",
+          "Yoğurdu kaseye alın ve meyvelerin bir kısmıyla katman oluşturun.",
+          "Üzerine bal gezdirip kalan meyvelerle süsleyin.",
+          "Kahvaltıda hemen tüketin veya buzdolabında serin saklayın."
+        ],
+        ar: [
+          "اغسل التوت والأوراق جيداً وصفّها من الماء.",
+          "ضع الزبادي في وعاء أو كوب وطبّقه مع جزء من التوت.",
+          "أضف رشة عسل وزيّن ببقية التوت على الوجه.",
+          "قدّمه مباشرة للإفطار أو احفظه مبرداً في الثلاجة."
+        ]
+      }
     },
     {
       id: "r4",
@@ -202,7 +356,44 @@
       isSuggestion: false,
       ingredients: ["Pasta", "Tomatoes", "Garlic", "Basil", "Cream"],
       macros: { protein: "14g", carbs: "67.6g", fat: "17g" },
-      steps: ["Cook pasta in salted water.", "Simmer tomatoes and garlic, then stir in cream and basil.", "Combine with pasta and serve."]
+      steps: {
+        de: [
+          "Nudeln in Salzwasser bissfest kochen; Knoblauch fein hacken und Basilikumblätter bereitstellen.",
+          "Knoblauch kurz in Olivenöl anschwitzen (nicht braun werden lassen) und Tomaten 6–8 Minuten sanft einkochen.",
+          "Sahne unterrühren, kurz aufwallen lassen und mit Salz, Pfeffer sowie frischem Basilikum abschmecken.",
+          "Abgetropfte Nudeln in die Soße geben, gut vermengen und sofort servieren."
+        ],
+        en: [
+          "Cook pasta in salted water until al dente; finely chop garlic and tear fresh basil leaves.",
+          "Gently warm garlic in olive oil without browning, then simmer tomatoes for 6–8 minutes.",
+          "Stir in cream, warm through gently, and season with salt, pepper, and fresh basil.",
+          "Toss drained pasta into the sauce until coated and serve hot."
+        ],
+        fr: [
+          "Faites cuire les pâtes al dente dans l'eau salée ; hachez l'ail et ciselez le basilic.",
+          "Faites revenir brièvement l'ail dans l'huile d'olive puis laissez mijoter les tomates 6–8 minutes.",
+          "Ajoutez la crème, salez, poivrez et incorporez le basilic frais.",
+          "Mélangez les pâtes égouttées avec la sauce et servez aussitôt."
+        ],
+        it: [
+          "Cuoci la pasta al dente in acqua salata; trita l'aglio e prepara il basilico fresco.",
+          "Scalda dolcemente l'aglio in olio d'oliva e lascia sobbollire i pomodori per 6–8 minuti.",
+          "Unisci la panna, regola di sale e pepe e aggiungi il basilico.",
+          "Salta la pasta scolata nel condimento e servi subito."
+        ],
+        tr: [
+          "Makarnayı tuzlu suda diri kalacak şekilde haşlayın; sarımsağı kıyıp fesleğen yapraklarını hazırlayın.",
+          "Sarımsağı zeytinyağında yakmadan kokusu çıkana kadar çevirin ve domatesleri 6–8 dakika pişirin.",
+          "Kremayı ekleyip ısıtın, tuz, karabiber ve taze fesleğenle tatlandırın.",
+          "Süzülen makarnayı sosla harmanlayıp sıcak servis edin."
+        ],
+        ar: [
+          "اسلق المعكرونة في ماء مملح حتى تنضج، وافرم الثوم وجهّز أوراق الريحان.",
+          "قلّب الثوم في زيت الزيتون دون أن يحترق ثم أضف الطماطم واتركها تتسبك 6–8 دقائق.",
+          "أضف الكريمة وتبّل بالملح والفلفل والريحان الطازج.",
+          "اخلط المعكرونة المسفّاة مع الصلصة وقدّمها ساخنة."
+        ]
+      }
     },
     {
       id: "r5",
@@ -215,7 +406,44 @@
       isSuggestion: false,
       ingredients: ["Chicken", "Rice", "Garlic", "Onion", "Olive oil"],
       macros: { protein: "39.6g", carbs: "57g", fat: "23.2g" },
-      steps: ["Brown chicken in olive oil with onion and garlic.", "Simmer until cooked through.", "Serve alongside fluffy rice."]
+      steps: {
+        de: [
+          "Reis gar kochen und warm halten; Zwiebel und Knoblauch fein schneiden.",
+          "Hähnchenstücke in einer Pfanne mit Olivenöl von allen Seiten goldbraun anbraten.",
+          "Zwiebel und Knoblauch zugeben, einige Minuten mitbraten und bei mittlerer Hitze fertig garen, bis das Fleisch durchgegart ist.",
+          "Mit Salz, Pfeffer und Kräutern abschmecken und zusammen mit dem Reis servieren."
+        ],
+        en: [
+          "Cook rice until tender and keep warm; dice onion and mince garlic.",
+          "Sear chicken in olive oil over medium-high heat until golden on all sides.",
+          "Add onion and garlic, cook for a few minutes, then simmer until the chicken is cooked through.",
+          "Season with salt, pepper, and herbs, and serve alongside the rice."
+        ],
+        fr: [
+          "Faites cuire le riz et gardez-le au chaud ; émincez l'oignon et hachez l'ail.",
+          "Saisissez le poulet dans l'huile d'olive jusqu'à ce qu'il soit doré de tous côtés.",
+          "Ajoutez l'oignon et l'ail, poursuivez la cuisson quelques minutes jusqu'à ce que le poulet soit cuit à cœur.",
+          "Assaisonnez et servez avec le riz."
+        ],
+        it: [
+          "Cuoci il riso e tienilo in caldo; trita cipolla e aglio.",
+          "Rosola il pollo in olio d'oliva fino a doratura uniforme.",
+          "Aggiungi cipolla e aglio e prosegui la cottura finché il pollo è ben cotto.",
+          "Regola di sale e pepe e servi con il riso."
+        ],
+        tr: [
+          "Pirinci pişirip sıcak tutun; soğan ve sarımsağı doğrayın.",
+          "Tavuğu zeytinyağında her yanı kızarana kadar mühürleyin.",
+          "Soğan ve sarımsağı ekleyip tavuk tamamen pişene kadar kısık-orta ateşte pişirin.",
+          "Tuz ve karabiberle tatlandırıp pilav ile servis edin."
+        ],
+        ar: [
+          "اطبخ الأرز واحتفظ به دافئاً، وقطّع البصل وافرم الثوم.",
+          "شوّح الدجاج في زيت الزيتون حتى يكتسب لوناً ذهبياً من جميع الجهات.",
+          "أضف البصل والثوم واستمر في الطهي حتى ينضج الدجاج تماماً.",
+          "تبّل بالملح والفلفل وقدّمه بجانب الأرز."
+        ]
+      }
     },
     {
       id: "r6",
@@ -228,7 +456,44 @@
       isSuggestion: false,
       ingredients: ["Eggs", "Spinach", "Onion", "Olive oil"],
       macros: { protein: "16.3g", carbs: "12g", fat: "24g" },
-      steps: ["Sauté onion and spinach in olive oil.", "Crack eggs over the greens and cover until set.", "Season and serve warm."]
+      steps: {
+        de: [
+          "Zwiebel würfeln und Spinat waschen; in einer Pfanne Olivenöl erhitzen.",
+          "Zwiebel glasig dünsten, dann den Spinat portionsweise zugeben, bis er zusammenfällt.",
+          "Kleine Mulden formen, Eier hineinschlagen und mit Salz und Pfeffer würzen.",
+          "Zugedeckt bei niedriger bis mittlerer Hitze 4–6 Minuten stocken lassen, bis das Eiweiß fest ist."
+        ],
+        en: [
+          "Dice the onion, wash the spinach, and heat olive oil in a skillet.",
+          "Sauté onion until translucent, then add spinach in batches until wilted.",
+          "Make small wells, crack in the eggs, and season with salt and pepper.",
+          "Cover and cook over low-medium heat for 4–6 minutes until the egg whites are set."
+        ],
+        fr: [
+          "Coupez l'oignon, lavez les épinards et chauffez l'huile d'olive dans une poêle.",
+          "Faites revenir l'oignon puis ajoutez les épinards jusqu'à ce qu'ils tombent.",
+          "Creusez des puits, cassez les œufs dedans, salez et poivrez.",
+          "Couvrez et laissez cuire 4–6 minutes à feu doux-moyen jusqu'à ce que le blanc soit pris."
+        ],
+        it: [
+          "Trita la cipolla, lava gli spinaci e scalda l'olio d'oliva in padella.",
+          "Appassisci la cipolla e unisci gli spinaci finché si ammorbidiscono.",
+          "Crea degli spazi, rompi le uova e regola di sale e pepe.",
+          "Copri e cuoci a fuoco dolce-medio per 4–6 minuti finché l'albume è rappreso."
+        ],
+        tr: [
+          "Soğanı doğrayın, ıspanağı yıkayın ve tavada zeytinyağını ısıtın.",
+          "Soğanı kavurun, ardından ıspanağı ekleyip sönene kadar çevirin.",
+          "Küçük yuvalar açıp yumurtaları kırın, tuz ve karabiber ekleyin.",
+          "Kapağını kapatıp kısık-orta ateşte beyazları pişene kadar 4–6 dakika pişirin."
+        ],
+        ar: [
+          "قطّع البصل واغسل السبانخ وسخّن زيت الزيتون في المقلاة.",
+          "ذبّل البصل ثم أضف السبانخ حتى يذبل حجمه.",
+          "اصنع فجوات صغيرة واكسر البيض فيها وتبّله بالملح والفلفل.",
+          "غطّ المقلاة واتركه على نار هادئة إلى متوسطة لمدة 4–6 دقائق حتى يتماسك البياض."
+        ]
+      }
     }
   ];
 
@@ -244,7 +509,44 @@
       isSuggestion: false,
       ingredients: ["Chickpeas", "Tomatoes", "Cucumber", "Olive oil", "Lemon"],
       macros: { protein: "12.1g", carbs: "66.5g", fat: "7.1g" },
-      steps: ["Dice tomatoes and cucumber.", "Combine with rinsed chickpeas, olive oil, and lemon juice."]
+      steps: {
+        de: [
+          "Kichererbsen abspülen und abtropfen lassen; Tomaten und Gurke in kleine Würfel schneiden.",
+          "Kichererbsen, Tomaten und Gurke in einer Schüssel locker mischen.",
+          "Aus Olivenöl, frischem Zitronensaft, Salz und Pfeffer ein Dressing verrühren und unterheben.",
+          "Kurz durchziehen lassen und frisch servieren."
+        ],
+        en: [
+          "Rinse and drain chickpeas; dice tomatoes and cucumber into bite-sized pieces.",
+          "Combine chickpeas, tomatoes, and cucumber in a bowl.",
+          "Whisk olive oil, fresh lemon juice, salt, and pepper, then toss through the bowl.",
+          "Let rest briefly so flavors blend and serve fresh."
+        ],
+        fr: [
+          "Rincez et égouttez les pois chiches ; coupez tomates et concombre en dés.",
+          "Mélangez pois chiches, tomates et concombre dans un saladier.",
+          "Fouettez huile d'olive, jus de citron, sel et poivre puis assaisonnez.",
+          "Laissez reposer quelques minutes avant de servir."
+        ],
+        it: [
+          "Sciacqua e scola i ceci; taglia pomodori e cetriolo a dadini.",
+          "Riunisci ceci, pomodori e cetriolo in una ciotola.",
+          "Emulsiona olio d'oliva, succo di limone, sale e pepe e condisci.",
+          "Lascia insaporire qualche minuto e servi."
+        ],
+        tr: [
+          "Nohutları yıkayıp süzün; domates ve salatalığı küp doğrayın.",
+          "Nohut, domates ve salatalığı bir kasede birleştirin.",
+          "Zeytinyağı, limon suyu, tuz ve karabiberi çırpıp üzerine gezdirin.",
+          "Lezzetlerin oturması için kısa süre bekletip servis edin."
+        ],
+        ar: [
+          "اشطف الحمص وصفّه، وقطّع الطماطم والخيار مكعبات صغيرة.",
+          "اخلط الحمص والطماطم والخيار في وعاء.",
+          "امزج زيت الزيتون مع عصير الليمون والملح والفلفل واسكبه فوق السلطة.",
+          "اتركه بضع دقائق ليمتزج الطعم وقدّمه طازجاً."
+        ]
+      }
     },
     {
       id: "r8",
@@ -257,7 +559,44 @@
       isSuggestion: false,
       ingredients: ["Rice", "Carrots", "Peas", "Ginger", "Soy sauce"],
       macros: { protein: "11g", carbs: "66.5g", fat: "7.1g" },
-      steps: ["Stir-fry carrots, peas, and grated ginger.", "Add cooked rice and soy sauce, tossing over medium-high heat."]
+      steps: {
+        de: [
+          "Gekochten Reis auflockern; Karotten fein würfeln und Ingwer reiben.",
+          "Karotten, Erbsen und Ingwer in einer heißen Pfanne mit wenig Öl 3–4 Minuten anbraten.",
+          "Den Reis zugeben und unter ständigem Wenden 3 Minuten mitbraten.",
+          "Mit Sojasoße abschmecken, gut durchschwenken und heiß servieren."
+        ],
+        en: [
+          "Fluff cooked rice; finely dice carrots and grate fresh ginger.",
+          "Sauté carrots, peas, and ginger in a hot pan with a little oil for 3–4 minutes.",
+          "Add the rice and toss continuously for about 3 minutes until heated through.",
+          "Stir in soy sauce, mix well, and serve hot."
+        ],
+        fr: [
+          "Égrenez le riz cuit ; coupez les carottes en petits dés et râpez le gingembre.",
+          "Faites revenir carottes, petits pois et gingembre 3–4 minutes à feu vif.",
+          "Ajoutez le riz et faites sauter environ 3 minutes en remuant.",
+          "Incorporez la sauce soja et servez chaud."
+        ],
+        it: [
+          "Sgrana il riso cotto; taglia le carote a dadini e grattugia lo zenzero.",
+          "Rosola carote, piselli e zenzero in padella per 3–4 minuti.",
+          "Unisci il riso e salta per circa 3 minuti mescolando.",
+          "Sfuma con salsa di soia, amalgama e servi caldo."
+        ],
+        tr: [
+          "Pişmiş pirinci tanelendirin; havuçları küçük doğrayıp zencefili rendeleyin.",
+          "Havuç, bezelye ve zencefili sıcak tavada az yağla 3–4 dakika soteleyin.",
+          "Pirinci ekleyip yaklaşık 3 dakika karıştırarak kavurun.",
+          "Soya sosunu ekleyip harmanlayın ve sıcak servis edin."
+        ],
+        ar: [
+          "فكّك الأرز المطبوخ، وقطّع الجزر مكعبات صغيرة وابشر الزنجبيل.",
+          "قلّب الجزر والبازلاء والزنجبيل في مقلاة ساخنة مع قليل من الزيت لمدة 3–4 دقائق.",
+          "أضف الأرز وقلّب باستمرار لمدة 3 دقائق حتى يسخن جيداً.",
+          "أضف صلصة الصويا وقلّب جيداً ثم قدّمه ساخناً."
+        ]
+      }
     }
   ];
 
@@ -396,7 +735,9 @@
       if (timeVal !== "all" && Number(r.time || 0) > Number(timeVal)) return false;
       if (catVal !== "all" && r.cat !== catVal) return false;
 
-      const hay = `${recipeTitle(r)} ${(r.ingredients || []).join(" ")} ${r.cat || ""}`.toLowerCase();
+      const localizedIngs = (r.ingredients || []).map(localizeIng).join(" ");
+      const rawIngs = (r.ingredients || []).join(" ");
+      const hay = `${recipeTitle(r)} ${rawIngs} ${localizedIngs} ${r.cat || ""}`.toLowerCase();
       if (state.selectedIngs.size > 0) {
         const matchesChip = [...state.selectedIngs].some(ing => hay.includes(ing));
         if (!matchesChip) return false;
@@ -421,7 +762,7 @@
         ...(r.diet || []).map(d => `<span class="badge">${d}</span>`)
       ].filter(Boolean).join("");
 
-      const ingList = (r.ingredients || []).join(", ");
+      const ingList = (r.ingredients || []).map(localizeIng).join(", ");
       const macros = r.macros ? `Protein: ${r.macros.protein} · Carbs: ${r.macros.carbs} · Fat: ${r.macros.fat}` : "";
 
       return `
@@ -444,21 +785,23 @@
         const id = btn.getAttribute("data-open-recipe");
         const recipe = allRecipes().find(item => item.id === id);
         if (!recipe) return;
-        const stepsHtml = (recipe.steps || []).map((s, idx) => `<li>${s}</li>`).join("");
+        const localizedIngs = (recipe.ingredients || []).map(localizeIng).join(", ");
+        const stepList = localizeSteps(recipe.steps);
+        const stepsHtml = stepList.map((s, idx) => `<li>${s}</li>`).join("");
         openModal(
           `${recipe.emoji || "🍽️"} ${recipeTitle(recipe)}`,
           `
           <div class="field">
             <div class="hint">⏱ ${recipe.time || 15} min · 🔥 ~${recipe.kcal || 400} kcal</div>
-            <div><b>${t("ingredientsLbl")}:</b> ${(recipe.ingredients || []).join(", ")}</div>
-            ${stepsHtml ? `<ol style="margin:4px 0; padding-left:20px; line-height:1.55;">${stepsHtml}</ol>` : ""}
+            <div><b>${t("ingredientsLbl")}:</b> ${localizedIngs}</div>
+            ${stepsHtml ? `<div><b>${t("stepsLbl")}:</b><ol style="margin:6px 0 0; padding-left:20px; line-height:1.6;">${stepsHtml}</ol></div>` : ""}
             <button type="button" class="primary-btn" id="btnAddRecipeToShop">${t("toShopping")}</button>
           </div>
           `
         );
         $("btnAddRecipeToShop")?.addEventListener("click", () => {
           (recipe.ingredients || []).forEach(ing => {
-            state.shopping.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: ing, cat: "Pantry", done: false });
+            state.shopping.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: localizeIng(ing), cat: "Pantry", done: false });
           });
           store.set("mpd_shopping", state.shopping);
           renderShopping();
@@ -737,7 +1080,10 @@
             <input id="crTitle" type="text" required>
           </label>
           <label>${t("ingredientsLbl")} (${currentLang() === "de" ? "durch Komma getrennt" : "comma separated"})
-            <input id="crIngs" type="text" placeholder="Pasta, Garlic, Olive oil" required>
+            <input id="crIngs" type="text" placeholder="Nudeln, Knoblauch, Olivenöl" required>
+          </label>
+          <label>${t("stepsLbl")} (${currentLang() === "de" ? "ein Schritt pro Zeile" : "one step per line"})
+            <textarea id="crSteps"></textarea>
           </label>
           <button type="submit" class="primary-btn">${t("add")}</button>
         </form>
@@ -747,6 +1093,7 @@
         ev.preventDefault();
         const title = String($("crTitle")?.value || "").trim();
         const ings = String($("crIngs")?.value || "").split(",").map(s => s.trim()).filter(Boolean);
+        const steps = String($("crSteps")?.value || "").split("\n").map(s => s.trim()).filter(Boolean);
         if (!title) return;
         state.customRecipes.push({
           id: `c_${Date.now()}`,
@@ -756,7 +1103,8 @@
           kcal: 420,
           cat: "Quick & easy",
           diet: [],
-          ingredients: ings
+          ingredients: ings,
+          steps
         });
         store.set("mpd_custom_recipes", state.customRecipes);
         renderRecipes();
@@ -896,7 +1244,7 @@
       Object.values(state.plan).forEach(rId => {
         const rec = recipes.find(r => r.id === rId);
         (rec?.ingredients || []).forEach(ing => {
-          state.shopping.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: ing, cat: "Pantry", done: false });
+          state.shopping.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: localizeIng(ing), cat: "Pantry", done: false });
         });
       });
       store.set("mpd_shopping", state.shopping);
