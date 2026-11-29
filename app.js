@@ -7,163 +7,154 @@
   const INTENSE_STYLE_ID = "mpd_intense_dashboard_theme";
 
   const injectIntenseDashboardStyles = () => {
-    if (document.getElementById(INTENSE_STYLE_ID)) return;
+    const existing = document.getElementById(INTENSE_STYLE_ID);
+    if (existing) existing.remove();
+
     const style = document.createElement("style");
     style.id = INTENSE_STYLE_ID;
     style.textContent = `
       :root.dark, .dark {
-        --bg-canvas: #07070b;
-        --bg-surface: #12101a;
-        --bg-elevated: #1b1626;
+        --bg-canvas: #050508;
+        --bg-surface: #0c0c12;
+        --bg-elevated: #14131d;
         --text-main: #ffffff;
-        --text-muted: #c8bfd9;
+        --text-muted: #d2cae3;
         --accent-gold: #ffbe1a;
         --accent-coral: #ff3b5c;
         --accent-violet: #9d4edd;
       }
 
-      body {
-        background:
-          radial-gradient(circle at 18% 12%, rgba(255, 46, 99, 0.22), transparent 36%),
-          radial-gradient(circle at 82% 18%, rgba(138, 43, 226, 0.24), transparent 40%),
-          radial-gradient(circle at 50% 85%, rgba(255, 159, 28, 0.14), transparent 45%),
-          #07070b !important;
+      html, body {
+        background-color: #050508 !important;
+        background-image: none !important;
         color: #ffffff !important;
-        saturate(1.22);
+        -webkit-font-smoothing: antialiased;
       }
 
       .hero, .hero-card, .search-hero, header .hero-box, .card {
-        background: linear-gradient(125deg, #2d0b1e 0%, #3a0d25 48%, #221036 100%) !important;
-        border: 1.5px solid rgba(255, 77, 125, 0.55) !important;
-        box-shadow: 0 12px 36px rgba(255, 45, 110, 0.22), inset 0 0 28px rgba(255, 105, 135, 0.12) !important;
-        border-radius: 18px !important;
+        background: linear-gradient(135deg, #240818 0%, #310b22 52%, #190929 100%) !important;
+        border: 1.5px solid #ff4d7d !important;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85) !important;
+        border-radius: 16px !important;
       }
 
       .hero h1, .hero-title, h1 {
         color: #ffffff !important;
-        text-shadow: 0 2px 18px rgba(255, 64, 129, 0.45);
       }
 
       #ingredientInput, input[type="text"], input[type="password"], select, textarea {
-        background: rgba(14, 12, 24, 0.92) !important;
+        background-color: #09090e !important;
         color: #ffffff !important;
-        border: 1.5px solid rgba(255, 110, 150, 0.45) !important;
-        box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.55) !important;
+        border: 1.5px solid #ff5c8a !important;
+        box-shadow: none !important;
       }
 
       #quickTags .chip:nth-child(6n+1) {
-        background: linear-gradient(135deg, #ff1e42, #d90429) !important;
+        background: linear-gradient(135deg, #ff1e42, #c90022) !important;
         color: #fff !important;
         border: 1px solid #ff758f !important;
-        box-shadow: 0 4px 16px rgba(255, 30, 66, 0.45) !important;
+        box-shadow: 0 3px 12px rgba(255, 30, 66, 0.4) !important;
       }
       #quickTags .chip:nth-child(6n+2) {
-        background: linear-gradient(135deg, #ff7b00, #e85d04) !important;
+        background: linear-gradient(135deg, #ff7b00, #d45500) !important;
         color: #fff !important;
         border: 1px solid #ffb703 !important;
-        box-shadow: 0 4px 16px rgba(255, 123, 0, 0.45) !important;
+        box-shadow: 0 3px 12px rgba(255, 123, 0, 0.4) !important;
       }
       #quickTags .chip:nth-child(6n+3) {
-        background: linear-gradient(135deg, #00c896, #009e73) !important;
+        background: linear-gradient(135deg, #00c896, #008c66) !important;
         color: #fff !important;
         border: 1px solid #5cf2c7 !important;
-        box-shadow: 0 4px 16px rgba(0, 200, 150, 0.45) !important;
+        box-shadow: 0 3px 12px rgba(0, 200, 150, 0.4) !important;
       }
       #quickTags .chip:nth-child(6n+4) {
-        background: linear-gradient(135deg, #00b4d8, #0077b6) !important;
+        background: linear-gradient(135deg, #00b4d8, #006da6) !important;
         color: #fff !important;
         border: 1px solid #90e0ef !important;
-        box-shadow: 0 4px 16px rgba(0, 180, 216, 0.45) !important;
+        box-shadow: 0 3px 12px rgba(0, 180, 216, 0.4) !important;
       }
       #quickTags .chip:nth-child(6n+5) {
-        background: linear-gradient(135deg, #3a86ff, #1d4ed8) !important;
+        background: linear-gradient(135deg, #3a86ff, #1942bd) !important;
         color: #fff !important;
         border: 1px solid #93c5fd !important;
-        box-shadow: 0 4px 16px rgba(58, 134, 255, 0.45) !important;
+        box-shadow: 0 3px 12px rgba(58, 134, 255, 0.4) !important;
       }
       #quickTags .chip:nth-child(6n+6) {
-        background: linear-gradient(135deg, #9b5de5, #6a00f4) !important;
+        background: linear-gradient(135deg, #9b5de5, #5d00d6) !important;
         color: #fff !important;
         border: 1px solid #d8b4fe !important;
-        box-shadow: 0 4px 16px rgba(155, 93, 229, 0.45) !important;
+        box-shadow: 0 3px 12px rgba(155, 93, 229, 0.4) !important;
       }
 
       #btnGenerate, .suggest-btn {
         background: linear-gradient(90deg, #ff9f00 0%, #ffb703 50%, #ff8800 100%) !important;
-        color: #140c00 !important;
+        color: #090600 !important;
         font-weight: 800 !important;
         border: none !important;
-        box-shadow: 0 6px 24px rgba(255, 159, 0, 0.55) !important;
+        box-shadow: 0 4px 18px rgba(255, 159, 0, 0.45) !important;
       }
 
       #btnGenerateMore {
-        background: linear-gradient(135deg, #ff2a85, #b5179e) !important;
+        background: linear-gradient(135deg, #ff2a85, #a3128c) !important;
         color: #ffffff !important;
         border: 1px solid #ff70a6 !important;
-        box-shadow: 0 4px 18px rgba(255, 42, 133, 0.5) !important;
+        box-shadow: 0 3px 14px rgba(255, 42, 133, 0.42) !important;
       }
 
       #btnAddRecipe, #btnAskAi {
-        background: linear-gradient(135deg, #2b2342, #1a152b) !important;
+        background-color: #14111f !important;
         color: #ffffff !important;
-        border: 1px solid rgba(185, 131, 255, 0.55) !important;
-        box-shadow: 0 4px 14px rgba(123, 44, 191, 0.35) !important;
+        border: 1.5px solid #9d4edd !important;
+        box-shadow: none !important;
       }
 
       .recipe-card {
-        background: #14121d !important;
-        border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65) !important;
+        background-color: #0d0c14 !important;
+        border: 1.5px solid #2b263d !important;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.85) !important;
         overflow: hidden !important;
       }
 
       .recipe-card:nth-child(3n+1) .noimg {
         background: linear-gradient(135deg, #0d9488 0%, #059669 55%, #047857 100%) !important;
         border-bottom: 3px solid #10b981 !important;
-        box-shadow: inset 0 0 32px rgba(167, 243, 208, 0.25) !important;
       }
       .recipe-card:nth-child(3n+1) {
-        border-color: rgba(16, 185, 129, 0.55) !important;
-        box-shadow: 0 8px 26px rgba(16, 185, 129, 0.24) !important;
+        border-color: #10b981 !important;
       }
 
       .recipe-card:nth-child(3n+2) .noimg {
         background: linear-gradient(135deg, #ea580c 0%, #c2410c 55%, #7c2d12 100%) !important;
         border-bottom: 3px solid #fb923c !important;
-        box-shadow: inset 0 0 32px rgba(254, 215, 170, 0.25) !important;
       }
       .recipe-card:nth-child(3n+2) {
-        border-color: rgba(251, 146, 60, 0.55) !important;
-        box-shadow: 0 8px 26px rgba(234, 88, 12, 0.26) !important;
+        border-color: #fb923c !important;
       }
 
       .recipe-card:nth-child(3n+3) .noimg {
         background: linear-gradient(135deg, #7e22ce 0%, #581c87 55%, #3b0764 100%) !important;
         border-bottom: 3px solid #c084fc !important;
-        box-shadow: inset 0 0 32px rgba(233, 213, 255, 0.25) !important;
       }
       .recipe-card:nth-child(3n+3) {
-        border-color: rgba(192, 132, 252, 0.55) !important;
-        box-shadow: 0 8px 26px rgba(126, 34, 206, 0.28) !important;
+        border-color: #c084fc !important;
       }
 
       .recipe-card .primary-btn {
-        background: linear-gradient(90deg, #ff4d6d, #ff8500) !important;
+        background: linear-gradient(90deg, #ff3b6b, #ff7b00) !important;
         color: #ffffff !important;
         font-weight: 700 !important;
         border: none !important;
-        box-shadow: 0 4px 16px rgba(255, 77, 109, 0.45) !important;
+        box-shadow: 0 3px 12px rgba(255, 59, 107, 0.4) !important;
       }
 
       #bottomNav, .bottom-nav, nav.bottom {
-        background: linear-gradient(90deg, #1b0b1c 0%, #141029 50%, #1d0c1a 100%) !important;
-        border-top: 1.5px solid rgba(255, 77, 125, 0.45) !important;
-        box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.75) !important;
+        background-color: #08080d !important;
+        border-top: 1.5px solid #ff4d7d !important;
+        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.9) !important;
       }
 
       .bottom-btn.active {
         color: #ff4d8d !important;
-        text-shadow: 0 0 12px rgba(255, 77, 141, 0.75) !important;
       }
     `;
     document.head.appendChild(style);
