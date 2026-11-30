@@ -3,9 +3,8 @@
 
   const $ = id => document.getElementById(id);
 
-  const GENERATED_POOL_KEY = "mpd_generated_recipes";
-  const CUSTOM_RECIPES_KEY = "mpd_custom_recipes";
-  const BATCH_COUNTER_KEY = "mpd_batch_counter";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v3";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v3";
   const STYLE_ID = "mpd_vibrant_glass_theme";
 
   let activeCameraStream = null;
@@ -364,8 +363,8 @@
     "spinat", "haehnchen", "hähnchen", "rindfleisch", "reis", "nudeln", "paprika",
     "gurke", "brokkoli", "linsen", "bohnen", "kraeuter", "kräuter", "olivenoel",
     "olivenöl", "pfeffer", "salz", "kaese", "käse", "milch", "eier", "butter",
-    "minestrone", "gulasch", "was", "brauche", "ich", "zum", "kochen", "fuer", "für",
-    "rezept", "wie", "macht", "man", "mit", "und"
+    "lauch", "sellerie", "sellery", "minestrone", "gulasch", "was", "brauche", "ich",
+    "zum", "kochen", "fuer", "für", "rezept", "wie", "macht", "man", "mit", "und"
   ]);
 
   const currentLang = () => {
@@ -414,34 +413,45 @@
   };
 
   const state = {
-    generatedRecipes: store.get(GENERATED_POOL_KEY, []) || [],
-    customRecipes: store.get(CUSTOM_RECIPES_KEY, []) || [],
-    batchCounter: Number(store.get(BATCH_COUNTER_KEY, 0)) || 0,
-    activeRecipeIds: null,
+    recipes: store.get(RECIPES_STORE_KEY, []) || [],
+    seed: Number(store.get(SEED_STORE_KEY, 0)) || 0,
     plan: store.get("mpd_plan", {}) || {},
     shopping: store.get("mpd_shopping", []) || [],
     pantry: store.get("mpd_pantry", []) || [],
     posts: store.get("mpd_posts", []) || []
   };
 
-  const allRecipes = () => [...state.generatedRecipes, ...state.customRecipes];
+  const allRecipes = () => state.recipes;
 
   const parseIngredients = raw => {
     const cleaned = String(raw || "").trim();
     if (!cleaned) return [];
-    const parts = cleaned
-      .replace(/\s+(?:and|und|with|mit)\s+/gi, ", ")
-      .replace(/[\n\r;/]+/g, ",")
-      .split(",")
-      .map(s => s.trim())
-      .filter(Boolean);
+
+    const chunkDelimiter = /\s*(?:,|;|\n|\r|\b(?:and|und|with|mit)\b)\s*/gi;
+    const rawChunks = cleaned.split(chunkDelimiter).map(s => s.trim()).filter(Boolean);
+
+    const expanded = [];
+    for (const chunk of rawChunks) {
+      const words = chunk.split(/\s+/).filter(Boolean);
+      const looksLikeIngredientList =
+        words.length >= 2 &&
+        !/\b(wie|how|cook|kochen|machen|make|recipe|rezept|soup|suppe|stew|eintopf|pasta|salad|salat)\b/i.test(chunk);
+      if (looksLikeIngredientList) {
+        expanded.push(...words);
+      } else {
+        expanded.push(chunk);
+      }
+    }
+
     const seen = new Set();
-    return parts.filter(p => {
-      const low = p.toLowerCase();
-      if (seen.has(low)) return false;
-      seen.add(low);
-      return true;
-    }).map(p => p.charAt(0).toUpperCase() + p.slice(1));
+    return expanded
+      .filter(p => {
+        const low = p.toLowerCase();
+        if (seen.has(low)) return false;
+        seen.add(low);
+        return true;
+      })
+      .map(p => p.charAt(0).toUpperCase() + p.slice(1));
   };
 
   const updateCount = () => {
@@ -457,7 +467,7 @@
 
     const langLabel = outLang === "de" ? "German" : "English";
     const avoidStr = avoidTitles.length
-      ? `Create fresh, distinct recipes using varied cooking techniques and flavor profiles rather than repeating: ${avoidTitles.slice(-12).join(" | ")}.`
+      ? `Generate fresh, distinct recipes using varied cooking techniques and flavor profiles rather than repeating: ${avoidTitles.slice(-15).join(" | ")}.`
       : "";
     const prompt = `Create ${count} distinct, realistic recipes in ${langLabel} for: "${promptText}". Treat each ingredient separately and match any dish name or cooking description accurately. ${avoidStr} Return valid JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":25,"kcal":450,"cat":"Quick & easy","ingredients":["..."],"steps":["..."]}]}`;
 
@@ -480,7 +490,7 @@
       if (!Array.isArray(parsed.recipes) || !parsed.recipes.length) return null;
 
       return parsed.recipes.slice(0, count).map((item, i) => ({
-        id: `ai_${Date.now()}_${i}_${Math.floor(Math.random() * 99999)}`,
+        id: `ai_${Date.now()}_${state.seed}_${i}_${Math.floor(Math.random() * 999999)}`,
         title: String(item.title || `${promptText} #${i + 1}`).trim(),
         emoji: String(item.emoji || "🍽️").trim(),
         time: Number(item.time) || 25,
@@ -494,93 +504,86 @@
     }
   };
 
-  // Unlimited recipe generator: rotates through distinct styles, ingredients, and sequence iterations
-  const composeTailoredRecipes = (sourceText, outLang, batchSize = 3, startStep = 0) => {
+  // Infinite variation generator across techniques, ingredient pairings, finishes, and sequence rounds
+  const composeInfiniteRecipes = (sourceText, outLang, batchSize = 3, startSeed = 0) => {
     const items = parseIngredients(sourceText);
     const list = items.length ? items : [sourceText.trim()];
-    const trio = list.slice(0, 3).join(", ");
+    const summaryIngs = list.slice(0, 4).join(", ");
 
-    const templates = outLang === "de"
+    const methods = outLang === "de"
       ? [
-          { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 420, titleFn: (x, y) => `${x} goldbraun mit ${y} gebraten`, extra: "Salz & Pfeffer", stepFn: (x, y, ex) => `${x} und ${y} separat vorbereiten, ${x} scharf anbraten, ${y} zugeben und mit ${ex} abschmecken.` },
-          { emoji: "🍲", cat: "Comfort", time: 35, kcal: 490, titleFn: (x, y) => `Herzhafter Eintopf mit ${x} & ${y}`, extra: "Kräuterbrühe", stepFn: (x, y, ex) => `${x} und ${y} zerkleinern, im Topf ansetzen, mit ${ex} aufgießen und sanft köcheln lassen.` },
-          { emoji: "🔥", cat: "Comfort", time: 30, kcal: 460, titleFn: (x, y) => `Ofengeröstetes ${x} & ${y} vom Blech`, extra: "Gewürzöl", stepFn: (x, y, ex) => `${x} und ${y} auf einem Blech verteilen, mit ${ex} würzen und im Ofen rösten.` },
-          { emoji: "🌿", cat: "Quick & easy", time: 15, kcal: 365, titleFn: (x, y) => `Frische Kräuter-Schale mit ${x} & ${y}`, extra: "Frische Kräuter", stepFn: (x, y, ex) => `${x} und ${y} jeweils passend garen oder schneiden, anrichten und mit ${ex} verfeinern.` },
-          { emoji: "🍅", cat: "Comfort", time: 28, kcal: 445, titleFn: (x, y) => `Mediterran geschmortes ${x} mit ${y}`, extra: "Tomaten & Knoblauch", stepFn: (x, y, ex) => `${x} und ${y} mit ${ex} ansetzen und auf mittlerer Hitze sämig einkochen lassen.` },
-          { emoji: "⚡", cat: "Quick & easy", time: 14, kcal: 395, titleFn: (x, y) => `Knackige Wok-Pfanne mit ${x} & ${y}`, extra: "Würzsauce", stepFn: (x, y, ex) => `${x} und ${y} mundgerecht schneiden, kurz mit ${ex} schwenken und heiß servieren.` },
-          { emoji: "🧀", cat: "Comfort", time: 32, kcal: 545, titleFn: (x, y) => `Überbackener Auflauf mit ${x} & ${y}`, extra: "Käse oder Sahne", stepFn: (x, y, ex) => `${x} und ${y} in eine Form geben, mit ${ex} belegen und goldbraun überbacken.` },
-          { emoji: "🥣", cat: "Comfort", time: 25, kcal: 345, titleFn: (x, y) => `Wärmende Brühe-Suppe mit ${x} & ${y}`, extra: "Klare Brühe", stepFn: (x, y, ex) => `${x} und ${y} klein schneiden, in ${ex} garziehen lassen und warm servieren.` },
-          { emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 435, titleFn: (x, y) => `Geschmorte Zwiebel-Pfanne mit ${x} & ${y}`, extra: "Zwiebeln & Kräuter", stepFn: (x, y, ex) => `${x} und ${y} zusammen mit ${ex} sanft schmoren, bis alles aromatisch verbunden ist.` },
-          { emoji: "🧄", cat: "Quick & easy", time: 20, kcal: 455, titleFn: (x, y) => `${x} & ${y} mit Knoblauch-Butter`, extra: "Knoblauch & Butter", stepFn: (x, y, ex) => `${x} und ${y} garen und in der Pfanne mit ${ex} schwenken.` }
+          { emoji: "🍳", cat: "Quick & easy", baseTime: 18, baseKcal: 420, phrase: (a, b) => `${a} goldbraun mit ${b} angebraten`, action: (a, b, twist) => `${a} und ${b} separat vorbereiten, ${a} scharf anbraten, ${b} zugeben und mit ${twist} verfeinern.` },
+          { emoji: "🍲", cat: "Comfort", baseTime: 36, baseKcal: 495, phrase: (a, b) => `Sämiger Eintopf mit ${a} & ${b}`, action: (a, b, twist) => `${a} und ${b} grob würfeln, im Topf ansetzen, mit ${twist} aufgießen und sanft köcheln lassen.` },
+          { emoji: "🔥", cat: "Comfort", baseTime: 30, baseKcal: 465, phrase: (a, b) => `Ofengeröstetes ${a} mit ${b}`, action: (a, b, twist) => `${a} und ${b} auf einem Blech verteilen, mit ${twist} würzen und im heißen Ofen rösten.` },
+          { emoji: "🌿", cat: "Quick & easy", baseTime: 15, baseKcal: 360, phrase: (a, b) => `Frische Kräuter-Schale mit ${a} & ${b}`, action: (a, b, twist) => `${a} und ${b} passend garen oder schneiden, anrichten und mit ${twist} abrunden.` },
+          { emoji: "🍅", cat: "Comfort", baseTime: 28, baseKcal: 445, phrase: (a, b) => `Mediterran geschmortes ${a} & ${b}`, action: (a, b, twist) => `${a} und ${b} mit ${twist} ansetzen und auf mittlerer Hitze aromatisch einkochen lassen.` },
+          { emoji: "⚡", cat: "Quick & easy", baseTime: 14, baseKcal: 395, phrase: (a, b) => `Knackige Wok-Pfanne mit ${a} & ${b}`, action: (a, b, twist) => `${a} und ${b} mundgerecht schneiden, kurz mit ${twist} schwenken und heiß servieren.` },
+          { emoji: "🧀", cat: "Comfort", baseTime: 32, baseKcal: 545, phrase: (a, b) => `Überbackener Auflauf mit ${a} & ${b}`, action: (a, b, twist) => `${a} und ${b} in eine Auflaufform geben, mit ${twist} abdecken und goldgelb überbacken.` },
+          { emoji: "🥣", cat: "Comfort", baseTime: 25, baseKcal: 350, phrase: (a, b) => `Wärmende Suppe mit ${a} & ${b}`, action: (a, b, twist) => `${a} und ${b} fein schneiden, in ${twist} garziehen lassen und warm servieren.` },
+          { emoji: "🧅", cat: "Quick & easy", baseTime: 22, baseKcal: 435, phrase: (a, b) => `Geschmorte Zwiebel-Pfanne mit ${a} & ${b}`, action: (a, b, twist) => `${a} und ${b} mit ${twist} sanft schmoren, bis alles weich und aromatisch ist.` },
+          { emoji: "🧄", cat: "Quick & easy", baseTime: 20, baseKcal: 455, phrase: (a, b) => `${a} & ${b} mit Knoblauch-Butter`, action: (a, b, twist) => `${a} und ${b} garen und in der Pfanne mit ${twist} schwenken.` },
+          { emoji: "🌶️", cat: "Quick & easy", baseTime: 19, baseKcal: 430, phrase: (a, b) => `Würzige Chili-Pfanne mit ${a} & ${b}`, action: (a, b, twist) => `${a} und ${b} anbraten und mit ${twist} für eine feine Schärfe abrunden.` },
+          { emoji: "🍋", cat: "Quick & easy", baseTime: 16, baseKcal: 385, phrase: (a, b) => `Zitrus-frisches ${a} mit ${b}`, action: (a, b, twist) => `${a} und ${b} schonend garen und mit ${twist} frisch abschmecken.` }
         ]
       : [
-          { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 420, titleFn: (x, y) => `Pan-Seared ${x} with ${y}`, extra: "Salt & pepper", stepFn: (x, y, ex) => `Prep ${x} and ${y} separately, sear ${x} first, add ${y}, and season with ${ex}.` },
-          { emoji: "🍲", cat: "Comfort", time: 35, kcal: 490, titleFn: (x, y) => `Hearty Simmered Stew with ${x} & ${y}`, extra: "Herb broth", stepFn: (x, y, ex) => `Chop ${x} and ${y}, build the pot base, pour in ${ex}, and simmer until tender.` },
-          { emoji: "🔥", cat: "Comfort", time: 30, kcal: 460, titleFn: (x, y) => `Oven-Roasted ${x} & ${y} Tray`, extra: "Spice oil", stepFn: (x, y, ex) => `Spread ${x} and ${y} on a sheet pan, toss with ${ex}, and roast until browned.` },
-          { emoji: "🌿", cat: "Quick & easy", time: 15, kcal: 365, titleFn: (x, y) => `Fresh Herb Bowl with ${x} & ${y}`, extra: "Fresh herbs", stepFn: (x, y, ex) => `Cook or slice ${x} and ${y} individually, plate, and finish with ${ex}.` },
-          { emoji: "🍅", cat: "Comfort", time: 28, kcal: 445, titleFn: (x, y) => `Tomato-Braised ${x} & ${y}`, extra: "Tomatoes & garlic", stepFn: (x, y, ex) => `Cook ${x} and ${y} with ${ex} over medium heat until rich and saucy.` },
-          { emoji: "⚡", cat: "Quick & easy", time: 14, kcal: 395, titleFn: (x, y) => `Crisp Skillet Toss with ${x} & ${y}`, extra: "Savory glaze", stepFn: (x, y, ex) => `Cut ${x} and ${y} evenly, toss over lively heat with ${ex}, and serve right away.` },
-          { emoji: "🧀", cat: "Comfort", time: 32, kcal: 545, titleFn: (x, y) => `Baked Gratin with ${x} & ${y}`, extra: "Cheese or cream", stepFn: (x, y, ex) => `Arrange ${x} and ${y} in a baking dish, top with ${ex}, and bake until golden.` },
-          { emoji: "🥣", cat: "Comfort", time: 25, kcal: 345, titleFn: (x, y) => `Warm Broth Soup with ${x} & ${y}`, extra: "Clear broth", stepFn: (x, y, ex) => `Dice ${x} and ${y}, simmer in ${ex} until tender, and season to taste.` },
-          { emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 435, titleFn: (x, y) => `Sweet Onion Pan with ${x} & ${y}`, extra: "Onions & seasoning", stepFn: (x, y, ex) => `Soften ${x} and ${y} with ${ex} until fragrant and well-blended.` },
-          { emoji: "🧄", cat: "Quick & easy", time: 20, kcal: 455, titleFn: (x, y) => `Garlic-Butter ${x} with ${y}`, extra: "Garlic & butter", stepFn: (x, y, ex) => `Cook ${x} and ${y} and baste or toss with ${ex} before serving.` }
+          { emoji: "🍳", cat: "Quick & easy", baseTime: 18, baseKcal: 420, phrase: (a, b) => `Pan-Seared ${a} with ${b}`, action: (a, b, twist) => `Prep ${a} and ${b} separately, sear ${a} first, add ${b}, and finish with ${twist}.` },
+          { emoji: "🍲", cat: "Comfort", baseTime: 36, baseKcal: 495, phrase: (a, b) => `Slow-Simmered Stew with ${a} & ${b}`, action: (a, b, twist) => `Dice ${a} and ${b}, build the pot base, pour in ${twist}, and simmer until tender.` },
+          { emoji: "🔥", cat: "Comfort", baseTime: 30, baseKcal: 465, phrase: (a, b) => `Oven-Roasted ${a} & ${b} Tray`, action: (a, b, twist) => `Spread ${a} and ${b} on a baking sheet, toss with ${twist}, and roast until browned.` },
+          { emoji: "🌿", cat: "Quick & easy", baseTime: 15, baseKcal: 360, phrase: (a, b) => `Fresh Herb Bowl with ${a} & ${b}`, action: (a, b, twist) => `Cook or slice ${a} and ${b} individually, plate, and top with ${twist}.` },
+          { emoji: "🍅", cat: "Comfort", baseTime: 28, baseKcal: 445, phrase: (a, b) => `Tomato-Braised ${a} & ${b}`, action: (a, b, twist) => `Cook ${a} and ${b} with ${twist} over medium heat until rich and saucy.` },
+          { emoji: "⚡", cat: "Quick & easy", baseTime: 14, baseKcal: 395, phrase: (a, b) => `Crisp High-Heat Toss with ${a} & ${b}`, action: (a, b, twist) => `Cut ${a} and ${b} evenly, toss briskly with ${twist}, and serve hot.` },
+          { emoji: "🧀", cat: "Comfort", baseTime: 32, baseKcal: 545, phrase: (a, b) => `Baked Gratin with ${a} & ${b}`, action: (a, b, twist) => `Layer ${a} and ${b} in a baking dish, add ${twist}, and bake until golden.` },
+          { emoji: "🥣", cat: "Comfort", baseTime: 25, baseKcal: 350, phrase: (a, b) => `Warm Broth Soup with ${a} & ${b}`, action: (a, b, twist) => `Chop ${a} and ${b}, simmer gently in ${twist}, and season to taste.` },
+          { emoji: "🧅", cat: "Quick & easy", baseTime: 22, baseKcal: 435, phrase: (a, b) => `Caramelized Onion Pan with ${a} & ${b}`, action: (a, b, twist) => `Cook ${a} and ${b} slowly with ${twist} until fragrant and cohesive.` },
+          { emoji: "🧄", cat: "Quick & easy", baseTime: 20, baseKcal: 455, phrase: (a, b) => `Garlic-Butter ${a} with ${b}`, action: (a, b, twist) => `Cook ${a} and ${b} and toss with ${twist} right before serving.` },
+          { emoji: "🌶️", cat: "Quick & easy", baseTime: 19, baseKcal: 430, phrase: (a, b) => `Spiced Pepper Skillet with ${a} & ${b}`, action: (a, b, twist) => `Sear ${a} and ${b} and season with ${twist} for warm spice.` },
+          { emoji: "🍋", cat: "Quick & easy", baseTime: 16, baseKcal: 385, phrase: (a, b) => `Bright Citrus ${a} with ${b}`, action: (a, b, twist) => `Cook ${a} and ${b} lightly and brighten with ${twist}.` }
         ];
+
+    const twists = outLang === "de"
+      ? ["Kräuter & Pfeffer", "Gemüsebrühe", "Knoblauch & Kräuter", "Paprika & Kräuter", "Frische Petersilie", "Würziger Fond"]
+      : ["Herbs & pepper", "Savory broth", "Garlic & herbs", "Paprika & herbs", "Fresh parsley", "Seasoned stock"];
 
     const out = [];
     for (let i = 0; i < batchSize; i++) {
-      const n = startStep + i;
-      const tpl = templates[n % templates.length];
-      const x = list[n % list.length];
-      const y = list[(n + 1 + Math.floor(n / templates.length)) % list.length];
-      const cycle = Math.floor(n / templates.length);
-      const baseTitle = tpl.titleFn(x, y);
-      const title = cycle > 0 ? `${baseTitle} · ${outLang === "de" ? "Variante" : "Style"} ${cycle + 1}` : baseTitle;
+      const idx = startSeed + i;
+      const m = methods[idx % methods.length];
+      const a = list[idx % list.length];
+      const b = list.length > 1
+        ? list[(idx + 1 + Math.floor(idx / methods.length)) % list.length]
+        : `${a} (${outLang === "de" ? "fein geschnitten" : "finely cut"})`;
+      const twist = twists[(idx * 3 + i) % twists.length];
+      const round = Math.floor(idx / methods.length);
+      const roundTag = round > 0 ? ` · ${outLang === "de" ? "Idee" : "Idea"} #${idx + 1}` : "";
 
       out.push({
-        id: `rec_${Date.now()}_${n}_${Math.floor(Math.random() * 99999)}`,
-        title,
-        emoji: tpl.emoji,
-        time: tpl.time + ((n * 3) % 12),
-        kcal: tpl.kcal + ((n * 17) % 90),
-        cat: tpl.cat,
-        ingredients: [...list, tpl.extra],
+        id: `rec_${Date.now()}_${idx}_${Math.floor(Math.random() * 999999)}`,
+        title: `${m.phrase(a, b)}${roundTag}`,
+        emoji: m.emoji,
+        time: m.baseTime + ((idx * 3) % 15),
+        kcal: m.baseKcal + ((idx * 19) % 110),
+        cat: m.cat,
+        ingredients: [...list, twist],
         steps: outLang === "de"
           ? [
-              `Zutaten (${trio}) einzeln vorbereiten.`,
-              tpl.stepFn(x, y, tpl.extra),
+              `Zutaten (${summaryIngs}) einzeln vorbereiten.`,
+              m.action(a, b, twist),
               `Abschmecken und warm servieren.`
             ]
           : [
-              `Prep ingredients (${trio}) separately.`,
-              tpl.stepFn(x, y, tpl.extra),
-              `Adjust seasoning and serve warm.`
+              `Prep ingredients (${summaryIngs}) separately.`,
+              m.action(a, b, twist),
+              `Season to taste and serve warm.`
             ]
       });
     }
     return out;
   };
 
-  const getShownRecipes = () => {
-    const all = allRecipes();
-    if (!all.length) return [];
-    if (Array.isArray(state.activeRecipeIds)) {
-      const set = new Set(state.activeRecipeIds);
-      const found = all.filter(r => set.has(r.id));
-      if (found.length) return found;
-    }
-    const q = String($("ingredientInput")?.value || "").trim().toLowerCase();
-    if (!q) return all;
-    const tokens = parseIngredients(q).map(x => x.toLowerCase());
-    return all.filter(r => {
-      const hay = `${r.title || ""} ${(r.ingredients || []).join(" ")}`.toLowerCase();
-      return tokens.some(tok => hay.includes(tok));
-    });
-  };
-
   const renderRecipes = () => {
     const grid = $("recipes");
     if (!grid) return;
-    const list = getShownRecipes();
+    const list = allRecipes();
     if ($("recipeCount")) $("recipeCount").textContent = String(list.length);
 
     if (!list.length) {
@@ -602,14 +605,8 @@
     grid.querySelectorAll("[data-del]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-del");
-        state.generatedRecipes = state.generatedRecipes.filter(x => x.id !== id);
-        state.customRecipes = state.customRecipes.filter(x => x.id !== id);
-        if (Array.isArray(state.activeRecipeIds)) {
-          state.activeRecipeIds = state.activeRecipeIds.filter(x => x !== id);
-          if (!state.activeRecipeIds.length) state.activeRecipeIds = null;
-        }
-        store.set(GENERATED_POOL_KEY, state.generatedRecipes);
-        store.set(CUSTOM_RECIPES_KEY, state.customRecipes);
+        state.recipes = state.recipes.filter(x => x.id !== id);
+        store.set(RECIPES_STORE_KEY, state.recipes);
         renderRecipes();
       });
     });
@@ -634,30 +631,26 @@
 
   const generateRecipesForText = async (source, append = false) => {
     const outLang = detectLang(source);
-    const current = append ? getShownRecipes() : [];
-    const avoidTitles = current.map(r => r.title).filter(Boolean);
-    const startStep = append ? state.batchCounter : 0;
+    const avoidTitles = state.recipes.map(r => r.title).filter(Boolean);
+    const startSeed = append ? state.seed : 0;
 
-    toast(outLang === "de" ? "Neue Rezepte werden erstellt…" : "Generating more recipes…");
+    toast(outLang === "de" ? "Rezepte werden erstellt…" : "Generating recipes…");
 
     const ai = await callGeminiRecipes(source, outLang, 3, avoidTitles);
     const batch = (ai && ai.length >= 3)
       ? ai.slice(0, 3)
-      : composeTailoredRecipes(source, outLang, 3, startStep);
+      : composeInfiniteRecipes(source, outLang, 3, startSeed);
 
-    state.batchCounter = startStep + batch.length;
-    store.set(BATCH_COUNTER_KEY, state.batchCounter);
+    state.seed = startSeed + batch.length;
+    store.set(SEED_STORE_KEY, state.seed);
 
     if (append) {
-      state.generatedRecipes = [...state.generatedRecipes, ...batch];
-      store.set(GENERATED_POOL_KEY, state.generatedRecipes);
-      state.activeRecipeIds = [...current.map(r => r.id), ...batch.map(r => r.id)];
+      state.recipes = [...state.recipes, ...batch];
     } else {
-      state.customRecipes = [...batch, ...state.customRecipes];
-      store.set(CUSTOM_RECIPES_KEY, state.customRecipes);
-      state.activeRecipeIds = batch.map(r => r.id);
+      state.recipes = batch;
     }
 
+    store.set(RECIPES_STORE_KEY, state.recipes);
     renderRecipes();
     renderPlannerTab();
   };
@@ -827,9 +820,10 @@
               ingredients: Array.isArray(item.ingredients) ? item.ingredients : parseIngredients(source),
               steps: Array.isArray(item.steps) ? item.steps : []
             }));
-            state.customRecipes = [...list, ...state.customRecipes];
-            store.set(CUSTOM_RECIPES_KEY, state.customRecipes);
-            state.activeRecipeIds = list.map(r => r.id);
+            state.recipes = list;
+            state.seed = list.length;
+            store.set(RECIPES_STORE_KEY, state.recipes);
+            store.set(SEED_STORE_KEY, state.seed);
             renderRecipes();
             closeModal();
             return;
@@ -1058,8 +1052,6 @@
 
     $("ingredientInput")?.addEventListener("input", () => {
       updateCount();
-      state.activeRecipeIds = null;
-      renderRecipes();
     });
     $("ingredientInput")?.addEventListener("keydown", ev => {
       if (ev.key === "Enter" && !ev.isComposing) {
