@@ -62,6 +62,9 @@
           line-height: 1.1 !important;
           white-space: nowrap !important;
           min-height: 32px !important;
+          position: relative !important;
+          z-index: 5 !important;
+          pointer-events: auto !important;
         }
 
         .hero, .hero-card, .search-hero, header .hero-box, .card {
@@ -506,7 +509,8 @@
     const all = allRecipes();
     if (Array.isArray(state.activeRecipeIds)) {
       const idSet = new Set(state.activeRecipeIds);
-      return all.filter(r => idSet.has(r.id));
+      const matched = all.filter(r => idSet.has(r.id));
+      if (matched.length) return matched;
     }
 
     const searchText = String($("ingredientInput")?.value || "").trim().toLowerCase();
@@ -694,6 +698,7 @@
         state.customRecipes = state.customRecipes.filter(x => x.id !== id);
         if (Array.isArray(state.activeRecipeIds)) {
           state.activeRecipeIds = state.activeRecipeIds.filter(x => x !== id);
+          if (!state.activeRecipeIds.length) state.activeRecipeIds = null;
         }
         store.set(GENERATED_POOL_KEY, state.generatedRecipes);
         store.set("mpd_custom_recipes", state.customRecipes);
@@ -789,11 +794,17 @@
       t("scanTitle"),
       `
       <div class="field">
-        <input id="scanFileInput" type="file" accept="image/*">
+        <div class="hint">${lang === "de" ? "Wähle ein Foto oder gib Zutaten ein, um ein Rezept zu erstellen (auch ohne Live-Kamera)." : "Pick a photo or type ingredients to generate a recipe (works even without a live camera)."}</div>
+        <label>${lang === "de" ? "Foto auswählen" : "Choose photo"}
+          <input id="scanFileInput" type="file" accept="image/*" capture="environment">
+        </label>
+        <label>${lang === "de" ? "Zutaten im Bild (optional)" : "Ingredients in photo (optional)"}
+          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Tomaten, Spinat, Zwiebeln" : "e.g. tomatoes, spinach, onions"}">
+        </label>
         <label>${t("geminiKeyLbl")}
           <input id="scanKeyInput" type="password" value="${savedKey}" placeholder="${t("geminiKeyPh")}">
         </label>
-        <button type="button" class="primary-btn" id="btnRunScan">${lang === "de" ? "Rezept aus Bild erstellen" : "Create Recipe from Photo"}</button>
+        <button type="button" class="primary-btn" id="btnRunScan">${lang === "de" ? "Rezept erstellen" : "Create Recipe"}</button>
         <div id="scanMsg" class="hint"></div>
       </div>
       `
@@ -801,6 +812,10 @@
 
     $("scanFileInput")?.addEventListener("change", ev => {
       pickedFile = ev.target?.files?.[0] || null;
+      const msgEl = $("scanMsg");
+      if (pickedFile && msgEl) {
+        msgEl.textContent = lang === "de" ? `Datei gewählt: ${pickedFile.name}` : `Selected file: ${pickedFile.name}`;
+      }
     });
 
     $("btnRunScan")?.addEventListener("click", async () => {
@@ -809,10 +824,12 @@
       else store.del("mpd_gemini_key");
 
       const msgEl = $("scanMsg");
-      const baseName = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || (lang === "de" ? "Gemüse" : "Vegetables");
+      const manualText = String($("scanManualIngs")?.value || "").trim();
+      const fileLabel = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "";
+      const baseSource = manualText || fileLabel || (lang === "de" ? "Gemüse, Kräuter" : "Vegetables, herbs");
 
-      if (!apiKey) {
-        const rec = createRecipeFromIngredients(baseName, state.customRecipes.length);
+      if (!apiKey || !pickedFile) {
+        const rec = createRecipeFromIngredients(baseSource, state.customRecipes.length);
         if (rec) {
           state.customRecipes.unshift(rec);
           store.set("mpd_custom_recipes", state.customRecipes);
@@ -852,13 +869,13 @@
         const parsed = JSON.parse(txt);
         const aiRec = {
           id: `ai_${Date.now()}`,
-          title: parsed.title || `${baseName} ${lang === "de" ? "Pfanne" : "Skillet"}`,
+          title: parsed.title || `${baseSource} ${lang === "de" ? "Pfanne" : "Skillet"}`,
           emoji: "🥗",
           time: 20,
           kcal: 430,
           cat: "Quick & easy",
           diet: [],
-          ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [baseName],
+          ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : parseIngredients(baseSource),
           steps: Array.isArray(parsed.steps) ? parsed.steps : []
         };
         state.customRecipes.unshift(aiRec);
@@ -866,17 +883,61 @@
         state.activeRecipeIds = [aiRec.id];
         renderRecipes();
         closeModal();
+        toast(lang === "de" ? `Rezept erstellt: ${recipeTitle(aiRec)}` : `Recipe created: ${recipeTitle(aiRec)}`);
       } catch {
-        const fallback = createRecipeFromIngredients(baseName, state.customRecipes.length);
+        const fallback = createRecipeFromIngredients(baseSource, state.customRecipes.length);
         if (fallback) {
           state.customRecipes.unshift(fallback);
           store.set("mpd_custom_recipes", state.customRecipes);
           state.activeRecipeIds = [fallback.id];
           renderRecipes();
           closeModal();
+          toast(lang === "de" ? `Rezept erstellt: ${recipeTitle(fallback)}` : `Recipe created: ${recipeTitle(fallback)}`);
         }
       }
     });
+  };
+
+  const triggerVoiceInput = () => {
+    const lang = currentLang();
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      const manual = window.prompt(
+        lang === "de"
+          ? "Spracherkennung hier nicht verfügbar. Zutaten eingeben:"
+          : "Voice recognition unavailable here. Enter ingredients:"
+      );
+      if (manual && manual.trim()) {
+        const inp = $("ingredientInput");
+        if (inp) inp.value = manual.trim();
+        generateFromCurrentPrompt();
+      } else {
+        toast(lang === "de" ? "Mikrofon/Spracheingabe hier nicht verfügbar." : "Microphone / voice input unavailable here.");
+      }
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = lang === "de" ? "de-DE" : "en-US";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      toast(lang === "de" ? "🎤 Höre zu… Zutaten sprechen" : "🎤 Listening… speak ingredients");
+      rec.onresult = ev => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || "";
+        const inp = $("ingredientInput");
+        if (inp && transcript) {
+          inp.value = transcript;
+          generateFromCurrentPrompt();
+        }
+      };
+      rec.onerror = () => {
+        toast(lang === "de" ? "Mikrofon-Zugriff fehlgeschlagen oder abgebrochen." : "Microphone access failed or was cancelled.");
+      };
+      rec.start();
+    } catch {
+      toast(lang === "de" ? "Mikrofon konnte nicht gestartet werden." : "Could not start microphone.");
+    }
   };
 
   const bindEvents = () => {
@@ -886,6 +947,7 @@
     });
     $("btnCloseModal")?.addEventListener("click", closeModal);
     $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
+
     $("ingredientInput")?.addEventListener("input", () => {
       state.activeRecipeIds = null;
       renderRecipes();
@@ -913,35 +975,47 @@
       renderRecipes();
     });
 
-    $("btnGenerateMore")?.addEventListener("click", () => {
+    $("btnGenerateMore")?.addEventListener("click", e => {
+      e.preventDefault();
       const searchInp = $("ingredientInput");
       const typed = String(searchInp?.value || "").trim();
       const chipLabels = [...state.selectedIngs].map(k => localizeIng(k));
       const activeSource = typed || chipLabels.join(", ");
       const lang = currentLang();
 
-      if (activeSource) {
-        const createdFromInput = createRecipeFromIngredients(activeSource, state.generatedRecipes.length);
-        if (createdFromInput) {
-          state.generatedRecipes.unshift(createdFromInput);
-          store.set(GENERATED_POOL_KEY, state.generatedRecipes);
-          state.activeRecipeIds = [createdFromInput.id];
-          renderRecipes();
-          toast(lang === "de" ? `Erstellt: ${recipeTitle(createdFromInput)}` : `Created: ${recipeTitle(createdFromInput)}`);
-          return;
-        }
-      }
+      const nextIndex = state.generatedRecipes.length + state.customRecipes.length;
+      const newRec = activeSource
+        ? createRecipeFromIngredients(activeSource, nextIndex)
+        : buildNextVarietyRecipe(nextIndex);
 
-      const genRec = buildNextVarietyRecipe(state.generatedRecipes.length);
-      state.generatedRecipes.unshift(genRec);
-      store.set(GENERATED_POOL_KEY, state.generatedRecipes);
-      state.activeRecipeIds = [genRec.id];
-      renderRecipes();
-      toast(lang === "de" ? `Neu: ${recipeTitle(genRec)}` : `New: ${recipeTitle(genRec)}`);
+      if (newRec) {
+        state.generatedRecipes.unshift(newRec);
+        store.set(GENERATED_POOL_KEY, state.generatedRecipes);
+
+        const currentShown = getFilteredRecipes().map(r => r.id);
+        state.activeRecipeIds = [newRec.id, ...currentShown.filter(id => id !== newRec.id)];
+        renderRecipes();
+        toast(lang === "de" ? `Neu hinzugefügt: ${recipeTitle(newRec)}` : `Added: ${recipeTitle(newRec)}`);
+      }
     });
 
-    $("btnScan")?.addEventListener("click", openScanModal);
-    $("btnCameraInline")?.addEventListener("click", openScanModal);
+    $("btnScan")?.addEventListener("click", e => {
+      e.preventDefault();
+      openScanModal();
+    });
+    $("btnCameraInline")?.addEventListener("click", e => {
+      e.preventDefault();
+      openScanModal();
+    });
+
+    $("btnVoice")?.addEventListener("click", e => {
+      e.preventDefault();
+      triggerVoiceInput();
+    });
+    $("btnMic")?.addEventListener("click", e => {
+      e.preventDefault();
+      triggerVoiceInput();
+    });
   };
 
   const refreshAll = () => {
