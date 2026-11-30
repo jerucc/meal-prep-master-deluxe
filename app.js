@@ -392,9 +392,25 @@
   const allRecipes = () => [...DEFAULT_RECIPES, ...state.generatedRecipes, ...state.customRecipes];
   const recipeTitle = r => typeof r?.title === "string" ? r.title : (r?.title?.[currentLang()] || r?.title?.en || r?.title?.de || "");
 
+  const parseIngredients = rawText => {
+    const clean = String(rawText || "").trim();
+    if (!clean) return [];
+    const byDelim = clean.split(/[,;/]+/).map(s => s.trim()).filter(Boolean);
+    const tokens = byDelim.length > 1 ? byDelim : clean.split(/\s+/).map(s => s.trim()).filter(Boolean);
+    const seen = new Set();
+    const out = [];
+    tokens.forEach(tok => {
+      const low = tok.toLowerCase();
+      if (seen.has(low)) return;
+      seen.add(low);
+      out.push(tok.charAt(0).toUpperCase() + tok.slice(1));
+    });
+    return out;
+  };
+
   const getFilteredRecipes = () => {
     const searchText = String($("ingredientInput")?.value || "").trim().toLowerCase();
-    const tokens = searchText ? searchText.split(/[\s,;]+/).filter(Boolean) : [];
+    const tokens = parseIngredients(searchText).map(x => x.toLowerCase());
     const dietVal = $("diet")?.value || "all";
     const timeVal = $("time")?.value || "all";
     const catVal = $("cuisine")?.value || "all";
@@ -411,33 +427,41 @@
     });
   };
 
-  const createRecipeFromInputText = rawText => {
-    const clean = String(rawText || "").trim();
-    if (!clean) return null;
-    const rawParts = clean.split(/[,;/]+/).map(s => s.trim()).filter(Boolean);
-    const words = rawParts.length > 1 ? rawParts : clean.split(/\s+/).filter(w => w.length > 1);
-    const unique = [...new Set(words.map(w => w.toLowerCase()))].map(low => {
-      const orig = words.find(x => x.toLowerCase() === low) || low;
-      return orig.charAt(0).toUpperCase() + orig.slice(1);
-    });
+  const createRecipeFromIngredients = (rawText, variantIndex = 0) => {
+    const items = parseIngredients(rawText);
+    if (!items.length) return null;
     const lang = currentLang();
-    const suffix = lang === "de" ? "Pfanne" : "Skillet";
-    const title = `${unique.join(", ")} ${suffix}`;
-    const basics = lang === "de" ? ["Knoblauch", "Olivenöl"] : ["Garlic", "Olive oil"];
-    const ingredients = [...unique, ...basics.filter(b => !unique.some(u => u.toLowerCase() === b.toLowerCase()))];
+    const stylesDe = ["Pfanne", "Gemüse-Pfanne", "Genießer-Bowl", "Ofen-Blech"];
+    const stylesEn = ["Skillet", "Veggie Pan", "Savory Bowl", "Sheet Pan"];
+    const suffix = lang === "de"
+      ? stylesDe[variantIndex % stylesDe.length]
+      : stylesEn[variantIndex % stylesEn.length];
+
+    const mainList = items.join(", ");
+    const title = `${mainList} — ${suffix}`;
+    const basics = lang === "de" ? ["Olivenöl", "Salz & Pfeffer"] : ["Olive oil", "Salt & pepper"];
+    const ingredients = [...items, ...basics.filter(b => !items.some(i => i.toLowerCase() === b.toLowerCase()))];
 
     return {
-      id: `typed_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      id: `ing_${Date.now()}_${variantIndex}_${Math.floor(Math.random() * 1000)}`,
       title,
       emoji: "🍳",
-      time: 20,
-      kcal: 460,
+      time: 20 + (variantIndex % 3) * 5,
+      kcal: 440 + (variantIndex % 3) * 35,
       cat: "Quick & easy",
       diet: [],
       ingredients,
       steps: lang === "de"
-        ? [`${unique.join(", ")} vorbereiten und schneiden.`, "In Olivenöl bei mittlerer Hitze garen.", "Mit Salz, Pfeffer und Kräutern abschmecken."]
-        : [`Prep and chop ${unique.join(", ")}.`, "Cook in olive oil over medium heat until done.", "Season with salt, pepper, and herbs."]
+        ? [
+            `Deine Zutaten (${mainList}) waschen, putzen und in mundgerechte Stücke schneiden.`,
+            `Olivenöl in einer Pfanne erhitzen und ${mainList} bei mittlerer bis hoher Hitze anbraten.`,
+            `Mit Salz, Pfeffer und nach Wunsch Kräutern abschmecken und heiß servieren.`
+          ]
+        : [
+            `Wash, prep, and chop your ingredients (${mainList}) into bite-sized pieces.`,
+            `Heat olive oil in a pan and cook ${mainList} over medium-high heat until tender and flavorful.`,
+            `Season with salt, pepper, and herbs, then serve warm.`
+          ]
     };
   };
 
@@ -519,7 +543,7 @@
     if (countEl) countEl.textContent = String(list.length);
 
     if (!list.length) {
-      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Eingabetaste drücken, um ein Rezept zu erstellen, oder „Mehr generieren“ klicken." : "Press Enter to create a recipe or click Generate More."}</div></div>`;
+      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Zutaten eingeben und Eingabetaste oder „Rezeptvorschläge anzeigen“ drücken." : "Type ingredients and press Enter or click the generate button."}</div></div>`;
       return;
     }
 
@@ -596,7 +620,13 @@
     });
   };
 
+  let lastGenerateTs = 0;
+
   const generateFromCurrentPrompt = () => {
+    const now = Date.now();
+    if (now - lastGenerateTs < 120) return;
+    lastGenerateTs = now;
+
     const searchInp = $("ingredientInput");
     const raw = String(searchInp?.value || "").trim();
     const chipLabels = [...state.selectedIngs].map(k => localizeIng(k));
@@ -607,7 +637,7 @@
       return;
     }
 
-    const created = createRecipeFromInputText(source);
+    const created = createRecipeFromIngredients(source, state.customRecipes.length);
     if (created) {
       state.customRecipes.unshift(created);
       store.set("mpd_custom_recipes", state.customRecipes);
@@ -658,7 +688,7 @@
       const baseName = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || (lang === "de" ? "Gemüse" : "Vegetables");
 
       if (!apiKey) {
-        const rec = createRecipeFromInputText(baseName);
+        const rec = createRecipeFromIngredients(baseName, state.customRecipes.length);
         if (rec) {
           state.customRecipes.unshift(rec);
           store.set("mpd_custom_recipes", state.customRecipes);
@@ -716,7 +746,7 @@
         renderRecipes();
         closeModal();
       } catch {
-        const fallback = createRecipeFromInputText(baseName);
+        const fallback = createRecipeFromIngredients(baseName, state.customRecipes.length);
         if (fallback) {
           state.customRecipes.unshift(fallback);
           store.set("mpd_custom_recipes", state.customRecipes);
@@ -736,26 +766,45 @@
     $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
     $("ingredientInput")?.addEventListener("input", renderRecipes);
     $("ingredientInput")?.addEventListener("keydown", ev => {
-      if (ev.key === "Enter") {
+      if (ev.key === "Enter" && !ev.isComposing) {
         ev.preventDefault();
         generateFromCurrentPrompt();
       }
     });
-    $("btnGenerate")?.addEventListener("click", generateFromCurrentPrompt);
+    $("btnGenerate")?.addEventListener("click", e => {
+      e.preventDefault();
+      generateFromCurrentPrompt();
+    });
     $("diet")?.addEventListener("change", renderRecipes);
     $("time")?.addEventListener("change", renderRecipes);
     $("cuisine")?.addEventListener("change", renderRecipes);
 
     $("btnGenerateMore")?.addEventListener("click", () => {
       const searchInp = $("ingredientInput");
+      const typed = String(searchInp?.value || "").trim();
+      const chipLabels = [...state.selectedIngs].map(k => localizeIng(k));
+      const activeSource = typed || chipLabels.join(", ");
+
       if (searchInp) searchInp.value = "";
       state.selectedIngs.clear();
       store.set("mpd_selected_ings", []);
       updateSelectedCount();
       renderQuickTags();
 
-      const n = state.generatedRecipes.length + 1;
       const lang = currentLang();
+      const createdFromInput = activeSource
+        ? createRecipeFromIngredients(activeSource, state.generatedRecipes.length)
+        : null;
+
+      if (createdFromInput) {
+        state.generatedRecipes.unshift(createdFromInput);
+        store.set(GENERATED_POOL_KEY, state.generatedRecipes);
+        renderRecipes();
+        toast(lang === "de" ? `Erstellt: ${recipeTitle(createdFromInput)}` : `Created: ${recipeTitle(createdFromInput)}`);
+        return;
+      }
+
+      const n = state.generatedRecipes.length + 1;
       state.generatedRecipes.unshift({
         id: `gen_${Date.now()}_${n}`,
         title: lang === "de" ? `Frische Gemüse-Pfanne #${n}` : `Fresh Veggie Skillet #${n}`,
