@@ -6,6 +6,7 @@
   const RECIPES_STORE_KEY = "mpd_all_recipes_v6";
   const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v6";
   const SEED_STORE_KEY = "mpd_recipe_seed_v6";
+  const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
   const SCAN_BANNER_ID = "mpd_dashboard_scan_banner";
 
@@ -19,12 +20,61 @@
     }
   };
 
+  const store = {
+    get(key, fallback = null) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch {
+        return fallback;
+      }
+    },
+    set(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {}
+    },
+    del(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch {}
+    }
+  };
+
+  const getSavedTheme = () => {
+    const saved = store.get(THEME_STORE_KEY);
+    return saved === "light" || saved === "dark" ? saved : "dark";
+  };
+
+  const applyThemeClass = theme => {
+    const isDark = theme !== "light";
+    document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.classList.toggle("light", !isDark);
+    document.body?.classList?.toggle("dark", isDark);
+    document.body?.classList?.toggle("light", !isDark);
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    const themeBtn = $("btnTheme") || $("themeToggle") || $("[data-theme-toggle]");
+    if (themeBtn) {
+      themeBtn.setAttribute("aria-pressed", String(!isDark));
+    }
+  };
+
+  const toggleTheme = () => {
+    const next = getSavedTheme() === "dark" ? "light" : "dark";
+    store.set(THEME_STORE_KEY, next);
+    applyThemeClass(next);
+    injectVibrantStyles();
+  };
+
   const injectVibrantStyles = () => {
     try {
+      const isDark = getSavedTheme() === "dark";
+      applyThemeClass(isDark ? "dark" : "light");
       document.getElementById(STYLE_ID)?.remove();
       const style = document.createElement("style");
       style.id = STYLE_ID;
-      style.textContent = `
+      style.textContent = isDark
+        ? `
         :root, :root.dark, .dark {
           color-scheme: dark;
         }
@@ -310,43 +360,307 @@
         .bottom-btn.active {
           color: #ff5c93 !important;
         }
+      `
+        : `
+        :root, :root.light, .light {
+          color-scheme: light;
+        }
+
+        html, body {
+          background-color: #f6f7fb !important;
+          background-image:
+            radial-gradient(circle at 12% 8%, rgba(255, 59, 129, 0.10) 0%, transparent 42%),
+            radial-gradient(circle at 88% 14%, rgba(123, 44, 191, 0.10) 0%, transparent 45%) !important;
+          color: #181824 !important;
+          margin: 0 !important;
+          padding-bottom: 80px !important;
+          overflow-x: hidden !important;
+        }
+
+        .tab { display: none !important; }
+        .tab.active { display: block !important; }
+
+        header, .topbar, .app-header {
+          background: rgba(255, 255, 255, 0.92) !important;
+          backdrop-filter: blur(12px) !important;
+          border-bottom: 1px solid rgba(24, 24, 36, 0.12) !important;
+          padding: 10px 14px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 8px !important;
+          color: #181824 !important;
+        }
+
+        .hero, .hero-card, .search-hero, .card {
+          background: #ffffff !important;
+          border: 1px solid rgba(24, 24, 36, 0.12) !important;
+          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+          border-radius: 18px !important;
+          padding: 16px !important;
+          color: #181824 !important;
+        }
+
+        #${SCAN_BANNER_ID} {
+          margin-top: 14px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 14px !important;
+          flex-wrap: wrap !important;
+          background: linear-gradient(125deg, rgba(255, 59, 129, 0.12) 0%, rgba(157, 78, 221, 0.12) 55%, rgba(255, 183, 3, 0.14) 100%) !important;
+          border: 1px solid rgba(157, 78, 221, 0.28) !important;
+          border-radius: 16px !important;
+          padding: 14px 16px !important;
+        }
+
+        #${SCAN_BANNER_ID} > div > div:first-child {
+          color: #181824 !important;
+        }
+
+        #${SCAN_BANNER_ID} > div > div:last-child {
+          color: #47475e !important;
+        }
+
+        .mpd-scan-cta {
+          background: linear-gradient(95deg, #ff3b7f 0%, #9d4edd 100%) !important;
+          color: #ffffff !important;
+          border: none !important;
+          padding: 10px 16px !important;
+          font-size: 13.5px !important;
+          font-weight: 700 !important;
+          border-radius: 12px !important;
+          white-space: nowrap !important;
+          box-shadow: 0 6px 16px rgba(157, 78, 221, 0.22) !important;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="password"],
+        select,
+        textarea {
+          background-color: #ffffff !important;
+          color: #181824 !important;
+          border: 1px solid rgba(24, 24, 36, 0.22) !important;
+          border-radius: 11px !important;
+          padding: 9px 12px !important;
+          font-size: 14px !important;
+          box-sizing: border-box !important;
+        }
+
+        button, .iconbtn, .primary-btn, .suggest-btn {
+          cursor: pointer !important;
+          border-radius: 11px !important;
+          font-weight: 600 !important;
+          transition: transform 0.14s ease, box-shadow 0.14s ease !important;
+        }
+
+        button:active {
+          transform: scale(0.98) !important;
+        }
+
+        #btnGenerate, .suggest-btn, .primary-btn {
+          background: linear-gradient(95deg, #ff3b7f 0%, #ff7b00 55%, #ffb703 100%) !important;
+          color: #ffffff !important;
+          font-weight: 800 !important;
+          border: none !important;
+          padding: 9px 14px !important;
+          box-shadow: 0 6px 16px rgba(255, 106, 0, 0.2) !important;
+        }
+
+        .iconbtn, #btnAddRecipe, #btnAskAi {
+          background: #f1f2f8 !important;
+          color: #181824 !important;
+          border: 1px solid rgba(24, 24, 36, 0.18) !important;
+          padding: 8px 12px !important;
+        }
+
+        #btnGenerateMore {
+          background: #ede9fe !important;
+          color: #5b21b6 !important;
+          border: 1px solid rgba(124, 58, 237, 0.3) !important;
+          padding: 8px 13px !important;
+        }
+
+        .recipes-grid, #recipes {
+          display: grid !important;
+          grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)) !important;
+          gap: 14px !important;
+          margin-top: 12px !important;
+        }
+
+        .recipe-card {
+          position: relative !important;
+          background: #ffffff !important;
+          border: 1px solid rgba(24, 24, 36, 0.12) !important;
+          box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06) !important;
+          border-radius: 18px !important;
+          padding: 15px !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 8px !important;
+          color: #181824 !important;
+        }
+
+        .recipe-card:nth-child(3n + 1) {
+          border-top: 3px solid #ff4d8d !important;
+        }
+        .recipe-card:nth-child(3n + 2) {
+          border-top: 3px solid #ffb703 !important;
+        }
+        .recipe-card:nth-child(3n) {
+          border-top: 3px solid #9d4edd !important;
+        }
+
+        .recipe-del-btn {
+          position: absolute !important;
+          top: 10px !important;
+          right: 10px !important;
+          width: 28px !important;
+          height: 28px !important;
+          border-radius: 999px !important;
+          background: rgba(239, 68, 68, 0.12) !important;
+          color: #dc2626 !important;
+          border: 1px solid rgba(220, 38, 38, 0.3) !important;
+        }
+
+        .modal {
+          display: none !important;
+          position: fixed !important;
+          inset: 0 !important;
+          z-index: 999 !important;
+          background: rgba(15, 23, 42, 0.45) !important;
+          backdrop-filter: blur(6px) !important;
+          align-items: center !important;
+          justify-content: center !important;
+          padding: 16px !important;
+        }
+        .modal.open { display: flex !important; }
+
+        .modal-card {
+          background: #ffffff !important;
+          color: #181824 !important;
+          border: 1px solid rgba(24, 24, 36, 0.15) !important;
+          border-radius: 18px !important;
+          padding: 18px !important;
+          max-width: 490px !important;
+          width: 100% !important;
+          max-height: 88vh !important;
+          overflow-y: auto !important;
+          box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18) !important;
+        }
+
+        .modal-head {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 12px !important;
+          padding-bottom: 10px !important;
+          margin-bottom: 14px !important;
+          border-bottom: 1px solid rgba(24, 24, 36, 0.1) !important;
+        }
+
+        .scan-stack { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+        .scan-section {
+          background: #f8f9fc !important;
+          border: 1px solid rgba(24, 24, 36, 0.12) !important;
+          border-radius: 12px !important;
+          padding: 12px !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 8px !important;
+        }
+        .scan-field-label {
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 6px !important;
+          font-size: 12.5px !important;
+          font-weight: 600 !important;
+          color: #333348 !important;
+        }
+        .scan-toolbar { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important; }
+        .scan-btn-secondary {
+          background: #ffffff !important;
+          color: #181824 !important;
+          border: 1px solid rgba(24, 24, 36, 0.22) !important;
+          padding: 8px 12px !important;
+          font-size: 12.5px !important;
+        }
+        .scan-btn-primary {
+          background: linear-gradient(95deg, #ff3b7f 0%, #ffb703 100%) !important;
+          color: #ffffff !important;
+          border: none !important;
+          padding: 9px 14px !important;
+          font-size: 13px !important;
+          font-weight: 800 !important;
+          flex: 1 !important;
+        }
+        .scan-btn-ghost {
+          background: transparent !important;
+          color: #47475e !important;
+          border: 1px solid rgba(24, 24, 36, 0.2) !important;
+          padding: 9px 12px !important;
+          font-size: 12.5px !important;
+        }
+        .scan-footer { display: flex !important; align-items: center !important; gap: 10px !important; margin-top: 4px !important; }
+        .scan-status { font-size: 12px !important; color: #52526b !important; min-height: 16px !important; }
+
+        .mpd-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .mpd-list { display: flex; flex-direction: column; gap: 10px; }
+        .mpd-item-card {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 10px 12px;
+          border-radius: 12px;
+          background: #f8f9fc;
+          border: 1px solid rgba(24, 24, 36, 0.12);
+          color: #181824;
+        }
+        .mpd-cancel-btn {
+          background: rgba(239, 68, 68, 0.12) !important;
+          color: #dc2626 !important;
+          border: 1px solid rgba(220, 38, 38, 0.35) !important;
+          padding: 6px 10px !important;
+          font-size: 12px !important;
+        }
+
+        #bottomNav {
+          position: fixed !important;
+          bottom: 0 !important;
+          left: 0 !important;
+          right: 0 !important;
+          background: rgba(255, 255, 255, 0.95) !important;
+          backdrop-filter: blur(12px) !important;
+          border-top: 1px solid rgba(24, 24, 36, 0.12) !important;
+          display: flex !important;
+          justify-content: space-around !important;
+          padding: 8px 6px !important;
+          z-index: 50 !important;
+        }
+
+        .bottom-btn {
+          background: transparent !important;
+          border: none !important;
+          color: #52526b !important;
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          gap: 2px !important;
+          font-size: 11.5px !important;
+          padding: 4px 8px !important;
+        }
+
+        .bottom-btn.active {
+          color: #db2777 !important;
+        }
       `;
       (document.head || document.documentElement).appendChild(style);
     } catch {}
   };
 
   injectVibrantStyles();
-  document.documentElement.classList.add("dark");
-
-  const store = {
-    get(key, fallback = null) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw === null ? fallback : JSON.parse(raw);
-      } catch {
-        return fallback;
-      }
-    },
-    set(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch {}
-    },
-    del(key) {
-      try {
-        localStorage.removeItem(key);
-      } catch {}
-    }
-  };
-
-  try {
-    localStorage.removeItem("mpd_all_recipes_v4");
-    localStorage.removeItem("mpd_seen_recipe_keys_v4");
-    localStorage.removeItem("mpd_recipe_seed_v4");
-    localStorage.removeItem("mpd_all_recipes_v5");
-    localStorage.removeItem("mpd_seen_recipe_keys_v5");
-    localStorage.removeItem("mpd_recipe_seed_v5");
-  } catch {}
 
   const LANGS = ["en", "de", "fr", "it", "tr", "ar"];
 
@@ -628,128 +942,32 @@
 
   const getStyleDefinitions = outLang => outLang === "de"
     ? [
-        {
-          emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390,
-          title: (a, b, f) => `${a} & ${b} in der Pfanne (${f})`,
-          cookDe: (a, b, f) => `1–2 EL Öl in einer großen Pfanne bei mittlerer bis hoher Hitze erhitzen und ${a} sowie ${b} etwa 6–8 Minuten anbraten, bis sie leicht gebräunt sind.`
-        },
-        {
-          emoji: "🔥", cat: "Comfort", time: 30, kcal: 440,
-          title: (a, b, f) => `Geröstetes ${a} mit ${b} & ${f}`,
-          cookDe: (a, b, f) => `Den Backofen auf 200 °C Ober-/Unterhitze vorheizen. ${a} und ${b} auf einem Backblech verteilen, leicht ölen und 18–22 Minuten rösten, bis die Ränder goldbraun sind.`
-        },
-        {
-          emoji: "🍲", cat: "Comfort", time: 35, kcal: 470,
-          title: (a, b, f) => `Sämiger ${a}-Eintopf mit ${b}`,
-          cookDe: (a, b, f) => `${a} und ${b} im Topf kurz anrösten, mit ca. 250–300 ml Brühe ablöschen und bei sanfter Hitze 12–15 Minuten köcheln lassen, bis alles zart ist.`
-        },
-        {
-          emoji: "🥗", cat: "Quick & easy", time: 15, kcal: 310,
-          title: (a, b, f) => `Frische ${a}- & ${b}-Schale (${f})`,
-          cookDe: (a, b, f) => `${a} und ${b} in einer Pfanne mit wenig Öl nur 3–5 Minuten kurz anwärmen oder knackig lassen, damit Frische und Biss erhalten bleiben.`
-        },
-        {
-          emoji: "🍝", cat: "Comfort", time: 24, kcal: 510,
-          title: (a, b, f) => `Würzige ${a}-Pfanne mit ${b} & ${f}`,
-          cookDe: (a, b, f) => `${a} und ${b} in der Pfanne 7–9 Minuten garen und bei Bedarf 2–3 EL Kochflüssigkeit oder Brühe zugeben, damit eine leichte Bindung entsteht.`
-        },
-        {
-          emoji: "🥣", cat: "Comfort", time: 28, kcal: 340,
-          title: (a, b, f) => `Aromatische ${a}-Suppe mit ${b}`,
-          cookDe: (a, b, f) => `${a} und ${b} im Topf kurz anschwitzen, mit Brühe auffüllen und 12–15 Minuten sanft simmern lassen, bis die Stücke weich sind.`
-        },
-        {
-          emoji: "🧀", cat: "Comfort", time: 32, kcal: 530,
-          title: (a, b, f) => `Überbackenes ${a} & ${b} (${f})`,
-          cookDe: (a, b, f) => `${a} und ${b} 6 Minuten vorgaren, in eine feuerfeste Form geben und bei 190–200 °C ca. 10–12 Minuten goldgelb überbacken.`
-        },
-        {
-          emoji: "⚡", cat: "Quick & easy", time: 15, kcal: 375,
-          title: (a, b, f) => `Schnelle Wok-Idee: ${a} & ${b}`,
-          cookDe: (a, b, f) => `Wok oder breite Pfanne kräftig erhitzen und ${a} sowie ${b} unter ständigem Schwenken 4–6 Minuten garen, damit sie saftig und bissfest bleiben.`
-        },
-        {
-          emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 410,
-          title: (a, b, f) => `Sanft geschmortes ${a} mit ${b}`,
-          cookDe: (a, b, f) => `${a} und ${b} mit einem Schuss Flüssigkeit und geschlossenem Deckel bei mittlerer Hitze 8–10 Minuten sanft schmoren lassen.`
-        },
-        {
-          emoji: "🌿", cat: "Quick & easy", time: 20, kcal: 365,
-          title: (a, b, f) => `Kräuter-gebratenes ${a} mit ${b}`,
-          cookDe: (a, b, f) => `${a} und ${b} in der Pfanne bei mittelhoher Hitze 6–8 Minuten anbraten, bis leichte Röstaromen entstehen, ohne dass die Zutaten austrocknen.`
-        },
-        {
-          emoji: "🥘", cat: "Comfort", time: 28, kcal: 455,
-          title: (a, b, f) => `Pfannengericht: ${a}, ${b} & ${f}`,
-          cookDe: (a, b, f) => `Festere Stücke zuerst 4 Minuten anbraten, dann die restlichen Stücke hinzufügen und weitere 5–6 Minuten gemeinsam gar ziehen lassen.`
-        },
-        {
-          emoji: "✨", cat: "Quick & easy", time: 20, kcal: 405,
-          title: (a, b, f) => `Fein gewürztes ${a} mit ${b} (${f})`,
-          cookDe: (a, b, f) => `${a} und ${b} schonend bei mittlerer Hitze 6–8 Minuten garen und zwischendurch leicht schwenken, damit die Aromen gleichmäßig haften.`
-        }
+        { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390, title: (a, b, f) => `${a} & ${b} in der Pfanne (${f})`, cookDe: (a, b, f) => `1–2 EL Öl in einer großen Pfanne bei mittlerer bis hoher Hitze erhitzen und ${a} sowie ${b} etwa 6–8 Minuten anbraten, bis sie leicht gebräunt sind.` },
+        { emoji: "🔥", cat: "Comfort", time: 30, kcal: 440, title: (a, b, f) => `Geröstetes ${a} mit ${b} & ${f}`, cookDe: (a, b, f) => `Den Backofen auf 200 °C Ober-/Unterhitze vorheizen. ${a} und ${b} auf einem Backblech verteilen, leicht ölen und 18–22 Minuten rösten, bis die Ränder goldbraun sind.` },
+        { emoji: "🍲", cat: "Comfort", time: 35, kcal: 470, title: (a, b, f) => `Sämiger ${a}-Eintopf mit ${b}`, cookDe: (a, b, f) => `${a} und ${b} im Topf kurz anrösten, mit ca. 250–300 ml Brühe ablöschen und bei sanfter Hitze 12–15 Minuten köcheln lassen, bis alles zart ist.` },
+        { emoji: "🥗", cat: "Quick & easy", time: 15, kcal: 310, title: (a, b, f) => `Frische ${a}- & ${b}-Schale (${f})`, cookDe: (a, b, f) => `${a} und ${b} in einer Pfanne mit wenig Öl nur 3–5 Minuten kurz anwärmen oder knackig lassen, damit Frische und Biss erhalten bleiben.` },
+        { emoji: "🍝", cat: "Comfort", time: 24, kcal: 510, title: (a, b, f) => `Würzige ${a}-Pfanne mit ${b} & ${f}`, cookDe: (a, b, f) => `${a} und ${b} in der Pfanne 7–9 Minuten garen und bei Bedarf 2–3 EL Kochflüssigkeit oder Brühe zugeben, damit eine leichte Bindung entsteht.` },
+        { emoji: "🥣", cat: "Comfort", time: 28, kcal: 340, title: (a, b, f) => `Aromatische ${a}-Suppe mit ${b}`, cookDe: (a, b, f) => `${a} und ${b} im Topf kurz anschwitzen, mit Brühe auffüllen und 12–15 Minuten sanft simmern lassen, bis die Stücke weich sind.` },
+        { emoji: "🧀", cat: "Comfort", time: 32, kcal: 530, title: (a, b, f) => `Überbackenes ${a} & ${b} (${f})`, cookDe: (a, b, f) => `${a} und ${b} 6 Minuten vorgaren, in eine feuerfeste Form geben und bei 190–200 °C ca. 10–12 Minuten goldgelb überbacken.` },
+        { emoji: "⚡", cat: "Quick & easy", time: 15, kcal: 375, title: (a, b, f) => `Schnelle Wok-Idee: ${a} & ${b}`, cookDe: (a, b, f) => `Wok oder breite Pfanne kräftig erhitzen und ${a} sowie ${b} unter ständigem Schwenken 4–6 Minuten garen, damit sie saftig und bissfest bleiben.` },
+        { emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 410, title: (a, b, f) => `Sanft geschmortes ${a} mit ${b}`, cookDe: (a, b, f) => `${a} und ${b} mit einem Schuss Flüssigkeit und geschlossenem Deckel bei mittlerer Hitze 8–10 Minuten sanft schmoren lassen.` },
+        { emoji: "🌿", cat: "Quick & easy", time: 20, kcal: 365, title: (a, b, f) => `Kräuter-gebratenes ${a} mit ${b}`, cookDe: (a, b, f) => `${a} und ${b} in der Pfanne bei mittelhoher Hitze 6–8 Minuten anbraten, bis leichte Röstaromen entstehen, ohne dass die Zutaten austrocknen.` },
+        { emoji: "🥘", cat: "Comfort", time: 28, kcal: 455, title: (a, b, f) => `Pfannengericht: ${a}, ${b} & ${f}`, cookDe: (a, b, f) => `Festere Stücke zuerst 4 Minuten anbraten, dann die restlichen Stücke hinzufügen und weitere 5–6 Minuten gemeinsam gar ziehen lassen.` },
+        { emoji: "✨", cat: "Quick & easy", time: 20, kcal: 405, title: (a, b, f) => `Fein gewürztes ${a} mit ${b} (${f})`, cookDe: (a, b, f) => `${a} und ${b} schonend bei mittlerer Hitze 6–8 Minuten garen und zwischendurch leicht schwenken, damit die Aromen gleichmäßig haften.` }
       ]
     : [
-        {
-          emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390,
-          title: (a, b, f) => `Skillet ${a} & ${b} with ${f}`,
-          cookEn: (a, b, f) => `Heat 1–2 tbsp oil in a wide skillet over medium-high heat and sear ${a} and ${b} for 6–8 minutes until lightly browned.`
-        },
-        {
-          emoji: "🔥", cat: "Comfort", time: 30, kcal: 440,
-          title: (a, b, f) => `Roasted ${a} with ${b} & ${f}`,
-          cookEn: (a, b, f) => `Preheat your oven to 200 °C (400 °F). Spread ${a} and ${b} on a baking sheet with a light drizzle of oil and roast for 18–22 minutes until golden at the edges.`
-        },
-        {
-          emoji: "🍲", cat: "Comfort", time: 35, kcal: 470,
-          title: (a, b, f) => `Simmered ${a} Stew with ${b}`,
-          cookEn: (a, b, f) => `Sauté ${a} and ${b} briefly in a pot, pour in about 1 cup (250 ml) broth, and simmer gently for 12–15 minutes until tender.`
-        },
-        {
-          emoji: "🥗", cat: "Quick & easy", time: 15, kcal: 310,
-          title: (a, b, f) => `Fresh ${a} & ${b} Bowl (${f})`,
-          cookEn: (a, b, f) => `Warm ${a} and ${b} in a skillet with a little oil for just 3–5 minutes so they stay crisp, vibrant, and tender.`
-        },
-        {
-          emoji: "🍝", cat: "Comfort", time: 24, kcal: 510,
-          title: (a, b, f) => `Savory ${a} Toss with ${b} & ${f}`,
-          cookEn: (a, b, f) => `Cook ${a} and ${b} in a pan for 7–9 minutes, adding 2–3 tbsp broth or warm water if needed to create a light pan glaze.`
-        },
-        {
-          emoji: "🥣", cat: "Comfort", time: 28, kcal: 340,
-          title: (a, b, f) => `Warm ${a} Soup with ${b}`,
-          cookEn: (a, b, f) => `Soften ${a} and ${b} in a pot with a touch of oil, add stock, and simmer gently for 12–15 minutes until fork-tender.`
-        },
-        {
-          emoji: "🧀", cat: "Comfort", time: 32, kcal: 530,
-          title: (a, b, f) => `Baked ${a} & ${b} Gratin (${f})`,
-          cookEn: (a, b, f) => `Pre-cook ${a} and ${b} for 6 minutes, transfer to an ovenproof dish, and bake at 190–200 °C (375–400 °F) for 10–12 minutes until bubbling.`
-        },
-        {
-          emoji: "⚡", cat: "Quick & easy", time: 15, kcal: 375,
-          title: (a, b, f) => `Quick Wok ${a} & ${b} with ${f}`,
-          cookEn: (a, b, f) => `Bring a wok or large skillet to brisk heat and toss ${a} and ${b} continuously for 4–6 minutes so they stay juicy with crisp texture.`
-        },
-        {
-          emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 410,
-          title: (a, b, f) => `Gentle Braised ${a} & ${b} (${f})`,
-          cookEn: (a, b, f) => `Add ${a} and ${b} to a covered pan with a splash of liquid over medium-low heat and braise for 8–10 minutes until tender.`
-        },
-        {
-          emoji: "🌿", cat: "Quick & easy", time: 20, kcal: 365,
-          title: (a, b, f) => `Herb-Seared ${a} with ${b}`,
-          cookEn: (a, b, f) => `Pan-sear ${a} and ${b} over medium-high heat for 6–8 minutes, turning occasionally to build light roasted color without drying out.`
-        },
-        {
-          emoji: "🥘", cat: "Comfort", time: 28, kcal: 455,
-          title: (a, b, f) => `One-Pan ${a}, ${b} & ${f}`,
-          cookEn: (a, b, f) => `Start the denser pieces for 4 minutes in the pan, then add the remaining pieces and cook together for another 5–6 minutes.`
-        },
-        {
-          emoji: "✨", cat: "Quick & easy", time: 20, kcal: 405,
-          title: (a, b, f) => `Spiced ${a} & ${b} with ${f}`,
-          cookEn: (a, b, f) => `Cook ${a} and ${b} gently over medium heat for 6–8 minutes, tossing periodically so seasonings coat every piece evenly.`
-        }
+        { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390, title: (a, b, f) => `Skillet ${a} & ${b} with ${f}`, cookEn: (a, b, f) => `Heat 1–2 tbsp oil in a wide skillet over medium-high heat and sear ${a} and ${b} for 6–8 minutes until lightly browned.` },
+        { emoji: "🔥", cat: "Comfort", time: 30, kcal: 440, title: (a, b, f) => `Roasted ${a} with ${b} & ${f}`, cookEn: (a, b, f) => `Preheat your oven to 200 °C (400 °F). Spread ${a} and ${b} on a baking sheet with a light drizzle of oil and roast for 18–22 minutes until golden at the edges.` },
+        { emoji: "🍲", cat: "Comfort", time: 35, kcal: 470, title: (a, b, f) => `Simmered ${a} Stew with ${b}`, cookEn: (a, b, f) => `Sauté ${a} and ${b} briefly in a pot, pour in about 1 cup (250 ml) broth, and simmer gently for 12–15 minutes until tender.` },
+        { emoji: "🥗", cat: "Quick & easy", time: 15, kcal: 310, title: (a, b, f) => `Fresh ${a} & ${b} Bowl (${f})`, cookEn: (a, b, f) => `Warm ${a} and ${b} in a skillet with a little oil for just 3–5 minutes so they stay crisp, vibrant, and tender.` },
+        { emoji: "🍝", cat: "Comfort", time: 24, kcal: 510, title: (a, b, f) => `Savory ${a} Toss with ${b} & ${f}`, cookEn: (a, b, f) => `Cook ${a} and ${b} in a pan for 7–9 minutes, adding 2–3 tbsp broth or warm water if needed to create a light pan glaze.` },
+        { emoji: "🥣", cat: "Comfort", time: 28, kcal: 340, title: (a, b, f) => `Warm ${a} Soup with ${b}`, cookEn: (a, b, f) => `Soften ${a} and ${b} in a pot with a touch of oil, add stock, and simmer gently for 12–15 minutes until fork-tender.` },
+        { emoji: "🧀", cat: "Comfort", time: 32, kcal: 530, title: (a, b, f) => `Baked ${a} & ${b} Gratin (${f})`, cookEn: (a, b, f) => `Pre-cook ${a} and ${b} for 6 minutes, transfer to an ovenproof dish, and bake at 190–200 °C (375–400 °F) for 10–12 minutes until bubbling.` },
+        { emoji: "⚡", cat: "Quick & easy", time: 15, kcal: 375, title: (a, b, f) => `Quick Wok ${a} & ${b} with ${f}`, cookEn: (a, b, f) => `Bring a wok or large skillet to brisk heat and toss ${a} and ${b} continuously for 4–6 minutes so they stay juicy with crisp texture.` },
+        { emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 410, title: (a, b, f) => `Gentle Braised ${a} & ${b} (${f})`, cookEn: (a, b, f) => `Add ${a} and ${b} to a covered pan with a splash of liquid over medium-low heat and braise for 8–10 minutes until tender.` },
+        { emoji: "🌿", cat: "Quick & easy", time: 20, kcal: 365, title: (a, b, f) => `Herb-Seared ${a} with ${b}`, cookEn: (a, b, f) => `Pan-sear ${a} and ${b} over medium-high heat for 6–8 minutes, turning occasionally to build light roasted color without drying out.` },
+        { emoji: "🥘", cat: "Comfort", time: 28, kcal: 455, title: (a, b, f) => `One-Pan ${a}, ${b} & ${f}`, cookEn: (a, b, f) => `Start the denser pieces for 4 minutes in the pan, then add the remaining pieces and cook together for another 5–6 minutes.` },
+        { emoji: "✨", cat: "Quick & easy", time: 20, kcal: 405, title: (a, b, f) => `Spiced ${a} & ${b} with ${f}`, cookEn: (a, b, f) => `Cook ${a} and ${b} gently over medium heat for 6–8 minutes, tossing periodically so seasonings coat every piece evenly.` }
       ];
 
   const getFinishes = outLang => outLang === "de"
@@ -871,7 +1089,6 @@
     return { batch: out, nextSeed: cursor };
   };
 
-  // Re-renders existing recipes in the newly selected language whenever the language selector changes
   const convertStoredRecipesToLanguage = outLang => {
     if (!state.recipes.length) return false;
     const styles = getStyleDefinitions(outLang);
@@ -1185,8 +1402,8 @@
     banner.id = SCAN_BANNER_ID;
     banner.innerHTML = `
       <div style="flex:1; min-width:210px;">
-        <div style="font-weight:800; font-size:14.5px; color:#ffffff;">${t("scanBannerTitle")}</div>
-        <div style="font-size:12.5px; color:#e6def7; margin-top:3px;">${t("scanBannerSub")}</div>
+        <div style="font-weight:800; font-size:14.5px;">${t("scanBannerTitle")}</div>
+        <div style="font-size:12.5px; margin-top:3px;">${t("scanBannerSub")}</div>
       </div>
       <button type="button" class="mpd-scan-cta" id="btnDashboardScan">${t("scanBannerBtn")}</button>
     `;
@@ -1408,6 +1625,12 @@
       convertStoredRecipesToLanguage(resolveOutputLang());
       refreshAll();
     });
+
+    const themeBtn = $("btnTheme") || $("themeToggle") || document.querySelector("[data-theme-toggle]");
+    themeBtn?.addEventListener("click", () => {
+      toggleTheme();
+    });
+
     $("btnCloseModal")?.addEventListener("click", closeModal);
     $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
 
@@ -1489,6 +1712,7 @@
   };
 
   document.addEventListener("DOMContentLoaded", () => {
+    applyThemeClass(getSavedTheme());
     injectVibrantStyles();
     bindEvents();
     refreshAll();
