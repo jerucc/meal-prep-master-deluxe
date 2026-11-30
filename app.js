@@ -183,7 +183,6 @@
     }
   };
 
-  // Clear any legacy pre-selected quick-tag keys
   store.del("mpd_selected_ings");
 
   const LANGS = Array.isArray(window.LANGS) && window.LANGS.length
@@ -224,6 +223,32 @@
   };
 
   const L = Object.assign({}, FALLBACK_L, window.L || {});
+
+  const GERMAN_HINTS = new Set([
+    "moehren", "möhren", "karotten", "zucchini", "auberginen", "aubergine",
+    "champignon", "champignons", "pilze", "zwiebeln", "zwiebel", "knoblauch",
+    "kartoffeln", "kartoffel", "tomaten", "tomate", "spinat", "haehnchen",
+    "hähnchen", "huehnchen", "hühnchen", "rindfleisch", "schweinefleisch",
+    "reis", "nudeln", "paprika", "gurke", "gurken", "brokkoli", "blumenkohl",
+    "kuerbis", "kürbis", "linsen", "kichererbsen", "bohnen", "erbsen",
+    "kraeuter", "kräuter", "petersilie", "basilikum", "thymian", "rosmarin",
+    "olivenoel", "olivenöl", "zitrone", "zitronensaft", "pfeffer", "salz",
+    "kaese", "käse", "sahne", "milch", "eier", "ei", "butter", "ingwer",
+    "sojasosse", "sojasoße", "lachs", "tofu", "lauch", "porree", "sellerie",
+    "kohlrabi", "rettich", "radieschen", "pfanne", "auflauf", "gericht"
+  ]);
+
+  const detectInputLanguage = text => {
+    const raw = String(text || "").trim().toLowerCase();
+    if (!raw) return null;
+    if (/[äöüß]/.test(raw)) return "de";
+    const words = raw
+      .replace(/[^\p{L}\s]+/gu, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+    if (words.some(w => GERMAN_HINTS.has(w))) return "de";
+    return null;
+  };
 
   const INGREDIENT_PROFILES = [
     {
@@ -285,6 +310,8 @@
     return LANGS.includes(val) ? val : "en";
   };
 
+  const resolveOutputLang = sourceText => detectInputLanguage(sourceText) || currentLang();
+
   const langIdx = () => {
     const idx = LANGS.indexOf(currentLang());
     return idx >= 0 ? idx : 0;
@@ -299,10 +326,13 @@
     return str;
   };
 
-  const localizeSteps = steps => {
+  const localizeSteps = (steps, fallbackLang = null) => {
     if (!steps) return [];
     if (Array.isArray(steps)) return steps;
-    if (typeof steps === "object") return steps[currentLang()] || steps.de || steps.en || [];
+    if (typeof steps === "object") {
+      const preferred = fallbackLang || currentLang();
+      return steps[preferred] || steps.de || steps.en || [];
+    }
     return [];
   };
 
@@ -396,7 +426,7 @@
   const createRecipeFromIngredients = (rawText, variantIndex = 0) => {
     const items = parseIngredients(rawText);
     if (!items.length) return null;
-    const lang = currentLang();
+    const lang = resolveOutputLang(rawText);
     const prof = INGREDIENT_PROFILES[variantIndex % INGREDIENT_PROFILES.length];
     const round = Math.floor(variantIndex / INGREDIENT_PROFILES.length);
 
@@ -418,6 +448,7 @@
     return {
       id: `ing_${Date.now()}_${variantIndex}_${Math.floor(Math.random() * 1000)}`,
       title,
+      lang,
       emoji: prof.emoji,
       time: 18 + (variantIndex % 4) * 4,
       kcal: 410 + (variantIndex % 5) * 25,
@@ -517,7 +548,7 @@
       btn.addEventListener("click", () => {
         const rec = allRecipes().find(x => x.id === btn.getAttribute("data-open"));
         if (!rec) return;
-        const stepsHtml = localizeSteps(rec.steps).map(s => `<li>${s}</li>`).join("");
+        const stepsHtml = localizeSteps(rec.steps, rec.lang).map(s => `<li>${s}</li>`).join("");
         openModal(
           `${rec.emoji || "🍳"} ${recipeTitle(rec)}`,
           `
@@ -561,7 +592,7 @@
   let lastGenerateTs = 0;
 
   const generateBatchForSource = (source, batchSize = 3) => {
-    const lang = currentLang();
+    const outLang = resolveOutputLang(source);
     const createdList = [];
     const baseOffset = state.customRecipes.length + state.generatedRecipes.length;
 
@@ -577,7 +608,7 @@
     state.activeRecipeIds = createdList.map(r => r.id);
     renderRecipes();
     toast(
-      lang === "de"
+      outLang === "de"
         ? `${createdList.length} Rezepte aus deinen Zutaten erstellt`
         : `Created ${createdList.length} recipes from your ingredients`
     );
@@ -652,10 +683,11 @@
       const manualText = String($("scanManualIngs")?.value || "").trim();
       const fileLabel = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "";
       const baseSource = manualText || fileLabel;
+      const outLang = resolveOutputLang(baseSource);
 
       if (!baseSource && !pickedFile) {
         if (msgEl) {
-          msgEl.textContent = lang === "de"
+          msgEl.textContent = outLang === "de"
             ? "Bitte zuerst ein Foto hochladen oder deine Zutaten eingeben."
             : "Please upload a photo or enter your ingredients first.";
         }
@@ -669,7 +701,7 @@
       }
 
       try {
-        if (msgEl) msgEl.textContent = lang === "de" ? "KI analysiert Bild…" : "AI analyzing photo…";
+        if (msgEl) msgEl.textContent = outLang === "de" ? "KI analysiert Bild…" : "AI analyzing photo…";
         const base64 = await new Promise((resolve, reject) => {
           const r = new FileReader();
           r.onload = () => resolve(String(r.result || "").split(",")[1] || "");
@@ -685,7 +717,7 @@
               contents: [{
                 parts: [
                   { inlineData: { mimeType: pickedFile?.type || "image/jpeg", data: base64 } },
-                  { text: `Identify the food ingredients in this photo and create 3 distinct recipes in ${lang === "de" ? "German" : "English"}. Return JSON: {"recipes":[{"title":"...","ingredients":["..."],"steps":["..."]}]}` }
+                  { text: `Identify the food ingredients in this photo and create 3 distinct recipes in ${outLang === "de" ? "German" : "English"}. Return JSON: {"recipes":[{"title":"...","ingredients":["..."],"steps":["..."]}]}` }
                 ]
               }]
             })
@@ -698,6 +730,7 @@
           ? parsed.recipes.slice(0, 3).map((item, idx) => ({
               id: `ai_${Date.now()}_${idx}`,
               title: item.title || `${baseSource} #${idx + 1}`,
+              lang: outLang,
               emoji: "🥗",
               time: 20 + idx * 5,
               kcal: 420 + idx * 30,
@@ -714,7 +747,7 @@
           state.activeRecipeIds = list.map(r => r.id);
           renderRecipes();
           closeModal();
-          toast(lang === "de" ? `${list.length} KI-Rezepte erstellt` : `Created ${list.length} AI recipes`);
+          toast(outLang === "de" ? `${list.length} KI-Rezepte erstellt` : `Created ${list.length} AI recipes`);
           return;
         }
         generateBatchForSource(baseSource || fileLabel, 3);
@@ -814,8 +847,9 @@
         return;
       }
 
+      const outLang = resolveOutputLang(source);
       const createdList = [];
-      const baseOffset = state.generatedRecipes.length + state.customRecipes.length;
+      const baseOffset = state.customRecipes.length + state.generatedRecipes.length;
       for (let i = 0; i < 3; i++) {
         const rec = createRecipeFromIngredients(source, baseOffset + i);
         if (rec) createdList.push(rec);
@@ -831,7 +865,7 @@
           ...currentShown.filter(id => !createdList.some(c => c.id === id))
         ];
         renderRecipes();
-        toast(currentLang() === "de" ? `3 weitere Rezepte hinzugefügt` : `Added 3 more recipes`);
+        toast(outLang === "de" ? `3 weitere Rezepte hinzugefügt` : `Added 3 more recipes`);
       }
     });
 
