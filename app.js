@@ -33,7 +33,6 @@
         overflow-x: hidden !important;
       }
 
-      /* Sharp, aligned top header on both desktop and mobile */
       header, .topbar, .app-header {
         background-color: #09090f !important;
         border-bottom: 1.5px solid #2b1a36 !important;
@@ -257,7 +256,6 @@
     (document.head || document.documentElement).appendChild(style);
   };
 
-  // Apply sharp dark theme immediately on app open before first paint
   injectIntenseDashboardStyles();
   document.documentElement.classList.add("dark");
 
@@ -382,7 +380,9 @@
     lentils: { en: "Lentils", de: "Linsen", fr: "Lentilles", it: "Lenticchie", tr: "Mercimek", ar: "عدس" },
     "sweet potato": { en: "Sweet potato", de: "Süßkartoffel", fr: "Patate douce", it: "Patata dolce", tr: "Tatlı patates", ar: "بطاطا حلوة" },
     tofu: { en: "Tofu", de: "Tofu", fr: "Tofu", it: "Tofu", tr: "Tofu", ar: "توفو" },
-    broccoli: { en: "Broccoli", de: "Brokkoli", fr: "Brocoli", it: "Broccoli", tr: "Brokoli", ar: "بروكلي" }
+    broccoli: { en: "Broccoli", de: "Brokkoli", fr: "Brocoli", it: "Broccoli", tr: "Brokoli", ar: "بروكلي" },
+    pepper: { en: "Bell pepper", de: "Paprika", fr: "Poivron", it: "Peperone", tr: "Biber", ar: "فلفل" },
+    eggplant: { en: "Eggplant", de: "Aubergine", fr: "Aubergine", it: "Melanzana", tr: "Patlıcan", ar: "باذنجان" }
   };
 
   const currentLang = () => {
@@ -1300,52 +1300,55 @@
 
   const detectIngredientsFromFilename = filename => {
     const lower = String(filename || "").toLowerCase();
-    const known = Object.keys(ING_LABELS);
-    const found = known.filter(k => lower.includes(k));
-    if (found.length) return found.map(k => ING_LABELS[k].en);
-    return ["Tomatoes", "Onion", "Garlic", "Olive oil"];
+    const keywordMap = [
+      { keys: ["paprika", "pepper", "peperone", "poivron", "biber", "فلفل"], ing: "Pepper" },
+      { keys: ["karotte", "karotten", "carrot", "carrots", "möhre", "mohr", "havuç", "جزر"], ing: "Carrots" },
+      { keys: ["knoblauch", "garlic", "ail", "aglio", "sarımsak", "ثوم"], ing: "Garlic" },
+      { keys: ["zwiebel", "zwiebeln", "onion", "onions", "oignon", "cipolla", "soğan", "بصل"], ing: "Onion" },
+      { keys: ["aubergine", "eggplant", "melanzana", "patlıcan", "باذنجان"], ing: "Eggplant" },
+      { keys: ["tomate", "tomaten", "tomato", "tomatoes", "domates", "طماطم"], ing: "Tomatoes" },
+      { keys: ["spinat", "spinach", "épinards", "spinaci", "ıspanak", "سبانخ"], ing: "Spinach" },
+      { keys: ["reis", "rice", "riz", "riso", "pirinç", "أرز"], ing: "Rice" },
+      { keys: ["hähnchen", "haehnchen", "chicken", "poulet", "pollo", "tavuk", "دجاج"], ing: "Chicken" },
+      { keys: ["nudel", "nudeln", "pasta", "pâtes", "makarna", "معكرونة"], ing: "Pasta" },
+      { keys: ["ei", "eier", "egg", "eggs", "yumurta", "بيض"], ing: "Eggs" }
+    ];
+
+    const found = [];
+    keywordMap.forEach(entry => {
+      if (entry.keys.some(k => lower.includes(k))) {
+        const localized = localizeIng(entry.ing);
+        if (!found.includes(localized)) found.push(localized);
+      }
+    });
+
+    if (found.length) return found;
+    return currentLang() === "de"
+      ? ["Paprika", "Karotten", "Knoblauch", "Zwiebeln"]
+      : ["Bell pepper", "Carrots", "Garlic", "Onion"];
   };
 
-  const generateRecipeFromScan = async (file, apiKey) => {
-    const fallbackIngs = detectIngredientsFromFilename(file?.name);
+  const recognizeIngredientsFromFile = async (file, apiKey) => {
     const lang = currentLang();
+    const langNames = {
+      en: "English",
+      de: "German",
+      fr: "French",
+      it: "Italian",
+      tr: "Turkish",
+      ar: "Arabic"
+    };
 
     if (!apiKey || !file) {
-      const titleMap = {
-        de: `Kamera-Scan Rezept mit ${fallbackIngs.slice(0, 2).map(localizeIng).join(" & ")}`,
-        en: `Camera Scan Recipe with ${fallbackIngs.slice(0, 2).join(" & ")}`,
-        fr: `Recette Scan Caméra : ${fallbackIngs.slice(0, 2).join(" & ")}`,
-        it: `Ricetta Scan Fotocamera : ${fallbackIngs.slice(0, 2).join(" & ")}`,
-        tr: `Kamera Tarama Tarifi : ${fallbackIngs.slice(0, 2).join(" & ")}`,
-        ar: `وصفة مسح الكاميرا مع ${fallbackIngs.slice(0, 2).join(" و ")}`
-      };
       return {
-        id: `scan_${Date.now()}`,
-        title: titleMap[lang] || titleMap.en,
-        emoji: "📸",
-        time: 20,
-        kcal: 450,
-        cat: "Quick & easy",
-        diet: [],
-        ingredients: fallbackIngs,
-        steps: lang === "de"
-          ? [
-              `Gescannte Zutaten (${fallbackIngs.map(localizeIng).join(", ")}) waschen und schneiden.`,
-              "In einer Pfanne mit etwas Öl 10–15 Minuten anbraten und garen.",
-              "Mit Salz, Pfeffer und Gewürzen abschmecken und servieren."
-            ]
-          : [
-              `Wash and prep scanned ingredients (${fallbackIngs.join(", ")}).`,
-              "Cook in a pan with a little oil for 10–15 minutes until tender.",
-              "Season with salt, pepper, and herbs and serve warm."
-            ]
+        ingredients: detectIngredientsFromFilename(file?.name),
+        isAi: false
       };
     }
 
     const { base64, mimeType } = await fileToBase64(file);
-    const prompt = `Look at this food or ingredient photo. Return ONLY valid JSON (no markdown fences) with this exact shape:
-{"title":"Short recipe title","time":20,"kcal":450,"cat":"Quick & easy","ingredients":["ing1","ing2"],"steps":["step 1","step 2","step 3"]}
-Write the title and steps in language code "${lang}".`;
+    const targetLang = langNames[lang] || "German";
+    const prompt = `Inspect this uploaded image carefully and identify all visible food ingredients, vegetables, fruits, meats, grains, or pantry items in it. Return ONLY a valid JSON array of short ingredient names in ${targetLang}, with no markdown code fences and no extra text. Example: ["Paprika", "Karotten", "Knoblauch", "Zwiebeln", "Aubergine"]`;
 
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -1368,17 +1371,20 @@ Write the title and steps in language code "${lang}".`;
     const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
     const cleaned = rawText.replace(/```json|```/gi, "").trim();
     const parsed = JSON.parse(cleaned);
+    const list = (Array.isArray(parsed) ? parsed : [])
+      .map(x => String(x || "").trim())
+      .filter(Boolean);
+
+    if (!list.length) {
+      return {
+        ingredients: detectIngredientsFromFilename(file.name),
+        isAi: false
+      };
+    }
 
     return {
-      id: `scan_${Date.now()}`,
-      title: String(parsed.title || (lang === "de" ? "KI-Kamera-Rezept" : "AI Camera Recipe")).trim(),
-      emoji: "📸",
-      time: Number(parsed.time) || 20,
-      kcal: Number(parsed.kcal) || 450,
-      cat: String(parsed.cat || "Quick & easy"),
-      diet: [],
-      ingredients: Array.isArray(parsed.ingredients) && parsed.ingredients.length ? parsed.ingredients : fallbackIngs,
-      steps: Array.isArray(parsed.steps) && parsed.steps.length ? parsed.steps : []
+      ingredients: [...new Set(list)],
+      isAi: true
     };
   };
 
@@ -1386,18 +1392,20 @@ Write the title and steps in language code "${lang}".`;
     const savedKey = store.get("mpd_gemini_key") || "";
     const lang = currentLang();
     let selectedFile = null;
+    let detectedItems = [];
+    let activeScanItems = new Set();
 
     openModal(
       t("scanTitle"),
       `
-      <form class="field" id="formCameraScan">
-        <div class="hint">${lang === "de" ? "Nutze Kamera-Scan für den Live-Stream oder Foto-Upload für ein Bild von deinem Gerät." : "Use Camera Scan for a live camera feed or Photo Upload to pick a file."}</div>
+      <div class="field" id="formCameraScan">
+        <div class="hint">${lang === "de" ? "Lade ein Foto deiner Zutaten hoch oder nutze die Live-Kamera, um die Zutaten im Bild zu erkennen." : "Upload an ingredient photo or use Live Camera to detect the ingredients shown in the image."}</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="iconbtn" id="btnTriggerCamera" style="flex:1; justify-content:center;">
-            ${lang === "de" ? "📷 Kamera-Scan" : "📷 Camera Scan"}
+            ${lang === "de" ? "📷 Live-Kamera" : "📷 Live Camera"}
           </button>
           <button type="button" class="iconbtn" id="btnTriggerUpload" style="flex:1; justify-content:center;">
-            ${lang === "de" ? "🖼️ Foto hochladen" : "🖼️ Photo Upload"}
+            ${lang === "de" ? "🖼️ Foto hochladen" : "🖼️ Upload Photo"}
           </button>
         </div>
         <div id="liveCamBox" style="display:none; text-align:center;">
@@ -1415,11 +1423,89 @@ Write the title and steps in language code "${lang}".`;
         <label>${t("geminiKeyLbl")}
           <input id="scanKeyInput" type="password" value="${savedKey}" placeholder="${t("geminiKeyPh")}" autocomplete="off">
         </label>
-        <button type="submit" class="primary-btn" id="btnRunCameraScan">${lang === "de" ? "📸 Rezept aus Foto erstellen" : "📸 Generate Recipe from Photo"}</button>
+        <button type="button" class="primary-btn" id="btnAnalyzeUpload">${lang === "de" ? "✨ Zutaten aus Foto erkennen" : "✨ Detect Ingredients from Photo"}</button>
         <div id="scanStatusMsg" class="hint"></div>
-      </form>
+
+        <div id="detectedWrap" style="display:none; margin-top:6px;">
+          <div class="hint" style="margin-bottom:6px;">${lang === "de" ? "Erkannte Zutaten (zum Umschalten tippen):" : "Detected ingredients (tap to toggle):"}</div>
+          <div id="detectedChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <input id="manualDetectedIng" type="text" placeholder="${lang === "de" ? "Zutat ergänzen (z. B. Paprika)..." : "Add ingredient..."}" style="flex:1;">
+            <button type="button" class="iconbtn" id="btnAddDetectedIng">${lang === "de" ? "+ Hinzufügen" : "+ Add"}</button>
+          </div>
+          <button type="button" class="primary-btn" id="btnApplyDetectedToSearch" style="width:100%;">
+            ${lang === "de" ? "Ausgewählte Zutaten übernehmen & Rezepte zeigen" : "Use Selected Ingredients & Show Recipes"}
+          </button>
+        </div>
+      </div>
       `
     );
+
+    const renderDetectedChips = () => {
+      const wrap = $("detectedWrap");
+      const chipsBox = $("detectedChips");
+      if (!wrap || !chipsBox) return;
+      wrap.style.display = "block";
+      chipsBox.innerHTML = detectedItems.map(item => {
+        const isOn = activeScanItems.has(item);
+        return `<button type="button" class="chip ${isOn ? "selected" : ""}" data-scan-ing="${item.replace(/"/g, "&quot;")}">${isOn ? "✓ " : ""}${item}</button>`;
+      }).join("");
+
+      chipsBox.querySelectorAll("[data-scan-ing]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.getAttribute("data-scan-ing");
+          if (!val) return;
+          if (activeScanItems.has(val)) activeScanItems.delete(val);
+          else activeScanItems.add(val);
+          renderDetectedChips();
+        });
+      });
+    };
+
+    const runDetection = async () => {
+      const btn = $("btnAnalyzeUpload");
+      const statusEl = $("scanStatusMsg");
+      const apiKey = String($("scanKeyInput")?.value || "").trim();
+
+      if (!selectedFile) {
+        toast(lang === "de" ? "Bitte zuerst ein Foto hochladen oder aufnehmen." : "Please upload or snap a photo first.");
+        return;
+      }
+
+      if (apiKey) store.set("mpd_gemini_key", apiKey);
+      else store.del("mpd_gemini_key");
+
+      if (btn) btn.disabled = true;
+      if (statusEl) {
+        statusEl.textContent = apiKey
+          ? (lang === "de" ? "KI analysiert die Zutaten im Bild…" : "AI is analyzing ingredients in the image…")
+          : (lang === "de" ? "Kein API-Key eingetragen – prüfe Dateiname & Vorschläge…" : "No API key entered — checking filename & suggestions…");
+      }
+
+      try {
+        const result = await recognizeIngredientsFromFile(selectedFile, apiKey);
+        detectedItems = result.ingredients;
+        activeScanItems = new Set(detectedItems);
+        renderDetectedChips();
+        if (statusEl) {
+          statusEl.textContent = result.isAi
+            ? (lang === "de" ? `Erkannt (${detectedItems.length}): ${detectedItems.join(", ")}` : `Detected (${detectedItems.length}): ${detectedItems.join(", ")}`)
+            : (lang === "de" ? `Vorschläge (${detectedItems.length}) – für Bildanalyse Gemini API-Key eintragen oder Zutaten antippen/ergänzen.` : `Suggestions (${detectedItems.length}) — enter a Gemini API key for visual photo recognition or tap/add items.`);
+        }
+      } catch {
+        const fallback = detectIngredientsFromFilename(selectedFile.name);
+        detectedItems = fallback;
+        activeScanItems = new Set(detectedItems);
+        renderDetectedChips();
+        if (statusEl) {
+          statusEl.textContent = lang === "de"
+            ? `Fallback-Zutaten geladen: ${detectedItems.join(", ")}`
+            : `Fallback ingredients loaded: ${detectedItems.join(", ")}`;
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
 
     const handlePickedFile = file => {
       selectedFile = file || null;
@@ -1432,12 +1518,13 @@ Write the title and steps in language code "${lang}".`;
         return;
       }
       if (nameEl) {
-        nameEl.textContent = lang === "de" ? `Ausgewählt: ${selectedFile.name}` : `Selected: ${selectedFile.name}`;
+        nameEl.textContent = lang === "de" ? `Datei: ${selectedFile.name}` : `File: ${selectedFile.name}`;
       }
       if (box && img) {
         img.src = URL.createObjectURL(selectedFile);
         box.style.display = "block";
       }
+      runDetection();
     };
 
     const startLiveCamera = async () => {
@@ -1500,45 +1587,29 @@ Write the title and steps in language code "${lang}".`;
       handlePickedFile(ev.target?.files?.[0]);
     });
 
-    $("formCameraScan")?.addEventListener("submit", async ev => {
-      ev.preventDefault();
-      const btn = $("btnRunCameraScan");
-      const statusEl = $("scanStatusMsg");
-      const apiKey = String($("scanKeyInput")?.value || "").trim();
+    $("btnAnalyzeUpload")?.addEventListener("click", runDetection);
 
-      if (!selectedFile) {
-        toast(lang === "de" ? "Bitte zuerst ein Foto aufnehmen oder hochladen." : "Please snap or upload a photo first.");
-        return;
-      }
+    $("btnAddDetectedIng")?.addEventListener("click", () => {
+      const inp = $("manualDetectedIng");
+      const val = String(inp?.value || "").trim();
+      if (!val) return;
+      if (!detectedItems.includes(val)) detectedItems.push(val);
+      activeScanItems.add(val);
+      if (inp) inp.value = "";
+      renderDetectedChips();
+    });
 
-      if (apiKey) store.set("mpd_gemini_key", apiKey);
-      else store.del("mpd_gemini_key");
-
-      btn.disabled = true;
-      const origLabel = btn.textContent;
-      btn.textContent = t("askAiThinking");
-      if (statusEl) statusEl.textContent = lang === "de" ? "Foto wird analysiert…" : "Analyzing photo…";
-
-      try {
-        const newRecipe = await generateRecipeFromScan(selectedFile, apiKey);
-        state.customRecipes.unshift(newRecipe);
-        store.set("mpd_custom_recipes", state.customRecipes);
-        renderRecipes();
-        renderWeek();
-        closeModal();
-        toast(lang === "de" ? `Rezept erstellt: ${recipeTitle(newRecipe)}` : `Recipe created: ${recipeTitle(newRecipe)}`);
-      } catch {
-        const fallbackRecipe = await generateRecipeFromScan(selectedFile, "");
-        state.customRecipes.unshift(fallbackRecipe);
-        store.set("mpd_custom_recipes", state.customRecipes);
-        renderRecipes();
-        renderWeek();
-        closeModal();
-        toast(lang === "de" ? `Rezept erstellt: ${recipeTitle(fallbackRecipe)}` : `Recipe created: ${recipeTitle(fallbackRecipe)}`);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = origLabel;
-      }
+    $("btnApplyDetectedToSearch")?.addEventListener("click", () => {
+      const chosen = [...activeScanItems];
+      const inp = $("ingredientInput");
+      if (inp) inp.value = chosen.join(", ");
+      renderRecipes();
+      closeModal();
+      toast(
+        lang === "de"
+          ? `Zutaten übernommen: ${chosen.join(", ") || "alle"}`
+          : `Applied ingredients: ${chosen.join(", ") || "all"}`
+      );
     });
   };
 
