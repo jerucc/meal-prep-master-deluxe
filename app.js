@@ -1,63 +1,782 @@
-const resetRestrictiveFiltersIfEmpty = () => {
-      if (getFilteredRecipes().length === 0) {
-        if ($("diet")) $("diet").value = "all";
-        if ($("time")) $("time").value = "all";
-        if ($("cuisine")) $("cuisine").value = "all";
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+
+  const GENERATED_POOL_KEY = "mpd_generated_recipes";
+  const INTENSE_STYLE_ID = "mpd_intense_dashboard_theme";
+
+  const injectIntenseDashboardStyles = () => {
+    try {
+      const existing = document.getElementById(INTENSE_STYLE_ID);
+      if (existing) existing.remove();
+
+      const style = document.createElement("style");
+      style.id = INTENSE_STYLE_ID;
+      style.textContent = `
+        :root, :root.dark, .dark {
+          --bg-canvas: #050508;
+          --bg-surface: #0c0c12;
+          --bg-elevated: #14131d;
+          --text-main: #ffffff;
+          --text-muted: #d2cae3;
+          --accent-gold: #ffbe1a;
+          --accent-coral: #ff3b5c;
+          --accent-violet: #9d4edd;
+          color-scheme: dark;
+        }
+
+        html, body {
+          background-color: #050508 !important;
+          background-image: none !important;
+          color: #ffffff !important;
+          -webkit-font-smoothing: antialiased;
+          overflow-x: hidden !important;
+        }
+
+        header, .topbar, .app-header {
+          background-color: #09090f !important;
+          border-bottom: 1.5px solid #2b1a36 !important;
+          padding: 10px 12px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 8px !important;
+          flex-wrap: nowrap !important;
+          max-width: 100vw !important;
+          box-sizing: border-box !important;
+        }
+
+        header #langSelect,
+        header #btnScan,
+        header #btnTimer,
+        header #btnTheme,
+        .topbar select,
+        .topbar .iconbtn {
+          background-color: #141320 !important;
+          color: #ffffff !important;
+          border: 1px solid #ff4d7d !important;
+          border-radius: 10px !important;
+          padding: 6px 8px !important;
+          font-size: 12px !important;
+          line-height: 1.1 !important;
+          white-space: nowrap !important;
+          min-height: 32px !important;
+        }
+
+        .hero, .hero-card, .search-hero, header .hero-box, .card {
+          background: linear-gradient(135deg, #240818 0%, #310b22 52%, #190929 100%) !important;
+          border: 1.5px solid #ff4d7d !important;
+          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85) !important;
+          border-radius: 16px !important;
+        }
+
+        #ingredientInput, input[type="text"], input[type="password"], select, textarea {
+          background-color: #09090e !important;
+          color: #ffffff !important;
+          border: 1.5px solid #ff5c8a !important;
+          box-shadow: none !important;
+        }
+
+        #quickTags .chip:nth-child(6n+1) {
+          background: linear-gradient(135deg, #ff1e42, #c90022) !important;
+          color: #fff !important;
+          border: 1px solid #ff758f !important;
+        }
+        #quickTags .chip:nth-child(6n+2) {
+          background: linear-gradient(135deg, #ff7b00, #d45500) !important;
+          color: #fff !important;
+          border: 1px solid #ffb703 !important;
+        }
+        #quickTags .chip:nth-child(6n+3) {
+          background: linear-gradient(135deg, #00c896, #008c66) !important;
+          color: #fff !important;
+          border: 1px solid #5cf2c7 !important;
+        }
+        #quickTags .chip:nth-child(6n+4) {
+          background: linear-gradient(135deg, #00b4d8, #006da6) !important;
+          color: #fff !important;
+          border: 1px solid #90e0ef !important;
+        }
+        #quickTags .chip:nth-child(6n+5) {
+          background: linear-gradient(135deg, #3a86ff, #1942bd) !important;
+          color: #fff !important;
+          border: 1px solid #93c5fd !important;
+        }
+        #quickTags .chip:nth-child(6n+6) {
+          background: linear-gradient(135deg, #9b5de5, #5d00d6) !important;
+          color: #fff !important;
+          border: 1px solid #d8b4fe !important;
+        }
+
+        #btnGenerate, .suggest-btn {
+          background: linear-gradient(90deg, #ff9f00 0%, #ffb703 50%, #ff8800 100%) !important;
+          color: #090600 !important;
+          font-weight: 800 !important;
+          border: none !important;
+        }
+
+        #btnGenerateMore {
+          background: linear-gradient(135deg, #ff2a85, #a3128c) !important;
+          color: #ffffff !important;
+          border: 1px solid #ff70a6 !important;
+        }
+
+        #btnAddRecipe, #btnAskAi {
+          background-color: #14111f !important;
+          color: #ffffff !important;
+          border: 1.5px solid #9d4edd !important;
+        }
+
+        .recipe-card {
+          position: relative !important;
+          background-color: #0d0c14 !important;
+          border: 1.5px solid #2b263d !important;
+          box-shadow: 0 8px 22px rgba(0, 0, 0, 0.85) !important;
+          overflow: hidden !important;
+        }
+
+        .recipe-del-btn {
+          position: absolute !important;
+          top: 10px !important;
+          right: 10px !important;
+          z-index: 3 !important;
+          width: 30px !important;
+          height: 30px !important;
+          border-radius: 999px !important;
+          border: 1.5px solid rgba(255, 255, 255, 0.45) !important;
+          background: rgba(10, 10, 16, 0.82) !important;
+          color: #ff6b8b !important;
+          font-size: 14px !important;
+          font-weight: 800 !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          cursor: pointer !important;
+        }
+
+        .recipe-card .primary-btn {
+          background: linear-gradient(90deg, #ff3b6b, #ff7b00) !important;
+          color: #ffffff !important;
+          font-weight: 700 !important;
+          border: none !important;
+        }
+
+        #bottomNav, .bottom-nav, nav.bottom {
+          background-color: #08080d !important;
+          border-top: 1.5px solid #ff4d7d !important;
+        }
+
+        .bottom-btn.active {
+          color: #ff4d8d !important;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+    } catch {}
+  };
+
+  injectIntenseDashboardStyles();
+  document.documentElement.classList.add("dark");
+
+  const store = {
+    get(key, fallback = null) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch {
+        try {
+          const val = localStorage.getItem(key);
+          return val === null ? fallback : val;
+        } catch {
+          return fallback;
+        }
       }
+    },
+    set(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {}
+    },
+    del(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch {}
+    }
+  };
+
+  const LANGS = Array.isArray(window.LANGS) && window.LANGS.length
+    ? window.LANGS
+    : ["en", "de", "fr", "it", "tr", "ar"];
+
+  const FALLBACK_L = {
+    subtitle: ["YOUR INTELLIGENT KITCHEN ASSISTANT", "DEIN INTELLIGENTER KÜCHENASSISTENT", "VOTRE ASSISTANT CUISINE INTELLIGENT", "IL TUO ASSISTENTE CUCINA INTELLIGENTE", "AKILLI MUTFAK ASİSTANINIZ", "مساعدك الذكي في المطبخ"],
+    heroTitle: ["What would you like to cook today?", "Was möchtest du heute kochen?", "Que souhaitez-vous cuisiner aujourd'hui ?", "Cosa vorresti cucinare oggi?", "Bugün ne pişirmek istersiniz?", "ماذا تحب أن تطبخ اليوم؟"],
+    ingPh: ["Enter ingredients (e.g. pasta, tomatoes)", "Zutaten eingeben (z. B. Nudeln, Tomaten)", "Entrez des ingrédients (ex. pâtes, tomates)", "Inserisci ingredienti (es. pasta, pomodori)", "Malzemeleri girin (ör. makarna, domates)", "أدخل المكونات (مثال: معكرونة، طماطم)"],
+    quickSelect: ["QUICK SELECT INGREDIENTS:", "ZUTATEN SCHNELL WÄHLEN:", "SÉLECTION RAPIDE D'INGRÉDIENTS :", "SELEZIONE RAPIDA INGREDIENTI:", "HIZLI MALZEME SEÇİMİ:", "اختيار سريع للمكونات:"],
+    suggestBtn: ["Show recipe suggestions", "Rezeptvorschläge anzeigen", "Voir des suggestions de recettes", "Mostra suggerimenti ricette", "Tarif önerilerini göster", "عرض اقتراحات الوصفات"],
+    recipesTitle: ["Recipes & desserts", "Rezepte & Desserts", "Recettes et desserts", "Ricette e dolci", "Tarifler ve tatlılar", "وصفات وحلويات"],
+    generateMore: ["⚡ Generate More", "⚡ Mehr generieren", "⚡ Générer plus", "⚡ Genera altre", "⚡ Daha fazla üret", "⚡ توليد المزيد"],
+    addCustomRecipe: ["+ Custom recipe", "+ Eigenes Rezept", "+ Recette perso", "+ Ricetta personale", "+ Özel tarif", "+ وصفة مخصصة"],
+    detailsCook: ["Details & cook", "Details & kochen", "Détails et cuisiner", "Dettagli e cucina", "Detaylar ve pişir", "التفاصيل والطهي"],
+    ingredientsLbl: ["Ingredients", "Zutaten", "Ingrédients", "Ingredienti", "Malzemeler", "المكونات"],
+    stepsLbl: ["Preparation", "Zubereitung", "Préparation", "Preparazione", "Hazırlanışı", "طريقة التحضير"],
+    suggestionBadge: ["Suggestion", "Vorschlag", "Suggestion", "Suggerimento", "Öneri", "اقتراح"],
+    scanTitle: ["AI Scan", "KI-Scan", "Scan IA", "Scansione IA", "YZ Tarama", "مسح ذكي"],
+    timerTitle: ["Timers", "Timer", "Minuteurs", "Timer", "Zamanlayıcı", "المؤقتات"],
+    toShopping: ["To Shopping List", "Auf Einkaufsliste", "Vers liste de courses", "Alla lista spesa", "Alışveriş Listesine", "إلى قائمة التسوق"],
+    add: ["Add", "Hinzufügen", "Ajouter", "Aggiungi", "Ekle", "إضافة"],
+    item: ["Item", "Artikel", "Article", "Articolo", "Ürün", "العنصر"],
+    qty: ["Qty", "Menge", "Qté", "Qtà", "Miktar", "الكمية"],
+    addPantry: ["+ Add item", "+ Eintrag", "+ Ajouter", "+ Aggiungi", "+ Ekle", "+ إضافة"],
+    addPost: ["+ New note", "+ Neue Notiz", "+ Nouvelle note", "+ Nuova nota", "+ Yeni not", "+ ملاحظة جديدة"],
+    communityTitle: ["Kitchen Tips & Notes", "Küchentipps & Notizen", "Astuces et notes", "Consigli e note", "Mutfak İpuçları", "نصائح وملاحظات المطبخ"],
+    navRecipes: ["Recipes", "Rezepte", "Recettes", "Ricette", "Tarifler", "الوصفات"],
+    navPlan: ["Plan", "Plan", "Plan", "Piano", "Plan", "الخطة"],
+    navShop: ["Shop", "Einkauf", "Courses", "Spesa", "Market", "التسوق"],
+    navPantry: ["Pantry", "Vorrat", "Stock", "Dispensa", "Kiler", "المخزون"],
+    navTips: ["Tips", "Tipps", "Astuces", "Consigli", "İpuçları", "نصائح"],
+    geminiKeyLbl: ["Gemini API Key (optional, saved locally)", "Gemini API-Key (optional, lokal gespeichert)", "Clé API Gemini (optionnelle, enregistrée localement)", "Chiave API Gemini (opzionale, salvata in locale)", "Gemini API Anahtarı (isteğe bağlı, yerel kaydedilir)", "مفتاح Gemini API (اختياري، يُحفظ محلياً)"],
+    geminiKeyPh: ["AIzaSy... (leave blank for local scan)", "AIzaSy... (leer lassen für lokalen Scan)", "AIzaSy... (laisser vide)", "AIzaSy... (lascia vuoto)", "AIzaSy... (boş bırakın)", "AIzaSy..."]
+  };
+
+  const L = Object.assign({}, FALLBACK_L, window.L || {});
+
+  const ING_LABELS = {
+    pasta: { en: "Pasta", de: "Nudeln", fr: "Pâtes", it: "Pasta", tr: "Makarna", ar: "معكرونة" },
+    tomatoes: { en: "Tomatoes", de: "Tomaten", fr: "Tomates", it: "Pomodori", tr: "Domates", ar: "طماطم" },
+    "olive oil": { en: "Olive oil", de: "Olivenöl", fr: "Huile d'olive", it: "Olio d'oliva", tr: "Zeytinyağı", ar: "زيت زيتون" },
+    onion: { en: "Onion", de: "Zwiebel", fr: "Oignon", it: "Cipolla", tr: "Soğan", ar: "بصل" },
+    lemon: { en: "Lemon", de: "Zitrone", fr: "Citron", it: "Limone", tr: "Limon", ar: "ليمون" },
+    chicken: { en: "Chicken", de: "Hähnchen", fr: "Poulet", it: "Pollo", tr: "Tavuk", ar: "دجاج" },
+    rice: { en: "Rice", de: "Reis", fr: "Riz", it: "Riso", tr: "Pirinç", ar: "أرز" },
+    ginger: { en: "Ginger", de: "Ingwer", fr: "Gingembre", it: "Zenzero", tr: "Zencefil", ar: "زنجبيل" },
+    "soy sauce": { en: "Soy sauce", de: "Sojasoße", fr: "Sauce soja", it: "Salsa di soia", tr: "Soya sosu", ar: "صلصة الصويا" },
+    carrots: { en: "Carrots", de: "Karotten", fr: "Carottes", it: "Carote", tr: "Havuç", ar: "جزر" },
+    eggs: { en: "Eggs", de: "Eier", fr: "Œufs", it: "Uova", tr: "Yumurta", ar: "بيض" },
+    spinach: { en: "Spinach", de: "Spinat", fr: "Épinards", it: "Spinaci", tr: "Ispanak", ar: "سبانخ" },
+    garlic: { en: "Garlic", de: "Knoblauch", fr: "Ail", it: "Aglio", tr: "Sarımsak", ar: "ثوم" },
+    pepper: { en: "Bell pepper", de: "Paprika", fr: "Poivron", it: "Peperone", tr: "Biber", ar: "فلفل" },
+    eggplant: { en: "Eggplant", de: "Aubergine", fr: "Aubergine", it: "Melanzana", tr: "Patlıcan", ar: "باذنجان" }
+  };
+
+  const currentLang = () => {
+    const sel = $("langSelect");
+    const val = sel?.value || store.get("mpd_lang") || document.documentElement.lang || "en";
+    return LANGS.includes(val) ? val : "en";
+  };
+
+  const langIdx = () => {
+    const idx = LANGS.indexOf(currentLang());
+    return idx >= 0 ? idx : 0;
+  };
+
+  const t = (key, ...args) => {
+    const arr = L[key] || FALLBACK_L[key];
+    let str = Array.isArray(arr) ? (arr[langIdx()] ?? arr[0] ?? key) : (typeof arr === "string" ? arr : key);
+    args.forEach((arg, i) => {
+      str = str.replace(new RegExp(`\\{${i}\\}`, "g"), String(arg ?? ""));
+    });
+    return str;
+  };
+
+  const localizeIng = ing => {
+    const raw = String(ing || "").trim();
+    if (!raw) return "";
+    const entry = ING_LABELS[raw.toLowerCase()];
+    return entry ? (entry[currentLang()] || entry.en || raw) : raw;
+  };
+
+  const localizeSteps = steps => {
+    if (!steps) return [];
+    if (Array.isArray(steps)) return steps;
+    if (typeof steps === "object") return steps[currentLang()] || steps.de || steps.en || [];
+    return [];
+  };
+
+  let toastTimer = null;
+  const toast = msg => {
+    const el = $("toast");
+    if (!el) return;
+    el.textContent = String(msg || "");
+    el.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
+  };
+
+  const openModal = (title, html) => {
+    const modal = $("modal");
+    const titleEl = $("modalTitle");
+    const bodyEl = $("modalBody");
+    if (!modal || !titleEl || !bodyEl) return;
+    titleEl.textContent = String(title || "");
+    bodyEl.innerHTML = String(html || "");
+    modal.classList.add("open");
+  };
+
+  const closeModal = () => {
+    $("modal")?.classList.remove("open");
+  };
+
+  const QUICK_INGREDIENTS = [
+    { key: "pasta", emoji: "🍝", label: { en: "Pasta", de: "Nudeln", fr: "Pâtes", it: "Pasta", tr: "Makarna", ar: "معكرونة" } },
+    { key: "tomatoes", emoji: "🍅", label: { en: "Tomatoes", de: "Tomaten", fr: "Tomates", it: "Pomodori", tr: "Domates", ar: "طماطم" } },
+    { key: "chicken", emoji: "🍗", label: { en: "Chicken", de: "Hähnchen", fr: "Poulet", it: "Pollo", tr: "Tavuk", ar: "دجاج" } },
+    { key: "rice", emoji: "🍚", label: { en: "Rice", de: "Reis", fr: "Riz", it: "Riso", tr: "Pirinç", ar: "أرز" } },
+    { key: "eggs", emoji: "🥚", label: { en: "Eggs", de: "Eier", fr: "Œufs", it: "Uova", tr: "Yumurta", ar: "بيض" } },
+    { key: "spinach", emoji: "🥬", label: { en: "Spinach", de: "Spinat", fr: "Épinards", it: "Spinaci", tr: "Ispanak", ar: "سبانخ" } }
+  ];
+
+  const DEFAULT_RECIPES = [
+    {
+      id: "r1",
+      title: { en: "Crispy Pan Pasta", de: "Knusprige Pfannen-Pasta" },
+      emoji: "🍝",
+      time: 15,
+      kcal: 480,
+      cat: "Quick & easy",
+      diet: ["Gluten-free"],
+      isSuggestion: true,
+      ingredients: ["Pasta", "Tomatoes", "Olive oil", "Onion", "Lemon"],
+      steps: {
+        en: ["Boil pasta until al dente.", "Sauté onion and tomatoes in olive oil.", "Toss pasta in pan with lemon juice and serve."],
+        de: ["Nudeln bissfest kochen.", "Zwiebel und Tomaten in Olivenöl anbraten.", "Nudeln mit Zitronensaft schwenken und servieren."]
+      }
+    },
+    {
+      id: "r2",
+      title: { en: "Golden Chicken & Rice Wok", de: "Goldener Hähnchen-Reis-Wok" },
+      emoji: "🥢",
+      time: 20,
+      kcal: 510,
+      cat: "Asian",
+      diet: ["Gluten-free"],
+      isSuggestion: true,
+      ingredients: ["Chicken", "Rice", "Carrots", "Ginger"],
+      steps: {
+        en: ["Cook rice and slice carrots.", "Sear chicken, carrots, and ginger in a hot pan.", "Serve warm over rice."],
+        de: ["Reis kochen und Karotten schneiden.", "Hähnchen, Karotten und Ingwer scharf anbraten.", "Warm über dem Reis anrichten."]
+      }
+    },
+    {
+      id: "r3",
+      title: { en: "Spinach & Egg Skillet", de: "Spinat-Eier-Pfanne" },
+      emoji: "🥬",
+      time: 15,
+      kcal: 330,
+      cat: "Quick & easy",
+      diet: ["Vegetarian", "Gluten-free"],
+      isSuggestion: true,
+      ingredients: ["Eggs", "Spinach", "Onion", "Olive oil"],
+      steps: {
+        en: ["Sauté onion and wilt spinach in olive oil.", "Crack in eggs and cover until set.", "Season and serve."],
+        de: ["Zwiebel und Spinat in Olivenöl anbraten.", "Eier hineinschlagen und zugedeckt stocken lassen.", "Abschmecken und servieren."]
+      }
+    }
+  ];
+
+  const state = {
+    selectedIngs: new Set(store.get("mpd_selected_ings", []) || []),
+    generatedRecipes: store.get(GENERATED_POOL_KEY, []) || [],
+    customRecipes: store.get("mpd_custom_recipes", []) || [],
+    plan: store.get("mpd_plan", {}) || {},
+    shopping: store.get("mpd_shopping", []) || [],
+    pantry: store.get("mpd_pantry", [{ id: "p1", name: "Olive oil", qty: "500 ml", cat: "Pantry" }]) || [],
+    posts: store.get("mpd_posts", [{ id: "n1", text: "Meal-prep tip: cook grains and chop veggies in batches." }]) || []
+  };
+
+  const DEFAULT_IDS = new Set(DEFAULT_RECIPES.map(r => r.id));
+  const allRecipes = () => [...DEFAULT_RECIPES, ...state.generatedRecipes, ...state.customRecipes];
+  const recipeTitle = r => typeof r?.title === "string" ? r.title : (r?.title?.[currentLang()] || r?.title?.en || r?.title?.de || "");
+
+  const getFilteredRecipes = () => {
+    const searchText = String($("ingredientInput")?.value || "").trim().toLowerCase();
+    const tokens = searchText ? searchText.split(/[\s,;]+/).filter(Boolean) : [];
+    const dietVal = $("diet")?.value || "all";
+    const timeVal = $("time")?.value || "all";
+    const catVal = $("cuisine")?.value || "all";
+
+    return allRecipes().filter(r => {
+      if (dietVal !== "all" && !(r.diet || []).includes(dietVal)) return false;
+      if (timeVal !== "all" && Number(r.time || 0) > Number(timeVal)) return false;
+      if (catVal !== "all" && r.cat !== catVal) return false;
+
+      const hay = `${recipeTitle(r)} ${(r.ingredients || []).join(" ")} ${(r.ingredients || []).map(localizeIng).join(" ")} ${r.cat || ""}`.toLowerCase();
+      if (state.selectedIngs.size > 0 && ![...state.selectedIngs].some(k => hay.includes(k))) return false;
+      if (tokens.length > 0 && !tokens.every(tok => hay.includes(tok))) return false;
+      return true;
+    });
+  };
+
+  const createRecipeFromInputText = rawText => {
+    const clean = String(rawText || "").trim();
+    if (!clean) return null;
+    const rawParts = clean.split(/[,;/]+/).map(s => s.trim()).filter(Boolean);
+    const words = rawParts.length > 1 ? rawParts : clean.split(/\s+/).filter(w => w.length > 1);
+    const unique = [...new Set(words.map(w => w.toLowerCase()))].map(low => {
+      const orig = words.find(x => x.toLowerCase() === low) || low;
+      return orig.charAt(0).toUpperCase() + orig.slice(1);
+    });
+    const lang = currentLang();
+    const suffix = lang === "de" ? "Pfanne" : "Skillet";
+    const title = `${unique.join(", ")} ${suffix}`;
+    const basics = lang === "de" ? ["Knoblauch", "Olivenöl"] : ["Garlic", "Olive oil"];
+    const ingredients = [...unique, ...basics.filter(b => !unique.some(u => u.toLowerCase() === b.toLowerCase()))];
+
+    return {
+      id: `typed_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      title,
+      emoji: "🍳",
+      time: 20,
+      kcal: 460,
+      cat: "Quick & easy",
+      diet: [],
+      ingredients,
+      steps: lang === "de"
+        ? [`${unique.join(", ")} vorbereiten und schneiden.`, "In Olivenöl bei mittlerer Hitze garen.", "Mit Salz, Pfeffer und Kräutern abschmecken."]
+        : [`Prep and chop ${unique.join(", ")}.`, "Cook in olive oil over medium heat until done.", "Season with salt, pepper, and herbs."]
     };
+  };
 
-    $("ingredientInput")?.addEventListener("keydown", ev => {
-      if (ev.key !== "Enter") return;
-      ev.preventDefault();
+  const applyTranslations = () => {
+    const lang = currentLang();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-t]").forEach(el => {
+      const k = el.getAttribute("data-t");
+      if (k) el.textContent = t(k);
+    });
+    document.querySelectorAll("[data-t-ph]").forEach(el => {
+      const k = el.getAttribute("data-t-ph");
+      if (k) el.setAttribute("placeholder", t(k));
+    });
+  };
 
-      const raw = String($("ingredientInput")?.value || "").trim();
-      const selectedLabels = [...state.selectedIngs].map(key => localizeIng(key));
-      const combinedSource = raw || selectedLabels.join(", ");
+  const populateFilters = () => {
+    const lang = currentLang();
+    const setOpts = (sel, opts) => {
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = opts.map(o => `<option value="${o.v}">${o.l}</option>`).join("");
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    };
+    setOpts($("diet"), [
+      { v: "all", l: lang === "de" ? "Alle Ernährungsformen" : "All diets" },
+      { v: "Vegetarian", l: lang === "de" ? "Vegetarisch" : "Vegetarian" },
+      { v: "Vegan", l: "Vegan" },
+      { v: "Gluten-free", l: lang === "de" ? "Glutenfrei" : "Gluten-free" }
+    ]);
+    setOpts($("time"), [
+      { v: "all", l: lang === "de" ? "Beliebige Zeit" : "Any time" },
+      { v: "15", l: lang === "de" ? "Bis 15 Min." : "Up to 15 min" },
+      { v: "20", l: lang === "de" ? "Bis 20 Min." : "Up to 20 min" },
+      { v: "30", l: lang === "de" ? "Bis 30 Min." : "Up to 30 min" }
+    ]);
+    setOpts($("cuisine"), [
+      { v: "all", l: lang === "de" ? "Alle Kategorien" : "All categories" },
+      { v: "Quick & easy", l: lang === "de" ? "Schnell & einfach" : "Quick & easy" },
+      { v: "Asian", l: lang === "de" ? "Asiatisch" : "Asian" }
+    ]);
+  };
 
-      if (!combinedSource) {
+  const updateSelectedCount = () => {
+    const el = $("selectedCount");
+    if (el) el.textContent = String(state.selectedIngs.size);
+  };
+
+  const renderQuickTags = () => {
+    const wrap = $("quickTags");
+    if (!wrap) return;
+    const lang = currentLang();
+    wrap.innerHTML = QUICK_INGREDIENTS.map(item => {
+      const sel = state.selectedIngs.has(item.key) ? "selected" : "";
+      return `<button type="button" class="chip ${sel}" data-ing="${item.key}">${item.emoji} ${item.label[lang] || item.label.en}</button>`;
+    }).join("");
+
+    wrap.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-ing");
+        if (!key) return;
+        if (state.selectedIngs.has(key)) state.selectedIngs.delete(key);
+        else state.selectedIngs.add(key);
+        store.set("mpd_selected_ings", [...state.selectedIngs]);
+        updateSelectedCount();
+        renderQuickTags();
         renderRecipes();
+      });
+    });
+  };
+
+  const renderRecipes = () => {
+    const grid = $("recipes");
+    const countEl = $("recipeCount");
+    if (!grid) return;
+
+    const list = getFilteredRecipes();
+    if (countEl) countEl.textContent = String(list.length);
+
+    if (!list.length) {
+      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Eingabetaste drücken, um ein Rezept zu erstellen, oder „Mehr generieren“ klicken." : "Press Enter to create a recipe or click Generate More."}</div></div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(r => {
+      const canDel = !DEFAULT_IDS.has(r.id);
+      return `
+        <article class="recipe-card" data-id="${r.id}">
+          ${canDel ? `<button type="button" class="recipe-del-btn" data-del="${r.id}">✕</button>` : ""}
+          <div class="noimg">${r.emoji || "🍽️"}</div>
+          <div class="recipe-body">
+            <h3>${recipeTitle(r)}</h3>
+            <div class="recipe-meta">⏱ ${r.time || 20} min · 🔥 ~${r.kcal || 450} kcal</div>
+            <div class="recipe-ings"><b>${t("ingredientsLbl")}:</b> ${(r.ingredients || []).map(localizeIng).join(", ")}</div>
+            <button type="button" class="primary-btn" data-open="${r.id}">${t("detailsCook")}</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    grid.querySelectorAll("[data-del]").forEach(btn => {
+      btn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        const id = btn.getAttribute("data-del");
+        state.generatedRecipes = state.generatedRecipes.filter(x => x.id !== id);
+        state.customRecipes = state.customRecipes.filter(x => x.id !== id);
+        store.set(GENERATED_POOL_KEY, state.generatedRecipes);
+        store.set("mpd_custom_recipes", state.customRecipes);
+        renderRecipes();
+      });
+    });
+
+    grid.querySelectorAll("[data-open]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const rec = allRecipes().find(x => x.id === btn.getAttribute("data-open"));
+        if (!rec) return;
+        const stepsHtml = localizeSteps(rec.steps).map(s => `<li>${s}</li>`).join("");
+        openModal(
+          `${rec.emoji || "🍽️"} ${recipeTitle(rec)}`,
+          `
+          <div class="field">
+            <div><b>${t("ingredientsLbl")}:</b> ${(rec.ingredients || []).map(localizeIng).join(", ")}</div>
+            ${stepsHtml ? `<div><b>${t("stepsLbl")}:</b><ol style="margin:6px 0 0; padding-left:20px;">${stepsHtml}</ol></div>` : ""}
+          </div>
+          `
+        );
+      });
+    });
+  };
+
+  const renderBottomNav = () => {
+    const nav = $("bottomNav");
+    if (!nav) return;
+    const items = [
+      { tab: "recipes", icon: "🍽️", label: t("navRecipes") },
+      { tab: "weekly", icon: "📅", label: t("navPlan") },
+      { tab: "shopping", icon: "🛒", label: t("navShop") },
+      { tab: "pantry", icon: "🥫", label: t("navPantry") },
+      { tab: "community", icon: "💡", label: t("navTips") }
+    ];
+    const active = document.body.getAttribute("data-tab") || "recipes";
+    nav.innerHTML = items.map(it => `
+      <button type="button" class="bottom-btn ${it.tab === active ? "active" : ""}" data-tab-btn="${it.tab}">
+        <span class="icon">${it.icon}</span>
+        <span>${it.label}</span>
+      </button>
+    `).join("");
+    nav.querySelectorAll("[data-tab-btn]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab-btn");
+        document.body.setAttribute("data-tab", target);
+        document.querySelectorAll(".tab").forEach(sec => sec.classList.toggle("active", sec.id === `tab-${target}`));
+        renderBottomNav();
+      });
+    });
+  };
+
+  const generateFromCurrentPrompt = () => {
+    if ($("diet")) $("diet").value = "all";
+    if ($("time")) $("time").value = "all";
+    if ($("cuisine")) $("cuisine").value = "all";
+
+    const raw = String($("ingredientInput")?.value || "").trim();
+    const chipLabels = [...state.selectedIngs].map(k => localizeIng(k));
+    const source = raw || chipLabels.join(", ");
+
+    if (source && getFilteredRecipes().length === 0) {
+      const created = createRecipeFromInputText(source);
+      if (created) {
+        state.customRecipes.unshift(created);
+        store.set("mpd_custom_recipes", state.customRecipes);
+        toast(currentLang() === "de" ? `Erstellt: ${recipeTitle(created)}` : `Created: ${recipeTitle(created)}`);
+      }
+    }
+    renderRecipes();
+  };
+
+  const openScanModal = () => {
+    const savedKey = store.get("mpd_gemini_key") || "";
+    const lang = currentLang();
+    let pickedFile = null;
+
+    openModal(
+      t("scanTitle"),
+      `
+      <div class="field">
+        <input id="scanFileInput" type="file" accept="image/*">
+        <label>${t("geminiKeyLbl")}
+          <input id="scanKeyInput" type="password" value="${savedKey}" placeholder="${t("geminiKeyPh")}">
+        </label>
+        <button type="button" class="primary-btn" id="btnRunScan">${lang === "de" ? "Rezept aus Bild erstellen" : "Create Recipe from Photo"}</button>
+        <div id="scanMsg" class="hint"></div>
+      </div>
+      `
+    );
+
+    $("scanFileInput")?.addEventListener("change", ev => {
+      pickedFile = ev.target?.files?.[0] || null;
+    });
+
+    $("btnRunScan")?.addEventListener("click", async () => {
+      const apiKey = String($("scanKeyInput")?.value || "").trim();
+      if (apiKey) store.set("mpd_gemini_key", apiKey);
+      else store.del("mpd_gemini_key");
+
+      const msgEl = $("scanMsg");
+      const baseName = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || (lang === "de" ? "Gemüse" : "Vegetables");
+
+      if (!apiKey) {
+        const rec = createRecipeFromInputText(baseName);
+        if (rec) {
+          state.customRecipes.unshift(rec);
+          store.set("mpd_custom_recipes", state.customRecipes);
+          if ($("ingredientInput")) $("ingredientInput").value = "";
+          state.selectedIngs.clear();
+          renderQuickTags();
+          renderRecipes();
+          closeModal();
+          toast(lang === "de" ? `Rezept erstellt: ${recipeTitle(rec)}` : `Recipe created: ${recipeTitle(rec)}`);
+        }
         return;
       }
 
-      resetRestrictiveFiltersIfEmpty();
-
-      if (getFilteredRecipes().length === 0) {
-        const created = createRecipeFromInputText(combinedSource);
-        if (created) {
-          state.customRecipes.unshift(created);
+      try {
+        if (msgEl) msgEl.textContent = lang === "de" ? "KI analysiert Bild…" : "AI analyzing photo…";
+        const base64 = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result || "").split(",")[1] || "");
+          r.onerror = reject;
+          r.readAsDataURL(pickedFile);
+        });
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { inlineData: { mimeType: pickedFile?.type || "image/jpeg", data: base64 } },
+                  { text: `Identify the food ingredients in this photo and create one recipe in ${lang === "de" ? "German" : "English"}. Return JSON: {"title":"...","ingredients":["..."],"steps":["..."]}` }
+                ]
+              }]
+            })
+          }
+        );
+        const json = await res.json();
+        const txt = String(json?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json|```/gi, "").trim();
+        const parsed = JSON.parse(txt);
+        state.customRecipes.unshift({
+          id: `ai_${Date.now()}`,
+          title: parsed.title || `${baseName} ${lang === "de" ? "Pfanne" : "Skillet"}`,
+          emoji: "🥗",
+          time: 20,
+          kcal: 430,
+          cat: "Quick & easy",
+          diet: [],
+          ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [baseName],
+          steps: Array.isArray(parsed.steps) ? parsed.steps : []
+        });
+        store.set("mpd_custom_recipes", state.customRecipes);
+        if ($("ingredientInput")) $("ingredientInput").value = "";
+        state.selectedIngs.clear();
+        renderQuickTags();
+        renderRecipes();
+        closeModal();
+      } catch {
+        const fallback = createRecipeFromInputText(baseName);
+        if (fallback) {
+          state.customRecipes.unshift(fallback);
           store.set("mpd_custom_recipes", state.customRecipes);
-          renderWeek();
-          toast(
-            currentLang() === "de"
-              ? `Neues Rezept erstellt: ${recipeTitle(created)}`
-              : `New recipe created: ${recipeTitle(created)}`
-          );
+          renderRecipes();
+          closeModal();
         }
       }
-
-      renderRecipes();
     });
+  };
 
-    $("btnGenerate")?.addEventListener("click", () => {
-      const raw = String($("ingredientInput")?.value || "").trim();
-      const selectedLabels = [...state.selectedIngs].map(key => localizeIng(key));
-      const combinedSource = raw || selectedLabels.join(", ");
-
-      resetRestrictiveFiltersIfEmpty();
-
-      if (combinedSource && getFilteredRecipes().length === 0) {
-        const created = createRecipeFromInputText(combinedSource);
-        if (created) {
-          state.customRecipes.unshift(created);
-          store.set("mpd_custom_recipes", state.customRecipes);
-          renderWeek();
-          toast(
-            currentLang() === "de"
-              ? `Neues Rezept erstellt: ${recipeTitle(created)}`
-              : `New recipe created: ${recipeTitle(created)}`
-          );
-        }
+  const bindEvents = () => {
+    $("langSelect")?.addEventListener("change", () => {
+      store.set("mpd_lang", $("langSelect").value);
+      refreshAll();
+    });
+    $("btnCloseModal")?.addEventListener("click", closeModal);
+    $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
+    $("ingredientInput")?.addEventListener("input", renderRecipes);
+    $("ingredientInput")?.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        generateFromCurrentPrompt();
       }
-
-      renderRecipes();
     });
+    $("btnGenerate")?.addEventListener("click", generateFromCurrentPrompt);
+    $("diet")?.addEventListener("change", renderRecipes);
+    $("time")?.addEventListener("change", renderRecipes);
+    $("cuisine")?.addEventListener("change", renderRecipes);
+
+    $("btnGenerateMore")?.addEventListener("click", () => {
+      const searchInp = $("ingredientInput");
+      if (searchInp) searchInp.value = "";
+      state.selectedIngs.clear();
+      store.set("mpd_selected_ings", []);
+      updateSelectedCount();
+      renderQuickTags();
+
+      const n = state.generatedRecipes.length + 1;
+      const lang = currentLang();
+      state.generatedRecipes.unshift({
+        id: `gen_${Date.now()}_${n}`,
+        title: lang === "de" ? `Frische Gemüse-Pfanne #${n}` : `Fresh Veggie Skillet #${n}`,
+        emoji: "🥘",
+        time: 20,
+        kcal: 450,
+        cat: "Quick & easy",
+        diet: ["Vegetarian"],
+        ingredients: lang === "de" ? ["Paprika", "Karotten", "Zwiebel", "Knoblauch"] : ["Bell pepper", "Carrots", "Onion", "Garlic"],
+        steps: lang === "de"
+          ? ["Gemüse schneiden und in Olivenöl anbraten.", "Mit Gewürzen abschmecken und heiß servieren."]
+          : ["Chop vegetables and sauté in olive oil.", "Season well and serve hot."]
+      });
+      store.set(GENERATED_POOL_KEY, state.generatedRecipes);
+      renderRecipes();
+      toast(lang === "de" ? "Neues Rezept generiert" : "Generated new recipe");
+    });
+
+    $("btnScan")?.addEventListener("click", openScanModal);
+    $("btnCameraInline")?.addEventListener("click", openScanModal);
+  };
+
+  const refreshAll = () => {
+    injectIntenseDashboardStyles();
+    applyTranslations();
+    populateFilters();
+    updateSelectedCount();
+    renderQuickTags();
+    renderRecipes();
+    renderBottomNav();
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    injectIntenseDashboardStyles();
+    try { bindEvents(); } catch {}
+    try { refreshAll(); } catch {}
+  });
+})();
