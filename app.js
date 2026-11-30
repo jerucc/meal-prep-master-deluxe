@@ -499,7 +499,7 @@
     }
   };
 
-  // 10 distinct cooking methods without "(2)" / "(3)" clones
+  // Generates distinct recipes past 10 without "(2)" / "(3)" clones or hitting a hard ceiling
   const composeTailoredRecipes = (sourceText, outLang, batchSize = 3, offset = 0, existingKeys = new Set()) => {
     const items = parseIngredients(sourceText);
     const list = items.length ? items : [sourceText.trim()];
@@ -761,25 +761,74 @@
           }
         ];
 
+    const extendedFinishes = outLang === "de"
+      ? [
+          { emoji: "🧄", tag: "Knoblauch-Butter-Finish", time: 20, kcal: 455, cat: "Quick & easy", extra: "Knoblauch & Butter" },
+          { emoji: "🌶️", tag: "Pfeffrig-würzige Pfanne", time: 18, kcal: 430, cat: "Quick & easy", extra: "Schwarzer Pfeffer & Chili" },
+          { emoji: "🥂", tag: "Kräuter-Schmorpfanne", time: 30, kcal: 485, cat: "Comfort", extra: "Thymian & Rosmarin" },
+          { emoji: "🍋", tag: "Frische Zitrus-Note", time: 16, kcal: 390, cat: "Quick & easy", extra: "Zitronenschale & Kräuter" },
+          { emoji: "🫙", tag: "Sämige Gemüse-Reduktion", time: 28, kcal: 470, cat: "Comfort", extra: "Gemüsefond & Kräuter" }
+        ]
+      : [
+          { emoji: "🧄", tag: "Garlic Butter Finish", time: 20, kcal: 455, cat: "Quick & easy", extra: "Garlic & butter" },
+          { emoji: "🌶️", tag: "Pepper & Spice Skillet", time: 18, kcal: 430, cat: "Quick & easy", extra: "Cracked pepper & chili" },
+          { emoji: "🥂", tag: "Herb Braised Skillet", time: 30, kcal: 485, cat: "Comfort", extra: "Thyme & rosemary" },
+          { emoji: "🍋", tag: "Bright Citrus Lift", time: 16, kcal: 390, cat: "Quick & easy", extra: "Citrus zest & herbs" },
+          { emoji: "🫙", tag: "Savory Reduction Pan", time: 28, kcal: 470, cat: "Comfort", extra: "Savory stock & herbs" }
+        ];
+
     const out = [];
     let idx = offset;
     let guard = 0;
-    while (out.length < batchSize && guard < concepts.length * 2) {
+    while (out.length < batchSize && guard < 80) {
       guard++;
-      const cItem = concepts[idx % concepts.length];
+      let candidate = null;
+
+      if (idx < concepts.length) {
+        candidate = concepts[idx];
+      } else {
+        const extIdx = idx - concepts.length;
+        const focusIng = list[extIdx % list.length];
+        const partnerIng = list[(extIdx + 1) % list.length];
+        const fin = extendedFinishes[extIdx % extendedFinishes.length];
+        const title = focusIng.toLowerCase() === partnerIng.toLowerCase()
+          ? `${focusIng} — ${fin.tag}`
+          : `${focusIng} & ${partnerIng} — ${fin.tag}`;
+
+        candidate = {
+          emoji: fin.emoji,
+          title,
+          time: fin.time + (extIdx % 4) * 3,
+          kcal: fin.kcal + (extIdx % 5) * 15,
+          cat: fin.cat,
+          ings: [...list, fin.extra],
+          steps: outLang === "de"
+            ? [
+                `${trio} vorbereiten und ${focusIng} sowie ${partnerIng} auf passende Garzeit abstimmen.`,
+                `Mit ${fin.extra} aromatisieren und schonend garen, bis alles gut verbunden ist.`,
+                `Abschmecken und frisch servieren.`
+              ]
+            : [
+                `Prep ${trio} and pace ${focusIng} and ${partnerIng} to match their cooking times.`,
+                `Build flavor with ${fin.extra} and cook gently until tender and cohesive.`,
+                `Season to taste and serve.`
+              ]
+        };
+      }
+
       idx++;
-      const key = normalizeKey(cItem.title);
+      const key = normalizeKey(candidate.title);
       if (!key || existingKeys.has(key)) continue;
       existingKeys.add(key);
       out.push({
         id: `rec_${Date.now()}_${out.length}_${Math.floor(Math.random() * 9999)}`,
-        title: cItem.title,
-        emoji: cItem.emoji,
-        time: cItem.time,
-        kcal: cItem.kcal,
-        cat: cItem.cat,
-        ingredients: cItem.ings,
-        steps: cItem.steps
+        title: candidate.title,
+        emoji: candidate.emoji,
+        time: candidate.time,
+        kcal: candidate.kcal,
+        cat: candidate.cat,
+        ingredients: candidate.ings,
+        steps: candidate.steps
       });
     }
     return out;
@@ -862,9 +911,9 @@
     const current = append ? getShownRecipes() : [];
     const existingKeys = new Set(current.map(r => normalizeKey(r.title)));
     const avoidTitles = current.map(r => r.title).filter(Boolean);
-    const offset = append ? current.length + state.customRecipes.length + state.generatedRecipes.length : 0;
+    const offset = append ? current.length : 0;
 
-    toast(outLang === "de" ? "Neue Rezepte werden erstellt…" : "Generating distinct recipes…");
+    toast(outLang === "de" ? "Neue Rezepte werden erstellt…" : "Generating more recipes…");
 
     const ai = await callGeminiRecipes(source, outLang, 3, avoidTitles);
     let batch = ai ? ai.filter(r => {
@@ -879,12 +928,12 @@
     }
 
     if (!batch.length) {
-      toast(outLang === "de" ? "Alle verfügbaren Varianten für diese Eingabe werden bereits angezeigt." : "All distinct variations for this prompt are already shown.");
+      toast(outLang === "de" ? "Keine weiteren Varianten verfügbar." : "No additional variations available.");
       return;
     }
 
     if (append) {
-      state.generatedRecipes = [...batch, ...state.generatedRecipes];
+      state.generatedRecipes = [...state.generatedRecipes, ...batch];
       store.set(GENERATED_POOL_KEY, state.generatedRecipes);
       state.activeRecipeIds = [...current.map(r => r.id), ...batch.map(r => r.id)];
     } else {
