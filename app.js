@@ -192,7 +192,7 @@
   const FALLBACK_L = {
     subtitle: ["YOUR INTELLIGENT KITCHEN ASSISTANT", "DEIN INTELLIGENTER KÜCHENASSISTENT", "VOTRE ASSISTANT CUISINE INTELLIGENT", "IL TUO ASSISTENTE CUCINA INTELLIGENTE", "AKILLI MUTFAK ASİSTANINIZ", "مساعدك الذكي في المطبخ"],
     heroTitle: ["What would you like to cook today?", "Was möchtest du heute kochen?", "Que souhaitez-vous cuisiner aujourd'hui ?", "Cosa vorresti cucinare oggi?", "Bugün ne pişirmek istersiniz?", "ماذا تحب أن تطبخ اليوم؟"],
-    ingPh: ["Type your ingredients (e.g. mushrooms, zucchini, garlic)", "Deine Zutaten eingeben (z. B. Champignons, Zucchini, Knoblauch)", "Entrez vos ingrédients (ex. champignons, courgettes, ail)", "Inserisci i tuoi ingredienti (es. funghi, zucchine, aglio)", "Malzemelerinizi girin (ör. mantar, kabak, sarımsak)", "أدخل مكوناتك (مثال: فطر، كوسا، ثوم)"],
+    ingPh: ["Enter ingredients or a dish (e.g. Gulasch, pasta, tomatoes)", "Zutaten oder Gericht eingeben (z. B. Gulasch, Nudeln, Tomaten)", "Entrez des ingrédients ou un plat (ex. goulasch, pâtes)", "Inserisci ingredienti o un piatto (es. gulasch, pasta)", "Malzeme veya yemek girin (ör. gulaş, makarna)", "أدخل المكونات أو اسم طبق (مثال: غولاش، معكرونة)"],
     suggestBtn: ["Show recipe suggestions", "Rezeptvorschläge anzeigen", "Voir des suggestions de recettes", "Mostra suggerimenti ricette", "Tarif önerilerini göster", "عرض اقتراحات الوصفات"],
     dietLabel: ["Diet", "Ernährung", "Régime", "Dieta", "Diyet", "النظام الغذائي"],
     timeLabel: ["Max time", "Max. Zeit", "Temps max.", "Tempo max.", "Maks. süre", "الحد الأقصى للوقت"],
@@ -235,7 +235,8 @@
     "olivenoel", "olivenöl", "zitrone", "zitronensaft", "pfeffer", "salz",
     "kaese", "käse", "sahne", "milch", "eier", "ei", "butter", "ingwer",
     "sojasosse", "sojasoße", "lachs", "tofu", "lauch", "porree", "sellerie",
-    "kohlrabi", "rettich", "radieschen", "pfanne", "auflauf", "gericht"
+    "kohlrabi", "rettich", "radieschen", "pfanne", "auflauf", "gericht",
+    "gulasch", "was", "brauche", "ich", "zum", "kochen", "fuer", "für", "rezept"
   ]);
 
   const detectInputLanguage = text => {
@@ -247,6 +248,163 @@
       .split(/\s+/)
       .filter(Boolean);
     if (words.some(w => GERMAN_HINTS.has(w))) return "de";
+    return null;
+  };
+
+  const NAMED_DISH_RECIPES = {
+    gulasch: [
+      {
+        emoji: "🥩",
+        time: 75,
+        kcal: 620,
+        cat: "Comfort",
+        title: { en: "Classic Beef & Paprika Gulasch", de: "Klassisches Rindergulasch mit Paprika" },
+        ingredients: {
+          en: ["Beef chuck (diced)", "Onions", "Garlic", "Sweet paprika", "Tomato paste", "Bell pepper", "Beef or vegetable broth", "Oil", "Salt & pepper"],
+          de: ["Rindergulasch (gewürfelt)", "Zwiebeln", "Knoblauch", "Edelsüßer Paprika", "Tomatenmark", "Paprika", "Rinder- oder Gemüsebrühe", "Öl", "Salz & Pfeffer"]
+        },
+        steps: {
+          en: [
+            "Sear diced beef in hot oil in batches until browned, then set aside.",
+            "Sauté finely chopped onions until golden, add garlic, sweet paprika, and tomato paste, and stir briefly.",
+            "Return the beef with diced bell pepper and pour in broth so everything is just covered.",
+            "Simmer gently covered for about 60–75 minutes until tender, then season with salt and pepper."
+          ],
+          de: [
+            "Gulaschwürfel in heißem Öl portionsweise kräftig anbraten und herausnehmen.",
+            "Fein gewürfelte Zwiebeln goldbraun anschwitzen, Knoblauch, Paprikapulver und Tomatenmark kurz mitrösten.",
+            "Fleisch und Paprikawürfel zurück in den Topf geben und mit Brühe knapp bedecken.",
+            "Zugedeckt ca. 60–75 Minuten sanft schmoren lassen, bis das Fleisch zart ist, und abschmecken."
+          ]
+        }
+      },
+      {
+        emoji: "🍄",
+        time: 40,
+        kcal: 430,
+        cat: "Quick & easy",
+        title: { en: "Hearty Mushroom & Bell Pepper Gulasch", de: "Herzhaftes Pilz-Paprika-Gulasch" },
+        ingredients: {
+          en: ["Mushrooms", "Bell pepper", "Onions", "Garlic", "Paprika powder", "Tomato paste", "Broth", "Oil"],
+          de: ["Champignons", "Paprika", "Zwiebeln", "Knoblauch", "Paprikapulver", "Tomatenmark", "Brühe", "Öl"]
+        },
+        steps: {
+          en: [
+            "Slice mushrooms and bell pepper; dice onions and garlic.",
+            "Brown onions and mushrooms in hot oil, then stir in paprika powder and tomato paste.",
+            "Add bell pepper and broth, simmer for 20–25 minutes until rich, and season."
+          ],
+          de: [
+            "Champignons und Paprika schneiden, Zwiebeln und Knoblauch würfeln.",
+            "Zwiebeln und Pilze in heißem Öl anbraten, dann Paprikapulver und Tomatenmark unterrühren.",
+            "Paprika und Brühe zugeben, 20–25 Minuten sämig einkochen lassen und würzen."
+          ]
+        }
+      },
+      {
+        emoji: "🥔",
+        time: 55,
+        kcal: 540,
+        cat: "Comfort",
+        title: { en: "One-Pot Potato & Meat Gulasch", de: "Eintopf-Gulasch mit Kartoffeln" },
+        ingredients: {
+          en: ["Diced meat or lentils", "Potatoes", "Onions", "Carrots", "Paprika", "Broth", "Oil"],
+          de: ["Gulaschfleisch oder Linsen", "Kartoffeln", "Zwiebeln", "Karotten", "Paprika", "Brühe", "Öl"]
+        },
+        steps: {
+          en: [
+            "Dice potatoes, carrots, and onions.",
+            "Sauté onions and base ingredients in oil with paprika, then add potatoes, carrots, and broth.",
+            "Simmer until potatoes and meat/lentils are tender and serve hot."
+          ],
+          de: [
+            "Kartoffeln, Karotten und Zwiebeln würfeln.",
+            "Zwiebeln und Basis in Öl mit Paprika anrösten, dann Kartoffeln, Karotten und Brühe zugeben.",
+            "Garziehen lassen, bis alles weich und aromatisch ist, und heiß servieren."
+          ]
+        }
+      }
+    ],
+    bolognese: [
+      {
+        emoji: "🍝",
+        time: 45,
+        kcal: 590,
+        cat: "Comfort",
+        title: { en: "Classic Slow-Simmered Bolognese", de: "Klassische Bolognese-Soße" },
+        ingredients: {
+          en: ["Ground beef or plant mince", "Crushed tomatoes", "Onion", "Carrots", "Celery", "Garlic", "Olive oil", "Pasta"],
+          de: ["Hackfleisch oder Veggie-Hack", "Passierte Tomaten", "Zwiebel", "Karotten", "Staudensellerie", "Knoblauch", "Olivenöl", "Nudeln"]
+        },
+        steps: {
+          en: [
+            "Finely dice onion, carrots, and celery and sauté gently in olive oil.",
+            "Add mince and garlic, browning until crumbly.",
+            "Stir in crushed tomatoes and simmer gently for 30 minutes, then serve over pasta."
+          ],
+          de: [
+            "Zwiebel, Karotten und Sellerie fein würfeln und in Olivenöl sanft anschwitzen.",
+            "Hackfleisch und Knoblauch zugeben und krümelig anbraten.",
+            "Passierte Tomaten einrühren, ca. 30 Minuten sanft köcheln lassen und mit Nudeln servieren."
+          ]
+        }
+      }
+    ],
+    curry: [
+      {
+        emoji: "🍛",
+        time: 25,
+        kcal: 510,
+        cat: "Asian",
+        title: { en: "Creamy Coconut Curry", de: "Cremiges Kokos-Curry" },
+        ingredients: {
+          en: ["Coconut milk", "Curry paste or powder", "Vegetables or chicken", "Onion", "Garlic", "Ginger", "Rice"],
+          de: ["Kokosmilch", "Currypaste oder Currypulver", "Gemüse oder Hähnchen", "Zwiebel", "Knoblauch", "Ingwer", "Reis"]
+        },
+        steps: {
+          en: [
+            "Sauté onion, garlic, and ginger in a pan, then stir in curry for 1 minute.",
+            "Add your protein/vegetables and coconut milk.",
+            "Simmer for 12–15 minutes until tender and serve with rice."
+          ],
+          de: [
+            "Zwiebel, Knoblauch und Ingwer anbraten und Curry 1 Minute mitrösten.",
+            "Zutaten und Kokosmilch in die Pfanne geben.",
+            "12–15 Minuten garziehen lassen und mit Reis servieren."
+          ]
+        }
+      }
+    ]
+  };
+
+  const extractDishQuery = rawText => {
+    const cleaned = String(rawText || "").trim();
+    if (!cleaned) return null;
+
+    const lower = cleaned.toLowerCase();
+    const looksLikeQuestion =
+      /\?/.test(lower) ||
+      /^(what do i need to cook|what do i need for|how do i make|how to cook|recipe for|was brauche ich( für| zum)?|wie macht man|wie kocht man|rezept für)\b/i.test(lower);
+
+    const stripped = lower
+      .replace(/\?+/g, " ")
+      .replace(/\b(what do i need to cook|what do i need for|how do i make|how to cook|recipe for|was brauche ich( für| zum)?|wie macht man|wie kocht man|rezept für)\b/gi, " ")
+      .replace(/\b(a|an|the|ein|eine|einen|das|der|die)\b/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    for (const key of Object.keys(NAMED_DISH_RECIPES)) {
+      if (lower.includes(key) || stripped.includes(key)) {
+        return { key, label: key.charAt(0).toUpperCase() + key.slice(1), isKnown: true };
+      }
+    }
+
+    if (looksLikeQuestion && stripped) {
+      const words = stripped.split(/\s+/).filter(Boolean);
+      const dishLabel = words.slice(-2).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+      return { key: stripped, label: dishLabel || cleaned, isKnown: false };
+    }
+
     return null;
   };
 
@@ -392,8 +550,13 @@
   const updateTypedCount = () => {
     const el = $("selectedCount");
     if (!el) return;
-    const count = parseIngredients($("ingredientInput")?.value || "").length;
-    el.textContent = String(count);
+    const raw = String($("ingredientInput")?.value || "").trim();
+    if (!raw) {
+      el.textContent = "0";
+      return;
+    }
+    const dish = extractDishQuery(raw);
+    el.textContent = dish ? "1" : String(parseIngredients(raw).length);
   };
 
   const getFilteredRecipes = () => {
@@ -407,7 +570,6 @@
     }
 
     const searchText = String($("ingredientInput")?.value || "").trim().toLowerCase();
-    const tokens = parseIngredients(searchText).map(x => x.toLowerCase());
     const dietVal = $("diet")?.value || "all";
     const timeVal = $("time")?.value || "all";
     const catVal = $("cuisine")?.value || "all";
@@ -417,10 +579,74 @@
       if (timeVal !== "all" && Number(r.time || 0) > Number(timeVal)) return false;
       if (catVal !== "all" && r.cat !== catVal) return false;
 
-      const hay = `${recipeTitle(r)} ${(r.ingredients || []).join(" ")} ${r.cat || ""}`.toLowerCase();
-      if (tokens.length > 0 && !tokens.every(tok => hay.includes(tok))) return false;
+      if (searchText) {
+        const hay = `${recipeTitle(r)} ${(r.ingredients || []).join(" ")} ${r.cat || ""}`.toLowerCase();
+        const dish = extractDishQuery(searchText);
+        if (dish) {
+          return hay.includes(dish.key.toLowerCase()) || hay.includes(dish.label.toLowerCase());
+        }
+        const tokens = parseIngredients(searchText).map(x => x.toLowerCase());
+        if (tokens.length > 0 && !tokens.every(tok => hay.includes(tok))) return false;
+      }
       return true;
     });
+  };
+
+  const buildDishRecipes = (dishInfo, outLang, batchSize = 3) => {
+    const results = [];
+    if (dishInfo.isKnown && NAMED_DISH_RECIPES[dishInfo.key]) {
+      NAMED_DISH_RECIPES[dishInfo.key].slice(0, batchSize).forEach((tpl, idx) => {
+        results.push({
+          id: `dish_${Date.now()}_${idx}_${Math.floor(Math.random() * 1000)}`,
+          title: tpl.title[outLang] || tpl.title.en,
+          lang: outLang,
+          emoji: tpl.emoji,
+          time: tpl.time,
+          kcal: tpl.kcal,
+          cat: tpl.cat,
+          diet: [],
+          ingredients: tpl.ingredients[outLang] || tpl.ingredients.en,
+          steps: tpl.steps[outLang] || tpl.steps.en
+        });
+      });
+    }
+
+    let idx = results.length;
+    while (results.length < batchSize) {
+      const prof = INGREDIENT_PROFILES[idx % INGREDIENT_PROFILES.length];
+      const style = outLang === "de" ? prof.deStyle : prof.enStyle;
+      const baseIngs = outLang === "de"
+        ? [dishInfo.label, "Zwiebeln", "Knoblauch", "Brühe", "Olivenöl", "Salz & Pfeffer"]
+        : [dishInfo.label, "Onions", "Garlic", "Broth", "Olive oil", "Salt & pepper"];
+      const title = results.length === 0
+        ? `${dishInfo.label} (${outLang === "de" ? "Klassisch" : "Classic"})`
+        : `${dishInfo.label} — ${style}`;
+      results.push({
+        id: `dish_${Date.now()}_${idx}_${Math.floor(Math.random() * 1000)}`,
+        title,
+        lang: outLang,
+        emoji: prof.emoji,
+        time: 30 + idx * 10,
+        kcal: 480 + idx * 45,
+        cat: "Comfort",
+        diet: [],
+        ingredients: baseIngs,
+        steps: outLang === "de"
+          ? [
+              `Zutaten für ${dishInfo.label} vorbereiten und Zwiebeln sowie Knoblauch fein schneiden.`,
+              `${dishInfo.label} mit Zwiebeln und Knoblauch in Olivenöl anbraten.`,
+              `Mit Brühe ablöschen, garziehen lassen und mit Salz und Pfeffer abschmecken.`
+            ]
+          : [
+              `Prep the ingredients for ${dishInfo.label} and finely chop onions and garlic.`,
+              `Sear ${dishInfo.label} with onions and garlic in olive oil.`,
+              `Pour in broth, simmer until tender, and season with salt and pepper.`
+            ]
+      });
+      idx++;
+    }
+
+    return results;
   };
 
   const createRecipeFromIngredients = (rawText, variantIndex = 0) => {
@@ -511,7 +737,7 @@
     if (countEl) countEl.textContent = String(list.length);
 
     if (!list.length) {
-      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Gib oben deine eigenen Zutaten ein und klicke auf „Rezeptvorschläge anzeigen“." : "Type your own ingredients above and click Show recipe suggestions."}</div></div>`;
+      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Gib oben Zutaten oder ein Gericht (z. B. Gulasch) ein und klicke auf „Rezeptvorschläge anzeigen“." : "Enter ingredients or a dish (e.g. Gulasch) above and click Show recipe suggestions."}</div></div>`;
       return;
     }
 
@@ -593,13 +819,18 @@
 
   const generateBatchForSource = (source, batchSize = 3) => {
     const outLang = resolveOutputLang(source);
-    const createdList = [];
-    const baseOffset = state.customRecipes.length + state.generatedRecipes.length;
-
-    for (let i = 0; i < batchSize; i++) {
-      const rec = createRecipeFromIngredients(source, baseOffset + i);
-      if (rec) createdList.push(rec);
-    }
+    const dishInfo = extractDishQuery(source);
+    const createdList = dishInfo
+      ? buildDishRecipes(dishInfo, outLang, batchSize)
+      : (() => {
+          const list = [];
+          const baseOffset = state.customRecipes.length + state.generatedRecipes.length;
+          for (let i = 0; i < batchSize; i++) {
+            const rec = createRecipeFromIngredients(source, baseOffset + i);
+            if (rec) list.push(rec);
+          }
+          return list;
+        })();
 
     if (!createdList.length) return;
 
@@ -609,8 +840,8 @@
     renderRecipes();
     toast(
       outLang === "de"
-        ? `${createdList.length} Rezepte aus deinen Zutaten erstellt`
-        : `Created ${createdList.length} recipes from your ingredients`
+        ? `${createdList.length} Rezepte erstellt`
+        : `Created ${createdList.length} recipes`
     );
   };
 
@@ -621,7 +852,7 @@
 
     const source = String($("ingredientInput")?.value || "").trim();
     if (!source) {
-      toast(currentLang() === "de" ? "Bitte zuerst deine Zutaten eingeben." : "Please type your ingredients first.");
+      toast(currentLang() === "de" ? "Bitte zuerst Zutaten oder ein Gericht eingeben." : "Please enter ingredients or a dish first.");
       return;
     }
 
@@ -641,7 +872,7 @@
       t("scanTitle"),
       `
       <div class="field">
-        <div class="hint">${lang === "de" ? "Lade ein Foto hoch (oder gib deine Zutaten ein), um 3 passende Rezepte zu erstellen." : "Upload a photo (or type your ingredients) to generate 3 matching recipes."}</div>
+        <div class="hint">${lang === "de" ? "Lade ein Foto hoch (oder gib Zutaten ein), um 3 passende Rezepte zu erstellen." : "Upload a photo (or type your ingredients) to generate 3 matching recipes."}</div>
         <label>${lang === "de" ? "Foto / Datei auswählen" : "Choose photo / file"}
           <input id="scanFileInput" type="file" accept="image/*" capture="environment">
         </label>
@@ -765,8 +996,8 @@
     if (!SpeechRec) {
       const manual = window.prompt(
         lang === "de"
-          ? "Spracherkennung hier nicht verfügbar. Deine Zutaten eingeben:"
-          : "Voice recognition unavailable here. Type your ingredients:"
+          ? "Spracherkennung hier nicht verfügbar. Zutaten oder ein Gericht eingeben:"
+          : "Voice recognition unavailable here. Enter ingredients or a dish:"
       );
       if (manual && manual.trim()) {
         const inp = $("ingredientInput");
@@ -784,7 +1015,7 @@
       rec.lang = lang === "de" ? "de-DE" : "en-US";
       rec.interimResults = false;
       rec.maxAlternatives = 1;
-      toast(lang === "de" ? "🎤 Höre zu… Zutaten sprechen" : "🎤 Listening… speak ingredients");
+      toast(lang === "de" ? "🎤 Höre zu… Zutaten oder Gericht sprechen" : "🎤 Listening… speak ingredients or a dish");
       rec.onresult = ev => {
         const transcript = ev.results?.[0]?.[0]?.transcript || "";
         const inp = $("ingredientInput");
@@ -843,17 +1074,23 @@
       e.preventDefault();
       const source = String($("ingredientInput")?.value || "").trim();
       if (!source) {
-        toast(currentLang() === "de" ? "Bitte zuerst deine Zutaten eingeben." : "Please type your ingredients first.");
+        toast(currentLang() === "de" ? "Bitte zuerst Zutaten oder ein Gericht eingeben." : "Please enter ingredients or a dish first.");
         return;
       }
 
       const outLang = resolveOutputLang(source);
-      const createdList = [];
-      const baseOffset = state.customRecipes.length + state.generatedRecipes.length;
-      for (let i = 0; i < 3; i++) {
-        const rec = createRecipeFromIngredients(source, baseOffset + i);
-        if (rec) createdList.push(rec);
-      }
+      const dishInfo = extractDishQuery(source);
+      const createdList = dishInfo
+        ? buildDishRecipes(dishInfo, outLang, 3)
+        : (() => {
+            const list = [];
+            const baseOffset = state.customRecipes.length + state.generatedRecipes.length;
+            for (let i = 0; i < 3; i++) {
+              const rec = createRecipeFromIngredients(source, baseOffset + i);
+              if (rec) list.push(rec);
+            }
+            return list;
+          })();
 
       if (createdList.length) {
         state.generatedRecipes = [...createdList, ...state.generatedRecipes];
