@@ -35,6 +35,41 @@
           overflow-x: hidden !important;
         }
 
+        .tab { display: none !important; }
+        .tab.active { display: block !important; }
+
+        .modal {
+          display: none !important;
+          position: fixed !important;
+          inset: 0 !important;
+          z-index: 999 !important;
+          background: rgba(0, 0, 0, 0.78) !important;
+          align-items: center !important;
+          justify-content: center !important;
+          padding: 16px !important;
+        }
+        .modal.open { display: flex !important; }
+
+        .modal-card {
+          background: #11101b !important;
+          color: #ffffff !important;
+          border: 1.5px solid #ff4d7d !important;
+          border-radius: 16px !important;
+          padding: 16px !important;
+          max-width: 480px !important;
+          width: 100% !important;
+          max-height: 85vh !important;
+          overflow-y: auto !important;
+        }
+
+        .modal-head {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 10px !important;
+          margin-bottom: 12px !important;
+        }
+
         header, .topbar, .app-header {
           background-color: #09090f !important;
           border-bottom: 1.5px solid #2b1a36 !important;
@@ -75,14 +110,15 @@
           border-radius: 16px !important;
         }
 
-        #ingredientInput, input[type="text"], input[type="password"], select, textarea {
+        #ingredientInput, #shopInput, input[type="text"], input[type="number"], input[type="password"], select, textarea {
           background-color: #09090e !important;
           color: #ffffff !important;
           border: 1.5px solid #ff5c8a !important;
+          border-radius: 10px !important;
+          padding: 8px 10px !important;
           box-shadow: none !important;
         }
 
-        /* Hide pre-installed quick-select ingredient chips */
         #quickTags,
         [data-t="quickSelect"] {
           display: none !important;
@@ -139,6 +175,41 @@
           color: #ffffff !important;
           font-weight: 700 !important;
           border: none !important;
+        }
+
+        .mpd-row {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+          align-items: center;
+        }
+
+        .mpd-list {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .mpd-item-card {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 10px 12px;
+          border-radius: 12px;
+          background: rgba(13, 12, 20, 0.92);
+          border: 1px solid #2b263d;
+        }
+
+        .mpd-cancel-btn {
+          background: rgba(255, 59, 92, 0.2) !important;
+          color: #ff8ca1 !important;
+          border: 1px solid #ff4d7d !important;
+          border-radius: 8px !important;
+          padding: 6px 10px !important;
+          cursor: pointer !important;
+          font-size: 12px !important;
+          font-weight: 700 !important;
         }
 
         #bottomNav, .bottom-nav, nav.bottom {
@@ -206,10 +277,21 @@
     stepsLbl: ["Preparation", "Zubereitung", "Préparation", "Preparazione", "Hazırlanışı", "طريقة التحضير"],
     scanTitle: ["AI Scan", "KI-Scan", "Scan IA", "Scansione IA", "YZ Tarama", "مسح ذكي"],
     timerTitle: ["Timers", "Timer", "Minuteurs", "Timer", "Zamanlayıcı", "المؤقتات"],
+    shoppingTitle: ["Shopping List", "Einkaufsliste", "Liste de courses", "Lista della spesa", "Alışveriş Listesi", "قائمة التسوق"],
+    shopPh: ["Add item (e.g. milk, onions, 2 kg potatoes)", "Artikel eingeben (z. B. Milch, Zwiebeln, 2 kg Kartoffeln)", "Ajouter un article...", "Aggiungi articolo...", "Ürün ekleyin...", "أضف عنصراً..."],
+    copy: ["Copy", "Kopieren", "Copier", "Copia", "Kopyala", "نسخ"],
+    clearDone: ["Clear done", "Erledigte löschen", "Supprimer faits", "Rimuovi completati", "Tamamlananları sil", "حذف المكتمل"],
+    clear: ["Clear", "Leeren", "Effacer", "Svuota", "Temizle", "مسح"],
+    plannerTitle: ["Meal Plan", "Wochenplan", "Planning repas", "Piano pasti", "Yemek Planı", "خطة الوجبات"],
+    plannerDesc: ["Plan your meals and move ingredients to your shopping list.", "Plane deine Mahlzeiten und übertrage Zutaten auf die Einkaufsliste.", "Planifiez vos repas et envoyez les ingrédients vers la liste.", "Pianifica i pasti e invia gli ingredienti alla spesa.", "Öğünlerinizi planlayın ve malzemeleri listeye aktarın.", "خطط لوجباتك وانقل المكونات إلى قائمة التسوق."],
+    pantryTitle: ["Pantry", "Vorrat", "Garde-manger", "Dispensa", "Kiler", "المخزون"],
+    action: ["Action", "Aktion", "Action", "Azione", "İşlem", "إجراء"],
+    communityHint: ["Save your own cooking notes and tips.", "Speichere eigene Kochtipps und Notizen.", "Enregistrez vos notes et astuces de cuisine.", "Salva i tuoi appunti e consigli di cucina.", "Kendi pişirme notlarınızı ve ipuçlarınızı kaydedin.", "احفظ ملاحظاتك ونصائحك في الطبخ."],
     toShopping: ["To Shopping List", "Auf Einkaufsliste", "Vers liste de courses", "Alla lista spesa", "Alışveriş Listesine", "إلى قائمة التسوق"],
     add: ["Add", "Hinzufügen", "Ajouter", "Aggiungi", "Ekle", "إضافة"],
     item: ["Item", "Artikel", "Article", "Articolo", "Ürün", "العنصر"],
     qty: ["Qty", "Menge", "Qté", "Qtà", "Miktar", "الكمية"],
+    cat: ["Category", "Kategorie", "Catégorie", "Categoria", "Kategori", "الفئة"],
     addPantry: ["+ Add item", "+ Eintrag", "+ Ajouter", "+ Aggiungi", "+ Ekle", "+ إضافة"],
     addPost: ["+ New note", "+ Neue Notiz", "+ Nouvelle note", "+ Nuova nota", "+ Yeni not", "+ ملاحظة جديدة"],
     communityTitle: ["Kitchen Tips & Notes", "Küchentipps & Notizen", "Astuces et notes", "Consigli e note", "Mutfak İpuçları", "نصائح وملاحظات المطبخ"],
@@ -687,6 +769,320 @@
     };
   };
 
+  const addShoppingItem = (name, cat = "General") => {
+    const cleanName = String(name || "").trim();
+    if (!cleanName) return;
+    state.shopping.unshift({
+      id: `shop_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      name: cleanName,
+      cat: String(cat || "General").trim() || "General",
+      done: false
+    });
+    store.set("mpd_shopping", state.shopping);
+  };
+
+  const renderShoppingTab = () => {
+    const listEl = $("shoppingList");
+    if (!listEl) return;
+    const lang = currentLang();
+    listEl.className = "mpd-list";
+
+    if (!state.shopping.length) {
+      listEl.innerHTML = `<div class="hint">${lang === "de" ? "Noch keine Einträge auf der Einkaufsliste." : "No items on your shopping list yet."}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = state.shopping.map(it => `
+      <div class="mpd-item-card">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; flex:1;">
+          <input type="checkbox" data-shop-toggle="${it.id}" ${it.done ? "checked" : ""}>
+          <span style="${it.done ? "text-decoration:line-through; opacity:0.65;" : ""}">
+            <b>${it.name}</b> <small style="opacity:0.75;">[${it.cat}]</small>
+          </span>
+        </label>
+        <button type="button" class="mpd-cancel-btn" data-shop-del="${it.id}">${lang === "de" ? "Entfernen" : "Cancel"}</button>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll("[data-shop-toggle]").forEach(cb => {
+      cb.addEventListener("change", () => {
+        const id = cb.getAttribute("data-shop-toggle");
+        state.shopping = state.shopping.map(x => x.id === id ? { ...x, done: cb.checked } : x);
+        store.set("mpd_shopping", state.shopping);
+        renderShoppingTab();
+      });
+    });
+
+    listEl.querySelectorAll("[data-shop-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-shop-del");
+        state.shopping = state.shopping.filter(x => x.id !== id);
+        store.set("mpd_shopping", state.shopping);
+        renderShoppingTab();
+      });
+    });
+  };
+
+  const renderPlannerTab = () => {
+    const grid = $("week");
+    if (!grid) return;
+    const lang = currentLang();
+    const days = lang === "de"
+      ? ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+      : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const recs = allRecipes();
+    const recOptions = `<option value="">${lang === "de" ? "— Rezept wählen —" : "— Select recipe —"}</option>` +
+      recs.map(r => `<option value="${r.id}">${recipeTitle(r)}</option>`).join("");
+
+    grid.innerHTML = days.map(day => {
+      const assignedId = state.plan?.[day] || "";
+      const assigned = recs.find(x => x.id === assignedId);
+      return `
+        <div class="card" style="padding:12px; margin-bottom:10px;">
+          <div class="mpd-row" style="justify-content:space-between;">
+            <b>${day}</b>
+            ${assignedId ? `<button type="button" class="mpd-cancel-btn" data-plan-clear="${day}">${lang === "de" ? "Abbrechen" : "Cancel"}</button>` : ""}
+          </div>
+          <div class="mpd-row" style="margin-top:8px;">
+            <select data-plan-select="${day}" style="flex:1; min-width:160px;">${recOptions}</select>
+          </div>
+          ${assigned ? `<div class="hint" style="margin-top:6px;">${assigned.emoji || "🍽️"} ${recipeTitle(assigned)}</div>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    grid.querySelectorAll("[data-plan-select]").forEach(sel => {
+      const day = sel.getAttribute("data-plan-select");
+      sel.value = state.plan?.[day] || "";
+      sel.addEventListener("change", () => {
+        if (sel.value) state.plan[day] = sel.value;
+        else delete state.plan[day];
+        store.set("mpd_plan", state.plan);
+        renderPlannerTab();
+      });
+    });
+
+    grid.querySelectorAll("[data-plan-clear]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const day = btn.getAttribute("data-plan-clear");
+        delete state.plan[day];
+        store.set("mpd_plan", state.plan);
+        renderPlannerTab();
+      });
+    });
+  };
+
+  const openAddPantryModal = () => {
+    const lang = currentLang();
+    openModal(
+      t("addPantry"),
+      `
+      <div class="mpd-list">
+        <label>${t("item")}
+          <input id="mpdPanName" type="text" placeholder="${lang === "de" ? "z. B. Zwiebeln" : "e.g. Onions"}">
+        </label>
+        <label>${t("qty")}
+          <input id="mpdPanQty" type="text" placeholder="${lang === "de" ? "z. B. 500 g" : "e.g. 500 g"}">
+        </label>
+        <label>${t("cat")}
+          <input id="mpdPanCat" type="text" placeholder="${lang === "de" ? "z. B. Gemüse" : "e.g. Produce"}">
+        </label>
+        <div class="mpd-row" style="margin-top:6px;">
+          <button type="button" class="primary-btn" id="mpdPanSave">${t("add")}</button>
+          <button type="button" class="mpd-cancel-btn" id="mpdPanCancel">${lang === "de" ? "Abbrechen" : "Cancel"}</button>
+        </div>
+      </div>
+      `
+    );
+    $("mpdPanCancel")?.addEventListener("click", closeModal);
+    $("mpdPanSave")?.addEventListener("click", () => {
+      const name = String($("mpdPanName")?.value || "").trim();
+      const qty = String($("mpdPanQty")?.value || "1").trim() || "1";
+      const cat = String($("mpdPanCat")?.value || "General").trim() || "General";
+      if (!name) return;
+      state.pantry.unshift({ id: `pan_${Date.now()}`, name, qty, cat });
+      store.set("mpd_pantry", state.pantry);
+      closeModal();
+      renderPantryTab();
+      toast(lang === "de" ? `Hinzugefügt: ${name}` : `Added: ${name}`);
+    });
+  };
+
+  const renderPantryTab = () => {
+    const tbody = $("pantryList");
+    if (!tbody) return;
+    const lang = currentLang();
+
+    if (!state.pantry.length) {
+      tbody.innerHTML = `<tr><td colspan="4" class="hint">${lang === "de" ? "Noch keine Vorräte eingetragen." : "No pantry items added yet."}</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = state.pantry.map(p => `
+      <tr>
+        <td><b>${p.name}</b></td>
+        <td>${p.qty}</td>
+        <td>${p.cat}</td>
+        <td><button type="button" class="mpd-cancel-btn" data-pantry-del="${p.id}">${lang === "de" ? "Löschen" : "Cancel"}</button></td>
+      </tr>
+    `).join("");
+
+    tbody.querySelectorAll("[data-pantry-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-pantry-del");
+        state.pantry = state.pantry.filter(x => x.id !== id);
+        store.set("mpd_pantry", state.pantry);
+        renderPantryTab();
+      });
+    });
+  };
+
+  const openAddNoteModal = () => {
+    const lang = currentLang();
+    openModal(
+      t("addPost"),
+      `
+      <div class="mpd-list">
+        <label>${t("communityTitle")}
+          <textarea id="mpdNoteInput" rows="3" placeholder="${lang === "de" ? "Notiz oder Kochtipp eingeben..." : "Write a note or cooking tip..."}"></textarea>
+        </label>
+        <div class="mpd-row" style="margin-top:6px;">
+          <button type="button" class="primary-btn" id="mpdNoteSave">${t("add")}</button>
+          <button type="button" class="mpd-cancel-btn" id="mpdNoteCancel">${lang === "de" ? "Abbrechen" : "Cancel"}</button>
+        </div>
+      </div>
+      `
+    );
+    $("mpdNoteCancel")?.addEventListener("click", closeModal);
+    $("mpdNoteSave")?.addEventListener("click", () => {
+      const text = String($("mpdNoteInput")?.value || "").trim();
+      if (!text) return;
+      state.posts.unshift({ id: `note_${Date.now()}`, text });
+      store.set("mpd_posts", state.posts);
+      closeModal();
+      renderTipsTab();
+      toast(lang === "de" ? "Notiz gespeichert" : "Note saved");
+    });
+  };
+
+  const renderTipsTab = () => {
+    const box = $("posts");
+    if (!box) return;
+    const lang = currentLang();
+
+    if (!state.posts.length) {
+      box.innerHTML = `<div class="card"><div class="hint">${lang === "de" ? "Noch keine Notizen vorhanden." : "No notes yet."}</div></div>`;
+      return;
+    }
+
+    box.innerHTML = state.posts.map(n => `
+      <div class="mpd-item-card">
+        <span>${n.text}</span>
+        <button type="button" class="mpd-cancel-btn" data-note-del="${n.id}">${lang === "de" ? "Löschen" : "Cancel"}</button>
+      </div>
+    `).join("");
+
+    box.querySelectorAll("[data-note-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-note-del");
+        state.posts = state.posts.filter(x => x.id !== id);
+        store.set("mpd_posts", state.posts);
+        renderTipsTab();
+      });
+    });
+  };
+
+  const openCustomRecipeModal = () => {
+    const lang = currentLang();
+    openModal(
+      t("addCustomRecipe"),
+      `
+      <div class="mpd-list">
+        <label>${lang === "de" ? "Rezeptname" : "Recipe title"}
+          <input id="mpdCustTitle" type="text" placeholder="${lang === "de" ? "z. B. Omas Pfanne" : "e.g. Grandma's Skillet"}">
+        </label>
+        <label>${t("ingredientsLbl")}
+          <input id="mpdCustIngs" type="text" placeholder="${lang === "de" ? "z. B. Kartoffeln, Zwiebeln, Öl" : "e.g. Potatoes, onions, oil"}">
+        </label>
+        <label>${t("stepsLbl")}
+          <textarea id="mpdCustSteps" rows="3" placeholder="${lang === "de" ? "Schritte eingeben..." : "Enter preparation steps..."}"></textarea>
+        </label>
+        <div class="mpd-row" style="margin-top:6px;">
+          <button type="button" class="primary-btn" id="mpdCustSave">${t("add")}</button>
+          <button type="button" class="mpd-cancel-btn" id="mpdCustCancel">${lang === "de" ? "Abbrechen" : "Cancel"}</button>
+        </div>
+      </div>
+      `
+    );
+    $("mpdCustCancel")?.addEventListener("click", closeModal);
+    $("mpdCustSave")?.addEventListener("click", () => {
+      const title = String($("mpdCustTitle")?.value || "").trim();
+      if (!title) return;
+      const ings = parseIngredients($("mpdCustIngs")?.value || title);
+      const steps = String($("mpdCustSteps")?.value || "")
+        .split(/\n+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const rec = {
+        id: `cust_${Date.now()}`,
+        title,
+        lang: resolveOutputLang(`${title} ${ings.join(" ")}`),
+        emoji: "🍽️",
+        time: 25,
+        kcal: 450,
+        cat: "Quick & easy",
+        diet: [],
+        ingredients: ings,
+        steps: steps.length ? steps : [title]
+      };
+      state.customRecipes = [rec, ...state.customRecipes];
+      store.set(CUSTOM_RECIPES_KEY, state.customRecipes);
+      state.activeRecipeIds = [rec.id, ...(state.activeRecipeIds || [])];
+      closeModal();
+      renderRecipes();
+      toast(lang === "de" ? "Rezept hinzugefügt" : "Recipe added");
+    });
+  };
+
+  const openTimerModal = () => {
+    const lang = currentLang();
+    openModal(
+      t("timerTitle"),
+      `
+      <div class="mpd-list">
+        <div class="mpd-row">
+          <input id="mpdTimerMin" type="number" min="1" max="180" value="10" style="width:90px;">
+          <span>${lang === "de" ? "Minuten" : "minutes"}</span>
+          <button type="button" class="primary-btn" id="mpdTimerStart">${lang === "de" ? "Starten" : "Start"}</button>
+          <button type="button" class="mpd-cancel-btn" id="mpdTimerClose">${lang === "de" ? "Abbrechen" : "Cancel"}</button>
+        </div>
+        <div id="mpdTimerDisplay" style="font-size:24px; font-weight:800; margin-top:8px;">—</div>
+      </div>
+      `
+    );
+    let interval = null;
+    const stopTimer = () => { if (interval) clearInterval(interval); interval = null; };
+    $("mpdTimerClose")?.addEventListener("click", () => { stopTimer(); closeModal(); });
+    $("mpdTimerStart")?.addEventListener("click", () => {
+      stopTimer();
+      let sec = Math.max(1, Number($("mpdTimerMin")?.value || 10)) * 60;
+      const disp = $("mpdTimerDisplay");
+      const tick = () => {
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        if (disp) disp.textContent = `${m}:${s}`;
+        if (sec <= 0) {
+          stopTimer();
+          toast(lang === "de" ? "⏰ Timer abgelaufen!" : "⏰ Timer finished!");
+          return;
+        }
+        sec--;
+      };
+      tick();
+      interval = setInterval(tick, 1000);
+    });
+  };
+
   const applyTranslations = () => {
     const lang = currentLang();
     document.documentElement.lang = lang;
@@ -699,6 +1095,15 @@
       const k = el.getAttribute("data-t-ph");
       if (k) el.setAttribute("placeholder", t(k));
     });
+    const shopCat = $("shopCat");
+    if (shopCat) {
+      const prev = shopCat.value;
+      const cats = lang === "de"
+        ? ["Allgemein", "Gemüse", "Fleisch & Fisch", "Vorrat"]
+        : ["General", "Produce", "Meat & Fish", "Pantry"];
+      shopCat.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (prev && [...shopCat.options].some(o => o.value === prev)) shopCat.value = prev;
+    }
   };
 
   const populateFilters = () => {
@@ -778,7 +1183,7 @@
         openModal(
           `${rec.emoji || "🍳"} ${recipeTitle(rec)}`,
           `
-          <div class="field">
+          <div class="mpd-list">
             <div><b>${t("ingredientsLbl")}:</b> ${(rec.ingredients || []).join(", ")}</div>
             ${stepsHtml ? `<div><b>${t("stepsLbl")}:</b><ol style="margin:6px 0 0; padding-left:20px;">${stepsHtml}</ol></div>` : ""}
           </div>
@@ -786,6 +1191,16 @@
         );
       });
     });
+  };
+
+  const switchTab = target => {
+    document.body.setAttribute("data-tab", target);
+    document.querySelectorAll(".tab").forEach(sec => sec.classList.toggle("active", sec.id === `tab-${target}`));
+    renderBottomNav();
+    renderPlannerTab();
+    renderShoppingTab();
+    renderPantryTab();
+    renderTipsTab();
   };
 
   const renderBottomNav = () => {
@@ -806,12 +1221,7 @@
       </button>
     `).join("");
     nav.querySelectorAll("[data-tab-btn]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const target = btn.getAttribute("data-tab-btn");
-        document.body.setAttribute("data-tab", target);
-        document.querySelectorAll(".tab").forEach(sec => sec.classList.toggle("active", sec.id === `tab-${target}`));
-        renderBottomNav();
-      });
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab-btn")));
     });
   };
 
@@ -871,7 +1281,7 @@
     openModal(
       t("scanTitle"),
       `
-      <div class="field">
+      <div class="mpd-list">
         <div class="hint">${lang === "de" ? "Lade ein Foto hoch (oder gib Zutaten ein), um 3 passende Rezepte zu erstellen." : "Upload a photo (or type your ingredients) to generate 3 matching recipes."}</div>
         <label>${lang === "de" ? "Foto / Datei auswählen" : "Choose photo / file"}
           <input id="scanFileInput" type="file" accept="image/*" capture="environment">
@@ -885,11 +1295,16 @@
         <label>${t("geminiKeyLbl")}
           <input id="scanKeyInput" type="password" value="${savedKey}" placeholder="${t("geminiKeyPh")}">
         </label>
-        <button type="button" class="primary-btn" id="btnRunScan">${lang === "de" ? "3 Rezepte erstellen" : "Create 3 Recipes"}</button>
+        <div class="mpd-row">
+          <button type="button" class="primary-btn" id="btnRunScan">${lang === "de" ? "3 Rezepte erstellen" : "Create 3 Recipes"}</button>
+          <button type="button" class="mpd-cancel-btn" id="btnCancelScan">${lang === "de" ? "Abbrechen" : "Cancel"}</button>
+        </div>
         <div id="scanMsg" class="hint"></div>
       </div>
       `
     );
+
+    $("btnCancelScan")?.addEventListener("click", closeModal);
 
     $("scanFileInput")?.addEventListener("change", ev => {
       pickedFile = ev.target?.files?.[0] || null;
@@ -1106,6 +1521,95 @@
       }
     });
 
+    $("btnAddRecipe")?.addEventListener("click", e => {
+      e.preventDefault();
+      openCustomRecipeModal();
+    });
+    $("btnAskAi")?.addEventListener("click", e => {
+      e.preventDefault();
+      const q = window.prompt(
+        currentLang() === "de"
+          ? "Was möchtest du kochen oder fragen (z. B. Was brauche ich für Gulasch)?"
+          : "What do you want to cook or ask (e.g. What do I need to cook Gulasch)?"
+      );
+      if (q && q.trim()) {
+        if ($("ingredientInput")) $("ingredientInput").value = q.trim();
+        updateTypedCount();
+        generateBatchForSource(q.trim(), 3);
+      }
+    });
+
+    // Shopping tab controls (matched to index.html)
+    $("btnAddShop")?.addEventListener("click", e => {
+      e.preventDefault();
+      const name = String($("shopInput")?.value || "").trim();
+      const cat = String($("shopCat")?.value || "General").trim() || "General";
+      if (!name) return;
+      addShoppingItem(name, cat);
+      if ($("shopInput")) $("shopInput").value = "";
+      renderShoppingTab();
+    });
+    $("shopInput")?.addEventListener("keydown", ev => {
+      if (ev.key === "Enter" && !ev.isComposing) {
+        ev.preventDefault();
+        $("btnAddShop")?.click();
+      }
+    });
+    $("btnClearChecked")?.addEventListener("click", e => {
+      e.preventDefault();
+      state.shopping = state.shopping.filter(x => !x.done);
+      store.set("mpd_shopping", state.shopping);
+      renderShoppingTab();
+    });
+    $("btnCopyList")?.addEventListener("click", async e => {
+      e.preventDefault();
+      const txt = state.shopping.map(x => `${x.done ? "[x]" : "[ ]"} ${x.name} [${x.cat}]`).join("\n");
+      try {
+        await navigator.clipboard?.writeText(txt);
+        toast(currentLang() === "de" ? "Kopiert" : "Copied");
+      } catch {
+        toast(txt || "Empty");
+      }
+    });
+
+    // Planner tab controls (matched to index.html)
+    $("btnPlanToShop")?.addEventListener("click", e => {
+      e.preventDefault();
+      const recs = allRecipes();
+      Object.values(state.plan || {}).forEach(recId => {
+        const rec = recs.find(x => x.id === recId);
+        (rec?.ingredients || []).forEach(ing => addShoppingItem(ing, rec?.cat || "Plan"));
+      });
+      renderShoppingTab();
+      toast(currentLang() === "de" ? "Zutaten auf Einkaufsliste übertragen" : "Sent ingredients to shopping list");
+    });
+    $("btnClearPlan")?.addEventListener("click", e => {
+      e.preventDefault();
+      state.plan = {};
+      store.set("mpd_plan", state.plan);
+      renderPlannerTab();
+    });
+
+    // Pantry & Tips modal triggers (matched to index.html)
+    $("btnAddPantry")?.addEventListener("click", e => {
+      e.preventDefault();
+      openAddPantryModal();
+    });
+    $("btnAddPost")?.addEventListener("click", e => {
+      e.preventDefault();
+      openAddNoteModal();
+    });
+
+    $("btnTimer")?.addEventListener("click", e => {
+      e.preventDefault();
+      openTimerModal();
+    });
+    $("btnTheme")?.addEventListener("click", e => {
+      e.preventDefault();
+      document.documentElement.classList.toggle("dark");
+      toast(currentLang() === "de" ? "Ansicht aktualisiert" : "Theme toggled");
+    });
+
     $("btnScan")?.addEventListener("click", e => {
       e.preventDefault();
       openScanModal();
@@ -1132,6 +1636,10 @@
     updateTypedCount();
     renderRecipes();
     renderBottomNav();
+    renderPlannerTab();
+    renderShoppingTab();
+    renderPantryTab();
+    renderTipsTab();
   };
 
   document.addEventListener("DOMContentLoaded", () => {
