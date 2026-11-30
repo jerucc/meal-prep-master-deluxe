@@ -387,17 +387,6 @@
     geminiKeyPh: ["AIzaSy... (optional)", "AIzaSy... (optional)", "AIzaSy...", "AIzaSy...", "AIzaSy...", "AIzaSy..."]
   };
 
-  const GERMAN_WORDS = new Set([
-    "moehren", "möhren", "karotten", "zucchini", "aubergine", "champignons", "pilze",
-    "zwiebeln", "zwiebel", "knoblauch", "kartoffeln", "kartoffel", "tomaten", "tomate",
-    "spinat", "haehnchen", "hähnchen", "rindfleisch", "reis", "nudeln", "paprika",
-    "gurke", "brokkoli", "linsen", "bohnen", "kraeuter", "kräuter", "olivenoel",
-    "olivenöl", "pfeffer", "salz", "kaese", "käse", "milch", "eier", "butter",
-    "lauch", "sellerie", "sellery", "kuerbis", "kürbis", "minestrone", "gulasch",
-    "was", "brauche", "ich", "zum", "kochen", "fuer", "für", "rezept", "wie", "macht",
-    "man", "mit", "und"
-  ]);
-
   const currentLang = () => {
     const val = $("langSelect")?.value || store.get("mpd_lang") || "en";
     return LANGS.includes(val) ? val : "en";
@@ -410,13 +399,11 @@
     return Array.isArray(arr) ? (arr[langIdx()] ?? arr[0]) : key;
   };
 
-  const detectLang = text => {
-    const low = String(text || "").trim().toLowerCase();
-    if (!low) return currentLang();
-    if (/[äöüß]/.test(low)) return "de";
-    const tokens = low.replace(/[^\p{L}\s]+/gu, " ").split(/\s+/).filter(Boolean);
-    if (tokens.some(w => GERMAN_WORDS.has(w))) return "de";
-    return currentLang();
+  // Respects the selected UI language when set to English, French, Italian, Turkish, or Arabic;
+  // only uses German when German is selected in the UI.
+  const resolveOutputLang = () => {
+    const uiLang = currentLang();
+    return uiLang === "de" ? "de" : "en";
   };
 
   let toastTimer = null;
@@ -455,18 +442,20 @@
 
   const allRecipes = () => state.recipes;
 
-  const formatIngredientName = rawItem => {
+  const formatIngredientName = (rawItem, outLang = "en") => {
     const trimmed = String(rawItem || "").trim();
     if (!trimmed) return "";
     const low = trimmed.toLowerCase();
-    if (low === "kuerbis" || low === "kurbis") return "Kürbis";
-    if (low === "kaese" || low === "kase") return "Käse";
-    if (low === "haehnchen" || low === "hahnchen") return "Hähnchen";
-    if (low === "moehren" || low === "mohren") return "Möhren";
+    if (outLang === "de") {
+      if (low === "kuerbis" || low === "kurbis") return "Kürbis";
+      if (low === "kaese" || low === "kase") return "Käse";
+      if (low === "haehnchen" || low === "hahnchen") return "Hähnchen";
+      if (low === "moehren" || low === "mohren") return "Möhren";
+    }
     return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
   };
 
-  const parseIngredients = raw => {
+  const parseIngredients = (raw, outLang = resolveOutputLang()) => {
     const cleaned = String(raw || "").trim();
     if (!cleaned) return [];
 
@@ -486,7 +475,7 @@
 
     const seen = new Set();
     return expanded
-      .map(formatIngredientName)
+      .map(item => formatIngredientName(item, outLang))
       .filter(p => {
         if (!p) return false;
         const low = p.toLowerCase();
@@ -511,7 +500,7 @@
     const avoidStr = avoidTitles.length
       ? `Generate completely fresh, distinct recipes using different cooking techniques and ingredient highlights rather than repeating: ${avoidTitles.slice(-18).join(" | ")}.`
       : "";
-    const prompt = `Create ${count} distinct, realistic recipes in ${langLabel} using ingredients from: "${promptText}". Keep titles concise and focused on 1-3 specific ingredients per dish. ${avoidStr} Return valid JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":25,"kcal":450,"cat":"Quick & easy","ingredients":["..."],"steps":["..."]}]}`;
+    const prompt = `Create ${count} distinct, realistic recipes strictly in ${langLabel} using ingredients from: "${promptText}". Keep titles concise and focused on 1-3 specific ingredients per dish. ${avoidStr} Return valid JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":25,"kcal":450,"cat":"Quick & easy","ingredients":["..."],"steps":["..."]}]}`;
 
     try {
       const res = await fetch(
@@ -538,7 +527,7 @@
         time: Number(item.time) || 25,
         kcal: Number(item.kcal) || 450,
         cat: String(item.cat || "Quick & easy").trim(),
-        ingredients: Array.isArray(item.ingredients) && item.ingredients.length ? item.ingredients.map(String) : parseIngredients(promptText),
+        ingredients: Array.isArray(item.ingredients) && item.ingredients.length ? item.ingredients.map(String) : parseIngredients(promptText, outLang),
         steps: Array.isArray(item.steps) && item.steps.length ? item.steps.map(String) : []
       }));
     } catch {
@@ -547,7 +536,7 @@
   };
 
   const composeDiverseRecipes = (sourceText, outLang, batchSize = 3, startSeed = 0) => {
-    const items = parseIngredients(sourceText);
+    const items = parseIngredients(sourceText, outLang);
     const list = items.length ? items : [sourceText.trim()];
 
     const styles = outLang === "de"
@@ -610,7 +599,7 @@
       const fin = finishes[fIdx];
 
       const title = st.title(ingA, ingB, fin);
-      const uniqueKey = `${title.toLowerCase()}||${ingA.toLowerCase()}||${ingB.toLowerCase()}||${fin.toLowerCase()}`;
+      const uniqueKey = `${outLang}||${title.toLowerCase()}||${ingA.toLowerCase()}||${ingB.toLowerCase()}||${fin.toLowerCase()}`;
 
       if (state.seenKeys.has(uniqueKey)) {
         cursor++;
@@ -698,7 +687,7 @@
   };
 
   const generateRecipesForText = async (source, append = false) => {
-    const outLang = detectLang(source);
+    const outLang = resolveOutputLang();
     if (!append) {
       state.seenKeys.clear();
       state.seed = 0;
@@ -840,12 +829,13 @@
       if (key) store.set("mpd_gemini_key", key);
       else store.del("mpd_gemini_key");
 
+      const outLang = resolveOutputLang();
       const manual = String($("scanManualIngs")?.value || "").trim();
       const fileStem = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "";
-      const source = manual || fileStem || (capturedDataUrl ? (lang === "de" ? "Zutaten vom Foto" : "Photo ingredients") : "");
+      const source = manual || fileStem || (capturedDataUrl ? (outLang === "de" ? "Zutaten vom Foto" : "Photo ingredients") : "");
 
       if (!source && !pickedFile && !capturedDataUrl) {
-        if (msgEl) msgEl.textContent = lang === "de" ? "Bitte Bild wählen/aufnehmen oder Zutaten eingeben." : "Choose/capture an image or enter ingredients.";
+        if (msgEl) msgEl.textContent = outLang === "de" ? "Bitte Bild wählen/aufnehmen oder Zutaten eingeben." : "Choose/capture an image or enter ingredients.";
         return;
       }
 
@@ -860,7 +850,7 @@
 
       if (key && b64) {
         try {
-          if (msgEl) msgEl.textContent = lang === "de" ? "KI analysiert Foto…" : "AI analyzing photo…";
+          if (msgEl) msgEl.textContent = outLang === "de" ? "KI analysiert Foto…" : "AI analyzing photo…";
           const res = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
             {
@@ -870,7 +860,7 @@
                 contents: [{
                   parts: [
                     { inlineData: { mimeType: capturedDataUrl ? "image/jpeg" : (pickedFile?.type || "image/jpeg"), data: b64 } },
-                    { text: `Identify ingredients in this photo and create 3 distinct recipes in ${detectLang(source) === "de" ? "German" : "English"}. Return JSON: {"recipes":[{"title":"...","emoji":"🥗","time":20,"kcal":420,"cat":"Quick & easy","ingredients":["..."],"steps":["..."]}]}` }
+                    { text: `Identify ingredients in this photo and create 3 distinct recipes strictly in ${outLang === "de" ? "German" : "English"}. Return JSON: {"recipes":[{"title":"...","emoji":"🥗","time":20,"kcal":420,"cat":"Quick & easy","ingredients":["..."],"steps":["..."]}]}` }
                   ]
                 }]
               })
@@ -889,7 +879,7 @@
               time: Number(item.time) || 20,
               kcal: Number(item.kcal) || 420,
               cat: item.cat || "Quick & easy",
-              ingredients: Array.isArray(item.ingredients) ? item.ingredients : parseIngredients(source),
+              ingredients: Array.isArray(item.ingredients) ? item.ingredients : parseIngredients(source, outLang),
               steps: Array.isArray(item.steps) ? item.steps : []
             }));
             state.recipes = list;
@@ -908,7 +898,6 @@
     });
   };
 
-  // Places a prominent AI Scan card right inside the dashboard hero area
   const mountDashboardScanBanner = () => {
     const hero = document.querySelector("#tab-recipes .hero, #tab-recipes .hero-card, #tab-recipes .search-hero, #tab-recipes .card");
     if (!hero) return;
