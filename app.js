@@ -263,6 +263,99 @@
     eggplant: { en: "Eggplant", de: "Aubergine", fr: "Aubergine", it: "Melanzana", tr: "Patlıcan", ar: "باذنجان" }
   };
 
+  const VARIETY_CONCEPTS = [
+    {
+      emoji: "🍗",
+      cat: "Quick & easy",
+      time: 24,
+      kcal: 540,
+      title: { en: "Garlic Herb Chicken & Rice Bowl", de: "Knoblauch-Kräuter-Hähnchen mit Reis" },
+      ingredients: {
+        en: ["Chicken", "Rice", "Garlic", "Lemon", "Olive oil"],
+        de: ["Hähnchen", "Reis", "Knoblauch", "Zitrone", "Olivenöl"]
+      },
+      steps: {
+        en: ["Cook rice until tender and fluff with a fork.", "Pan-sear seasoned chicken with garlic and olive oil until golden.", "Finish with fresh lemon juice and herbs over the rice."],
+        de: ["Reis gar kochen und auflockern.", "Gewürztes Hähnchen mit Knoblauch und Olivenöl goldbraun anbraten.", "Mit frischem Zitronensaft und Kräutern über dem Reis anrichten."]
+      }
+    },
+    {
+      emoji: "🍝",
+      cat: "Italian",
+      time: 18,
+      kcal: 495,
+      title: { en: "Roasted Tomato & Garlic Pasta", de: "Geröstete Tomaten-Knoblauch-Pasta" },
+      ingredients: {
+        en: ["Pasta", "Tomatoes", "Garlic", "Basil", "Olive oil"],
+        de: ["Nudeln", "Tomaten", "Knoblauch", "Basilikum", "Olivenöl"]
+      },
+      steps: {
+        en: ["Boil pasta in salted water until al dente, saving a splash of cooking water.", "Sauté halved tomatoes and sliced garlic in olive oil until jammy.", "Toss pasta into the tomato pan with basil and season well."],
+        de: ["Nudeln in Salzwasser bissfest kochen und etwas Kochwasser aufheben.", "Tomaten und Knoblauch in Olivenöl anschmoren, bis eine sämige Soße entsteht.", "Nudeln mit Basilikum unterheben und abschmecken."]
+      }
+    },
+    {
+      emoji: "🥢",
+      cat: "Asian",
+      time: 20,
+      kcal: 465,
+      title: { en: "Ginger Soy Tofu & Broccoli Stir-Fry", de: "Ingwer-Soja-Tofu mit Brokkoli" },
+      ingredients: {
+        en: ["Tofu", "Broccoli", "Ginger", "Soy sauce", "Rice"],
+        de: ["Tofu", "Brokkoli", "Ingwer", "Sojasoße", "Reis"]
+      },
+      steps: {
+        en: ["Crisp cubed tofu in a hot pan, then set aside.", "Stir-fry broccoli florets and grated ginger for 3 minutes.", "Return tofu with soy sauce, toss to coat, and serve over warm grains."],
+        de: ["Gewürfelten Tofu in einer heißen Pfanne knusprig anbraten und beiseitestellen.", "Brokkoliröschen und geriebenen Ingwer 3 Minuten knackig anbraten.", "Tofu mit Sojasoße zugeben, kurz schwenken und warm servieren."]
+      }
+    },
+    {
+      emoji: "🍠",
+      cat: "Mediterranean",
+      time: 28,
+      kcal: 450,
+      title: { en: "Smoky Lentil & Sweet Potato Bake", de: "Linsen-Süßkartoffel-Pfanne mit Kräutern" },
+      ingredients: {
+        en: ["Lentils", "Sweet potato", "Onion", "Bell pepper", "Olive oil"],
+        de: ["Linsen", "Süßkartoffel", "Zwiebel", "Paprika", "Olivenöl"]
+      },
+      steps: {
+        en: ["Dice sweet potato, bell pepper, and onion, then sauté in olive oil.", "Add cooked or rinsed lentils and simmer gently for 10 minutes.", "Season with salt, pepper, and smoked paprika before serving."],
+        de: ["Süßkartoffel, Paprika und Zwiebel würfeln und in Olivenöl anbraten.", "Linsen zugeben und ca. 10 Minuten sanft durchziehen lassen.", "Mit Salz, Pfeffer und edelsüßem Paprika abschmecken."]
+      }
+    },
+    {
+      emoji: "🐟",
+      cat: "Mediterranean",
+      time: 22,
+      kcal: 515,
+      title: { en: "Lemon Dill Salmon & Asparagus Pan", de: "Zitronen-Lachs mit Spargel & Kräutern" },
+      ingredients: {
+        en: ["Salmon", "Asparagus", "Lemon", "Garlic", "Olive oil"],
+        de: ["Lachs", "Spargel", "Zitrone", "Knoblauch", "Olivenöl"]
+      },
+      steps: {
+        en: ["Trim asparagus and sear in a pan with olive oil and garlic for 4 minutes.", "Place salmon fillets in the pan and cook until flaky.", "Squeeze fresh lemon juice over the top and serve immediately."],
+        de: ["Spargel kürzen und in Olivenöl mit Knoblauch ca. 4 Minuten anbraten.", "Lachsfilets in die Pfanne legen und gar ziehen lassen.", "Mit frischem Zitronensaft beträufeln und sofort servieren."]
+      }
+    },
+    {
+      emoji: "🥗",
+      cat: "Quick & easy",
+      time: 15,
+      kcal: 385,
+      title: { en: "Mediterranean Chickpea & Spinach Skillet", de: "Kichererbsen-Spinat-Pfanne mit Zitrone" },
+      ingredients: {
+        en: ["Chickpeas", "Spinach", "Cucumber", "Lemon", "Olive oil"],
+        de: ["Kichererbsen", "Spinat", "Gurke", "Zitrone", "Olivenöl"]
+      },
+      steps: {
+        en: ["Warm chickpeas in olive oil for 4–5 minutes until lightly crisp.", "Fold in fresh spinach until wilted, then add diced cucumber.", "Brighten with lemon juice, salt, and pepper and serve."],
+        de: ["Kichererbsen in Olivenöl 4–5 Minuten leicht anrösten.", "Spinat unterheben, bis er zusammenfällt, und Gurkenwürfel untermischen.", "Mit Zitronensaft, Salz und Pfeffer abschmecken und servieren."]
+      }
+    }
+  ];
+
   const currentLang = () => {
     const sel = $("langSelect");
     const val = sel?.value || store.get("mpd_lang") || document.documentElement.lang || "en";
@@ -382,6 +475,7 @@
     selectedIngs: new Set(store.get("mpd_selected_ings", []) || []),
     generatedRecipes: store.get(GENERATED_POOL_KEY, []) || [],
     customRecipes: store.get("mpd_custom_recipes", []) || [],
+    activeRecipeIds: null,
     plan: store.get("mpd_plan", {}) || {},
     shopping: store.get("mpd_shopping", []) || [],
     pantry: store.get("mpd_pantry", [{ id: "p1", name: "Olive oil", qty: "500 ml", cat: "Pantry" }]) || [],
@@ -409,13 +503,19 @@
   };
 
   const getFilteredRecipes = () => {
+    const all = allRecipes();
+    if (Array.isArray(state.activeRecipeIds)) {
+      const idSet = new Set(state.activeRecipeIds);
+      return all.filter(r => idSet.has(r.id));
+    }
+
     const searchText = String($("ingredientInput")?.value || "").trim().toLowerCase();
     const tokens = parseIngredients(searchText).map(x => x.toLowerCase());
     const dietVal = $("diet")?.value || "all";
     const timeVal = $("time")?.value || "all";
     const catVal = $("cuisine")?.value || "all";
 
-    return allRecipes().filter(r => {
+    return all.filter(r => {
       if (dietVal !== "all" && !(r.diet || []).includes(dietVal)) return false;
       if (timeVal !== "all" && Number(r.time || 0) > Number(timeVal)) return false;
       if (catVal !== "all" && r.cat !== catVal) return false;
@@ -431,8 +531,8 @@
     const items = parseIngredients(rawText);
     if (!items.length) return null;
     const lang = currentLang();
-    const stylesDe = ["Pfanne", "Gemüse-Pfanne", "Genießer-Bowl", "Ofen-Blech"];
-    const stylesEn = ["Skillet", "Veggie Pan", "Savory Bowl", "Sheet Pan"];
+    const stylesDe = ["Pfanne", "Kräuter-Bowl", "Ofen-Blech", "Wok-Gericht"];
+    const stylesEn = ["Skillet", "Herb Bowl", "Sheet Pan", "Pan Toss"];
     const suffix = lang === "de"
       ? stylesDe[variantIndex % stylesDe.length]
       : stylesEn[variantIndex % stylesEn.length];
@@ -462,6 +562,28 @@
             `Heat olive oil in a pan and cook ${mainList} over medium-high heat until tender and flavorful.`,
             `Season with salt, pepper, and herbs, then serve warm.`
           ]
+    };
+  };
+
+  const buildNextVarietyRecipe = index => {
+    const lang = currentLang();
+    const concept = VARIETY_CONCEPTS[index % VARIETY_CONCEPTS.length];
+    const cycle = Math.floor(index / VARIETY_CONCEPTS.length);
+    const baseTitle = concept.title[lang] || concept.title.en;
+    const title = cycle > 0 ? `${baseTitle} (${lang === "de" ? "Variante" : "Twist"} ${cycle + 1})` : baseTitle;
+    const ings = concept.ingredients[lang] || concept.ingredients.en;
+    const steps = concept.steps[lang] || concept.steps.en;
+
+    return {
+      id: `gen_${Date.now()}_${index}_${Math.floor(Math.random() * 1000)}`,
+      title,
+      emoji: concept.emoji,
+      time: concept.time + (cycle % 3) * 3,
+      kcal: concept.kcal + (cycle % 4) * 20,
+      cat: concept.cat,
+      diet: [],
+      ingredients: ings,
+      steps
     };
   };
 
@@ -524,6 +646,7 @@
       btn.addEventListener("click", () => {
         const key = btn.getAttribute("data-ing");
         if (!key) return;
+        state.activeRecipeIds = null;
         if (state.selectedIngs.has(key)) state.selectedIngs.delete(key);
         else state.selectedIngs.add(key);
         store.set("mpd_selected_ings", [...state.selectedIngs]);
@@ -569,6 +692,9 @@
         const id = btn.getAttribute("data-del");
         state.generatedRecipes = state.generatedRecipes.filter(x => x.id !== id);
         state.customRecipes = state.customRecipes.filter(x => x.id !== id);
+        if (Array.isArray(state.activeRecipeIds)) {
+          state.activeRecipeIds = state.activeRecipeIds.filter(x => x !== id);
+        }
         store.set(GENERATED_POOL_KEY, state.generatedRecipes);
         store.set("mpd_custom_recipes", state.customRecipes);
         renderRecipes();
@@ -633,22 +759,20 @@
     const source = raw || chipLabels.join(", ");
 
     if (!source) {
+      state.activeRecipeIds = null;
       renderRecipes();
       return;
     }
+
+    if ($("diet")) $("diet").value = "all";
+    if ($("time")) $("time").value = "all";
+    if ($("cuisine")) $("cuisine").value = "all";
 
     const created = createRecipeFromIngredients(source, state.customRecipes.length);
     if (created) {
       state.customRecipes.unshift(created);
       store.set("mpd_custom_recipes", state.customRecipes);
-      if ($("diet")) $("diet").value = "all";
-      if ($("time")) $("time").value = "all";
-      if ($("cuisine")) $("cuisine").value = "all";
-      if (searchInp) searchInp.value = "";
-      state.selectedIngs.clear();
-      store.set("mpd_selected_ings", []);
-      updateSelectedCount();
-      renderQuickTags();
+      state.activeRecipeIds = [created.id];
       renderRecipes();
       toast(currentLang() === "de" ? `Erstellt: ${recipeTitle(created)}` : `Created: ${recipeTitle(created)}`);
     } else {
@@ -692,9 +816,7 @@
         if (rec) {
           state.customRecipes.unshift(rec);
           store.set("mpd_custom_recipes", state.customRecipes);
-          if ($("ingredientInput")) $("ingredientInput").value = "";
-          state.selectedIngs.clear();
-          renderQuickTags();
+          state.activeRecipeIds = [rec.id];
           renderRecipes();
           closeModal();
           toast(lang === "de" ? `Rezept erstellt: ${recipeTitle(rec)}` : `Recipe created: ${recipeTitle(rec)}`);
@@ -728,7 +850,7 @@
         const json = await res.json();
         const txt = String(json?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json|```/gi, "").trim();
         const parsed = JSON.parse(txt);
-        state.customRecipes.unshift({
+        const aiRec = {
           id: `ai_${Date.now()}`,
           title: parsed.title || `${baseName} ${lang === "de" ? "Pfanne" : "Skillet"}`,
           emoji: "🥗",
@@ -738,11 +860,10 @@
           diet: [],
           ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [baseName],
           steps: Array.isArray(parsed.steps) ? parsed.steps : []
-        });
+        };
+        state.customRecipes.unshift(aiRec);
         store.set("mpd_custom_recipes", state.customRecipes);
-        if ($("ingredientInput")) $("ingredientInput").value = "";
-        state.selectedIngs.clear();
-        renderQuickTags();
+        state.activeRecipeIds = [aiRec.id];
         renderRecipes();
         closeModal();
       } catch {
@@ -750,6 +871,7 @@
         if (fallback) {
           state.customRecipes.unshift(fallback);
           store.set("mpd_custom_recipes", state.customRecipes);
+          state.activeRecipeIds = [fallback.id];
           renderRecipes();
           closeModal();
         }
@@ -764,7 +886,10 @@
     });
     $("btnCloseModal")?.addEventListener("click", closeModal);
     $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
-    $("ingredientInput")?.addEventListener("input", renderRecipes);
+    $("ingredientInput")?.addEventListener("input", () => {
+      state.activeRecipeIds = null;
+      renderRecipes();
+    });
     $("ingredientInput")?.addEventListener("keydown", ev => {
       if (ev.key === "Enter" && !ev.isComposing) {
         ev.preventDefault();
@@ -775,52 +900,44 @@
       e.preventDefault();
       generateFromCurrentPrompt();
     });
-    $("diet")?.addEventListener("change", renderRecipes);
-    $("time")?.addEventListener("change", renderRecipes);
-    $("cuisine")?.addEventListener("change", renderRecipes);
+    $("diet")?.addEventListener("change", () => {
+      state.activeRecipeIds = null;
+      renderRecipes();
+    });
+    $("time")?.addEventListener("change", () => {
+      state.activeRecipeIds = null;
+      renderRecipes();
+    });
+    $("cuisine")?.addEventListener("change", () => {
+      state.activeRecipeIds = null;
+      renderRecipes();
+    });
 
     $("btnGenerateMore")?.addEventListener("click", () => {
       const searchInp = $("ingredientInput");
       const typed = String(searchInp?.value || "").trim();
       const chipLabels = [...state.selectedIngs].map(k => localizeIng(k));
       const activeSource = typed || chipLabels.join(", ");
-
-      if (searchInp) searchInp.value = "";
-      state.selectedIngs.clear();
-      store.set("mpd_selected_ings", []);
-      updateSelectedCount();
-      renderQuickTags();
-
       const lang = currentLang();
-      const createdFromInput = activeSource
-        ? createRecipeFromIngredients(activeSource, state.generatedRecipes.length)
-        : null;
 
-      if (createdFromInput) {
-        state.generatedRecipes.unshift(createdFromInput);
-        store.set(GENERATED_POOL_KEY, state.generatedRecipes);
-        renderRecipes();
-        toast(lang === "de" ? `Erstellt: ${recipeTitle(createdFromInput)}` : `Created: ${recipeTitle(createdFromInput)}`);
-        return;
+      if (activeSource) {
+        const createdFromInput = createRecipeFromIngredients(activeSource, state.generatedRecipes.length);
+        if (createdFromInput) {
+          state.generatedRecipes.unshift(createdFromInput);
+          store.set(GENERATED_POOL_KEY, state.generatedRecipes);
+          state.activeRecipeIds = [createdFromInput.id];
+          renderRecipes();
+          toast(lang === "de" ? `Erstellt: ${recipeTitle(createdFromInput)}` : `Created: ${recipeTitle(createdFromInput)}`);
+          return;
+        }
       }
 
-      const n = state.generatedRecipes.length + 1;
-      state.generatedRecipes.unshift({
-        id: `gen_${Date.now()}_${n}`,
-        title: lang === "de" ? `Frische Gemüse-Pfanne #${n}` : `Fresh Veggie Skillet #${n}`,
-        emoji: "🥘",
-        time: 20,
-        kcal: 450,
-        cat: "Quick & easy",
-        diet: ["Vegetarian"],
-        ingredients: lang === "de" ? ["Paprika", "Karotten", "Zwiebel", "Knoblauch"] : ["Bell pepper", "Carrots", "Onion", "Garlic"],
-        steps: lang === "de"
-          ? ["Gemüse schneiden und in Olivenöl anbraten.", "Mit Gewürzen abschmecken und heiß servieren."]
-          : ["Chop vegetables and sauté in olive oil.", "Season well and serve hot."]
-      });
+      const genRec = buildNextVarietyRecipe(state.generatedRecipes.length);
+      state.generatedRecipes.unshift(genRec);
       store.set(GENERATED_POOL_KEY, state.generatedRecipes);
+      state.activeRecipeIds = [genRec.id];
       renderRecipes();
-      toast(lang === "de" ? "Neues Rezept generiert" : "Generated new recipe");
+      toast(lang === "de" ? `Neu: ${recipeTitle(genRec)}` : `New: ${recipeTitle(genRec)}`);
     });
 
     $("btnScan")?.addEventListener("click", openScanModal);
