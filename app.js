@@ -214,7 +214,11 @@
     ingPh: ["Enter ingredients (e.g. pasta, tomatoes)", "Zutaten eingeben (z. B. Nudeln, Tomaten)", "Entrez des ingrédients (ex. pâtes, tomates)", "Inserisci ingredienti (es. pasta, pomodori)", "Malzemeleri girin (ör. makarna, domates)", "أدخل المكونات (مثال: معكرونة، طماطم)"],
     quickSelect: ["QUICK SELECT INGREDIENTS:", "ZUTATEN SCHNELL WÄHLEN:", "SÉLECTION RAPIDE D'INGRÉDIENTS :", "SELEZIONE RAPIDA INGREDIENTI:", "HIZLI MALZEME SEÇİMİ:", "اختيار سريع للمكونات:"],
     suggestBtn: ["Show recipe suggestions", "Rezeptvorschläge anzeigen", "Voir des suggestions de recettes", "Mostra suggerimenti ricette", "Tarif önerilerini göster", "عرض اقتراحات الوصفات"],
+    dietLabel: ["Diet", "Ernährung", "Régime", "Dieta", "Diyet", "النظام الغذائي"],
+    timeLabel: ["Max time", "Max. Zeit", "Temps max.", "Tempo max.", "Maks. süre", "الحد الأقصى للوقت"],
+    catLabel: ["Category", "Kategorie", "Catégorie", "Categoria", "Kategori", "الفئة"],
     recipesTitle: ["Recipes & desserts", "Rezepte & Desserts", "Recettes et desserts", "Ricette e dolci", "Tarifler ve tatlılar", "وصفات وحلويات"],
+    askAiBtn: ["🤖 Ask AI", "🤖 KI fragen", "🤖 Demander à l'IA", "🤖 Chiedi all'IA", "🤖 Yapay Zekaya Sor", "🤖 اسأل الذكاء"],
     generateMore: ["⚡ Generate More", "⚡ Mehr generieren", "⚡ Générer plus", "⚡ Genera altre", "⚡ Daha fazla üret", "⚡ توليد المزيد"],
     addCustomRecipe: ["+ Custom recipe", "+ Eigenes Rezept", "+ Recette perso", "+ Ricetta personale", "+ Özel tarif", "+ وصفة مخصصة"],
     detailsCook: ["Details & cook", "Details & kochen", "Détails et cuisiner", "Dettagli e cucina", "Detaylar ve pişir", "التفاصيل والطهي"],
@@ -593,23 +597,33 @@
   };
 
   const generateFromCurrentPrompt = () => {
-    if ($("diet")) $("diet").value = "all";
-    if ($("time")) $("time").value = "all";
-    if ($("cuisine")) $("cuisine").value = "all";
-
-    const raw = String($("ingredientInput")?.value || "").trim();
+    const searchInp = $("ingredientInput");
+    const raw = String(searchInp?.value || "").trim();
     const chipLabels = [...state.selectedIngs].map(k => localizeIng(k));
     const source = raw || chipLabels.join(", ");
 
-    if (source && getFilteredRecipes().length === 0) {
-      const created = createRecipeFromInputText(source);
-      if (created) {
-        state.customRecipes.unshift(created);
-        store.set("mpd_custom_recipes", state.customRecipes);
-        toast(currentLang() === "de" ? `Erstellt: ${recipeTitle(created)}` : `Created: ${recipeTitle(created)}`);
-      }
+    if (!source) {
+      renderRecipes();
+      return;
     }
-    renderRecipes();
+
+    const created = createRecipeFromInputText(source);
+    if (created) {
+      state.customRecipes.unshift(created);
+      store.set("mpd_custom_recipes", state.customRecipes);
+      if ($("diet")) $("diet").value = "all";
+      if ($("time")) $("time").value = "all";
+      if ($("cuisine")) $("cuisine").value = "all";
+      if (searchInp) searchInp.value = "";
+      state.selectedIngs.clear();
+      store.set("mpd_selected_ings", []);
+      updateSelectedCount();
+      renderQuickTags();
+      renderRecipes();
+      toast(currentLang() === "de" ? `Erstellt: ${recipeTitle(created)}` : `Created: ${recipeTitle(created)}`);
+    } else {
+      renderRecipes();
+    }
   };
 
   const openScanModal = () => {
