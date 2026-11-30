@@ -359,6 +359,60 @@
     }
   ];
 
+  const INGREDIENT_PROFILES = [
+    {
+      emoji: "🍳",
+      enStyle: "Herb Pan-Roast",
+      deStyle: "Kräuter-Röstpfanne",
+      enAdd: ["Fresh herbs", "Lemon zest", "Olive oil"],
+      deAdd: ["Frische Kräuter", "Zitronenschale", "Olivenöl"],
+      enSteps: (list, extras) => [
+        `Prep ${list} and slice evenly so everything cooks at a steady pace.`,
+        `Sear ${list} in olive oil until browned, then fold in ${extras} for aroma.`,
+        `Season to taste and serve warm straight from the pan.`
+      ],
+      deSteps: (list, extras) => [
+        `${list} putzen und gleichmäßig schneiden, damit alles gleichmäßig gart.`,
+        `${list} in Olivenöl anrösten und ${extras} für mehr Aroma unterheben.`,
+        `Nach Geschmack würzen und heiß aus der Pfanne servieren.`
+      ]
+    },
+    {
+      emoji: "🍲",
+      enStyle: "Savory Simmer Bowl",
+      deStyle: "Herzhafte Schmorgemüse-Bowl",
+      enAdd: ["Vegetable broth", "Thyme", "Black pepper"],
+      deAdd: ["Gemüsebrühe", "Thymian", "Schwarzer Pfeffer"],
+      enSteps: (list, extras) => [
+        `Chop ${list} and sweat gently with a splash of oil for 4 minutes.`,
+        `Deglaze with ${extras} and simmer until tender and glossy.`,
+        `Spoon into bowls and finish with cracked pepper.`
+      ],
+      deSteps: (list, extras) => [
+        `${list} zerkleinern und mit wenig Öl ca. 4 Minuten anschwitzen.`,
+        `Mit ${extras} ablöschen und sanft gar ziehen lassen.`,
+        `In Schalen anrichten und mit frisch gemahlenem Pfeffer abschmecken.`
+      ]
+    },
+    {
+      emoji: "🔥",
+      enStyle: "Charred Garlic Toss",
+      deStyle: "Knoblauch-Schwenkpfanne",
+      enAdd: ["Garlic cloves", "Chili flakes", "Parsley"],
+      deAdd: ["Knoblauchzehen", "Chiliflocken", "Petersilie"],
+      enSteps: (list, extras) => [
+        `Cut ${list} into bite-sized pieces and heat a wide skillet over high heat.`,
+        `Toss ${list} with ${extras} until lightly charred on the edges.`,
+        `Remove from heat, adjust salt, and serve immediately.`
+      ],
+      deSteps: (list, extras) => [
+        `${list} mundgerecht schneiden und eine weite Pfanne stark erhitzen.`,
+        `${list} mit ${extras} schwenken, bis leichte Röststellen entstehen.`,
+        `Von der Hitze nehmen, mit Salz abschmecken und sofort servieren.`
+      ]
+    }
+  ];
+
   const currentLang = () => {
     const sel = $("langSelect");
     const val = sel?.value || store.get("mpd_lang") || document.documentElement.lang || "en";
@@ -535,37 +589,38 @@
     const items = parseIngredients(rawText);
     if (!items.length) return null;
     const lang = currentLang();
-    const stylesDe = ["Pfanne", "Kräuter-Bowl", "Ofen-Blech", "Wok-Gericht"];
-    const stylesEn = ["Skillet", "Herb Bowl", "Sheet Pan", "Pan Toss"];
-    const suffix = lang === "de"
-      ? stylesDe[variantIndex % stylesDe.length]
-      : stylesEn[variantIndex % stylesEn.length];
+    const prof = INGREDIENT_PROFILES[variantIndex % INGREDIENT_PROFILES.length];
+    const round = Math.floor(variantIndex / INGREDIENT_PROFILES.length);
 
-    const mainList = items.join(", ");
-    const title = `${mainList} — ${suffix}`;
-    const basics = lang === "de" ? ["Olivenöl", "Salz & Pfeffer"] : ["Olive oil", "Salt & pepper"];
-    const ingredients = [...items, ...basics.filter(b => !items.some(i => i.toLowerCase() === b.toLowerCase()))];
+    const styleName = lang === "de" ? prof.deStyle : prof.enStyle;
+    const extraList = lang === "de" ? prof.deAdd : prof.enAdd;
+    const rotatedItems = items.map((_, i) => items[(i + round) % items.length]);
+    const leadItem = rotatedItems[0];
+    const mainList = rotatedItems.join(", ");
+    const extrasText = extraList.join(", ");
+    const title = round > 0
+      ? `${leadItem} — ${styleName} (${round + 1})`
+      : `${leadItem} — ${styleName}`;
+
+    const mergedIngs = [...rotatedItems];
+    extraList.forEach(ex => {
+      if (!mergedIngs.some(i => i.toLowerCase() === ex.toLowerCase())) {
+        mergedIngs.push(ex);
+      }
+    });
 
     return {
       id: `ing_${Date.now()}_${variantIndex}_${Math.floor(Math.random() * 1000)}`,
       title,
-      emoji: "🍳",
-      time: 20 + (variantIndex % 3) * 5,
-      kcal: 440 + (variantIndex % 3) * 35,
+      emoji: prof.emoji,
+      time: 18 + (variantIndex % 4) * 4,
+      kcal: 410 + (variantIndex % 5) * 25,
       cat: "Quick & easy",
       diet: [],
-      ingredients,
+      ingredients: mergedIngs,
       steps: lang === "de"
-        ? [
-            `Deine Zutaten (${mainList}) waschen, putzen und in mundgerechte Stücke schneiden.`,
-            `Olivenöl in einer Pfanne erhitzen und ${mainList} bei mittlerer bis hoher Hitze anbraten.`,
-            `Mit Salz, Pfeffer und nach Wunsch Kräutern abschmecken und heiß servieren.`
-          ]
-        : [
-            `Wash, prep, and chop your ingredients (${mainList}) into bite-sized pieces.`,
-            `Heat olive oil in a pan and cook ${mainList} over medium-high heat until tender and flavorful.`,
-            `Season with salt, pepper, and herbs, then serve warm.`
-          ]
+        ? prof.deSteps(mainList, extrasText)
+        : prof.enSteps(mainList, extrasText)
     };
   };
 
@@ -670,7 +725,7 @@
     if (countEl) countEl.textContent = String(list.length);
 
     if (!list.length) {
-      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Zutaten eingeben und Eingabetaste oder „Rezeptvorschläge anzeigen“ drücken." : "Type ingredients and press Enter or click the generate button."}</div></div>`;
+      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Zutaten eingeben und „Rezeptvorschläge anzeigen“ drücken." : "Enter ingredients and click Show recipe suggestions."}</div></div>`;
       return;
     }
 
@@ -764,8 +819,7 @@
     const source = raw || chipLabels.join(", ");
 
     if (!source) {
-      state.activeRecipeIds = null;
-      renderRecipes();
+      toast(currentLang() === "de" ? "Bitte zuerst Zutaten eingeben oder auswählen." : "Please enter or select ingredients first.");
       return;
     }
 
@@ -780,8 +834,6 @@
       state.activeRecipeIds = [created.id];
       renderRecipes();
       toast(currentLang() === "de" ? `Erstellt: ${recipeTitle(created)}` : `Created: ${recipeTitle(created)}`);
-    } else {
-      renderRecipes();
     }
   };
 
@@ -794,10 +846,13 @@
       t("scanTitle"),
       `
       <div class="field">
-        <div class="hint">${lang === "de" ? "Wähle ein Foto oder gib Zutaten ein, um ein Rezept zu erstellen (auch ohne Live-Kamera)." : "Pick a photo or type ingredients to generate a recipe (works even without a live camera)."}</div>
-        <label>${lang === "de" ? "Foto auswählen" : "Choose photo"}
+        <div class="hint">${lang === "de" ? "Lade ein Foto hoch (oder gib Zutaten an), um ein Rezept zu erstellen." : "Upload a photo (or enter ingredients) to create a recipe."}</div>
+        <label>${lang === "de" ? "Foto oder Datei hochladen" : "Upload photo or file"}
           <input id="scanFileInput" type="file" accept="image/*" capture="environment">
         </label>
+        <div id="scanPreviewWrap" style="display:none; margin-top:6px;">
+          <img id="scanPreviewImg" alt="Preview" style="max-width:100%; max-height:160px; border-radius:10px; object-fit:cover; display:block;">
+        </div>
         <label>${lang === "de" ? "Zutaten im Bild (optional)" : "Ingredients in photo (optional)"}
           <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Tomaten, Spinat, Zwiebeln" : "e.g. tomatoes, spinach, onions"}">
         </label>
@@ -813,8 +868,14 @@
     $("scanFileInput")?.addEventListener("change", ev => {
       pickedFile = ev.target?.files?.[0] || null;
       const msgEl = $("scanMsg");
-      if (pickedFile && msgEl) {
-        msgEl.textContent = lang === "de" ? `Datei gewählt: ${pickedFile.name}` : `Selected file: ${pickedFile.name}`;
+      const wrapEl = $("scanPreviewWrap");
+      const imgEl = $("scanPreviewImg");
+      if (pickedFile) {
+        if (msgEl) msgEl.textContent = lang === "de" ? `Datei gewählt: ${pickedFile.name}` : `Selected file: ${pickedFile.name}`;
+        if (wrapEl && imgEl) {
+          imgEl.src = URL.createObjectURL(pickedFile);
+          wrapEl.style.display = "block";
+        }
       }
     });
 
@@ -826,10 +887,19 @@
       const msgEl = $("scanMsg");
       const manualText = String($("scanManualIngs")?.value || "").trim();
       const fileLabel = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "";
-      const baseSource = manualText || fileLabel || (lang === "de" ? "Gemüse, Kräuter" : "Vegetables, herbs");
+      const baseSource = manualText || fileLabel;
+
+      if (!baseSource && !pickedFile) {
+        if (msgEl) {
+          msgEl.textContent = lang === "de"
+            ? "Bitte zuerst ein Foto hochladen oder Zutaten eingeben."
+            : "Please upload a photo or enter ingredients first.";
+        }
+        return;
+      }
 
       if (!apiKey || !pickedFile) {
-        const rec = createRecipeFromIngredients(baseSource, state.customRecipes.length);
+        const rec = createRecipeFromIngredients(baseSource || fileLabel, state.customRecipes.length);
         if (rec) {
           state.customRecipes.unshift(rec);
           store.set("mpd_custom_recipes", state.customRecipes);
@@ -885,7 +955,7 @@
         closeModal();
         toast(lang === "de" ? `Rezept erstellt: ${recipeTitle(aiRec)}` : `Recipe created: ${recipeTitle(aiRec)}`);
       } catch {
-        const fallback = createRecipeFromIngredients(baseSource, state.customRecipes.length);
+        const fallback = createRecipeFromIngredients(baseSource || fileLabel, state.customRecipes.length);
         if (fallback) {
           state.customRecipes.unshift(fallback);
           store.set("mpd_custom_recipes", state.customRecipes);
@@ -948,10 +1018,6 @@
     $("btnCloseModal")?.addEventListener("click", closeModal);
     $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
 
-    $("ingredientInput")?.addEventListener("input", () => {
-      state.activeRecipeIds = null;
-      renderRecipes();
-    });
     $("ingredientInput")?.addEventListener("keydown", ev => {
       if (ev.key === "Enter" && !ev.isComposing) {
         ev.preventDefault();
