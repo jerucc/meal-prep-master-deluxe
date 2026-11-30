@@ -13,7 +13,7 @@
     const style = document.createElement("style");
     style.id = INTENSE_STYLE_ID;
     style.textContent = `
-      :root.dark, .dark {
+      :root, :root.dark, .dark {
         --bg-canvas: #050508;
         --bg-surface: #0c0c12;
         --bg-elevated: #14131d;
@@ -22,6 +22,7 @@
         --accent-gold: #ffbe1a;
         --accent-coral: #ff3b5c;
         --accent-violet: #9d4edd;
+        color-scheme: dark;
       }
 
       html, body {
@@ -29,6 +30,74 @@
         background-image: none !important;
         color: #ffffff !important;
         -webkit-font-smoothing: antialiased;
+        overflow-x: hidden !important;
+      }
+
+      /* Sharp, aligned top header on both desktop and mobile */
+      header, .topbar, .app-header {
+        background-color: #09090f !important;
+        border-bottom: 1.5px solid #2b1a36 !important;
+        padding: 10px 12px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+        max-width: 100vw !important;
+        box-sizing: border-box !important;
+      }
+
+      header .brand, .topbar .brand, .logo-wrap {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        min-width: 0 !important;
+        flex-shrink: 1 !important;
+      }
+
+      header .controls, header .actions, .topbar-actions, .header-right {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+        gap: 5px !important;
+        flex-wrap: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+
+      header #langSelect,
+      header #btnScan,
+      header #btnTimer,
+      header #btnTheme,
+      .topbar select,
+      .topbar .iconbtn {
+        background-color: #141320 !important;
+        color: #ffffff !important;
+        border: 1px solid #ff4d7d !important;
+        border-radius: 10px !important;
+        padding: 6px 8px !important;
+        font-size: 12px !important;
+        line-height: 1.1 !important;
+        white-space: nowrap !important;
+        min-height: 32px !important;
+      }
+
+      @media (max-width: 480px) {
+        header, .topbar, .app-header {
+          padding: 8px 10px !important;
+          gap: 6px !important;
+        }
+        header h1, header .title, .brand-name {
+          font-size: 14px !important;
+          line-height: 1.15 !important;
+        }
+        header #langSelect,
+        header #btnScan,
+        header #btnTimer,
+        header #btnTheme {
+          padding: 5px 7px !important;
+          font-size: 11px !important;
+          min-height: 30px !important;
+        }
       }
 
       .hero, .hero-card, .search-hero, header .hero-box, .card {
@@ -109,10 +178,38 @@
       }
 
       .recipe-card {
+        position: relative !important;
         background-color: #0d0c14 !important;
         border: 1.5px solid #2b263d !important;
         box-shadow: 0 8px 22px rgba(0, 0, 0, 0.85) !important;
         overflow: hidden !important;
+      }
+
+      .recipe-del-btn {
+        position: absolute !important;
+        top: 10px !important;
+        right: 10px !important;
+        z-index: 3 !important;
+        width: 30px !important;
+        height: 30px !important;
+        border-radius: 999px !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.45) !important;
+        background: rgba(10, 10, 16, 0.82) !important;
+        color: #ff6b8b !important;
+        font-size: 14px !important;
+        font-weight: 800 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        cursor: pointer !important;
+        padding: 0 !important;
+        line-height: 1 !important;
+      }
+
+      .recipe-del-btn:hover {
+        background: #ff1e42 !important;
+        color: #ffffff !important;
+        border-color: #ffffff !important;
       }
 
       .recipe-card:nth-child(3n+1) .noimg {
@@ -157,8 +254,12 @@
         color: #ff4d8d !important;
       }
     `;
-    document.head.appendChild(style);
+    (document.head || document.documentElement).appendChild(style);
   };
+
+  // Apply sharp dark theme immediately on app open before first paint
+  injectIntenseDashboardStyles();
+  document.documentElement.classList.add("dark");
 
   const store = {
     get(key, fallback = null) {
@@ -680,6 +781,23 @@
     ]) || []
   };
 
+  const DEFAULT_RECIPE_IDS = new Set(DEFAULT_RECIPES.map(r => r.id));
+
+  const deleteRecipeById = id => {
+    if (!id || DEFAULT_RECIPE_IDS.has(id)) return false;
+    const beforeTotal = allRecipes().length;
+
+    state.extraRecipes = state.extraRecipes.filter(r => r.id !== id);
+    state.generatedRecipes = state.generatedRecipes.filter(r => r.id !== id);
+    state.customRecipes = state.customRecipes.filter(r => r.id !== id);
+
+    store.set("mpd_extra_recipes", state.extraRecipes);
+    store.set(GENERATED_POOL_KEY, state.generatedRecipes);
+    store.set("mpd_custom_recipes", state.customRecipes);
+
+    return allRecipes().length < beforeTotal;
+  };
+
   const generateRecipeBatch = (count = 6) => {
     const existingIds = new Set([
       ...DEFAULT_RECIPES.map(r => r.id),
@@ -888,7 +1006,10 @@
       return;
     }
 
+    const delLabel = currentLang() === "de" ? "Rezept löschen" : "Delete recipe";
+
     grid.innerHTML = filtered.map(r => {
+      const isDeletable = !DEFAULT_RECIPE_IDS.has(r.id);
       const badges = [
         r.isSuggestion ? `<span class="badge sug">${t("suggestionBadge")}</span>` : "",
         ...(r.diet || []).map(d => `<span class="badge">${d}</span>`)
@@ -899,6 +1020,7 @@
 
       return `
         <article class="recipe-card" data-id="${r.id}">
+          ${isDeletable ? `<button type="button" class="recipe-del-btn" data-del-recipe="${r.id}" title="${delLabel}" aria-label="${delLabel}">✕</button>` : ""}
           <div class="noimg" aria-hidden="true">${r.emoji || "🍽️"}</div>
           <div class="recipe-body">
             <div class="badges">${badges}</div>
@@ -912,11 +1034,24 @@
       `;
     }).join("");
 
+    grid.querySelectorAll("[data-del-recipe]").forEach(btn => {
+      btn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        const id = btn.getAttribute("data-del-recipe");
+        if (deleteRecipeById(id)) {
+          renderRecipes();
+          renderWeek();
+          toast(currentLang() === "de" ? "Rezept gelöscht" : "Recipe deleted");
+        }
+      });
+    });
+
     grid.querySelectorAll("[data-open-recipe]").forEach(btn => {
       btn.addEventListener("click", () => {
         const id = btn.getAttribute("data-open-recipe");
         const recipe = allRecipes().find(item => item.id === id);
         if (!recipe) return;
+        const isDeletable = !DEFAULT_RECIPE_IDS.has(recipe.id);
         const localizedIngs = (recipe.ingredients || []).map(localizeIng).join(", ");
         const stepList = localizeSteps(recipe.steps);
         const stepsHtml = stepList.map(s => `<li>${s}</li>`).join("");
@@ -928,6 +1063,7 @@
             <div><b>${t("ingredientsLbl")}:</b> ${localizedIngs}</div>
             ${stepsHtml ? `<div><b>${t("stepsLbl")}:</b><ol style="margin:6px 0 0; padding-left:20px; line-height:1.6;">${stepsHtml}</ol></div>` : ""}
             <button type="button" class="primary-btn" id="btnAddRecipeToShop">${t("toShopping")}</button>
+            ${isDeletable ? `<button type="button" class="iconbtn danger" id="btnDeleteRecipeModal" style="width:100%; justify-content:center;">🗑️ ${delLabel}</button>` : ""}
           </div>
           `
         );
@@ -939,6 +1075,14 @@
           renderShopping();
           closeModal();
           toast(currentLang() === "de" ? "Zutaten zur Einkaufsliste hinzugefügt" : "Ingredients added to shopping list");
+        });
+        $("btnDeleteRecipeModal")?.addEventListener("click", () => {
+          if (deleteRecipeById(recipe.id)) {
+            renderRecipes();
+            renderWeek();
+            closeModal();
+            toast(currentLang() === "de" ? "Rezept gelöscht" : "Recipe deleted");
+          }
         });
       });
     });
