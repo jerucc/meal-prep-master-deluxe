@@ -783,6 +783,80 @@
 
   const DEFAULT_RECIPE_IDS = new Set(DEFAULT_RECIPES.map(r => r.id));
 
+  const allRecipes = () => [
+    ...DEFAULT_RECIPES,
+    ...state.extraRecipes,
+    ...state.generatedRecipes,
+    ...state.customRecipes
+  ];
+
+  const recipeTitle = r => {
+    if (!r) return "";
+    if (typeof r.title === "string") return r.title;
+    return r.title?.[currentLang()] || r.title?.en || r.title?.de || "";
+  };
+
+  const getFilteredRecipes = () => {
+    const searchText = String($("ingredientInput")?.value || "").trim().toLowerCase();
+    const searchTokens = searchText ? searchText.split(/[\s,;]+/).filter(Boolean) : [];
+    const dietVal = $("diet")?.value || "all";
+    const timeVal = $("time")?.value || "all";
+    const catVal = $("cuisine")?.value || "all";
+
+    return allRecipes().filter(r => {
+      if (dietVal !== "all" && !(r.diet || []).includes(dietVal)) return false;
+      if (timeVal !== "all" && Number(r.time || 0) > Number(timeVal)) return false;
+      if (catVal !== "all" && r.cat !== catVal) return false;
+
+      const localizedIngs = (r.ingredients || []).map(localizeIng).join(" ");
+      const rawIngs = (r.ingredients || []).join(" ");
+      const hay = `${recipeTitle(r)} ${rawIngs} ${localizedIngs} ${r.cat || ""}`.toLowerCase();
+      if (state.selectedIngs.size > 0) {
+        const matchesChip = [...state.selectedIngs].some(ing => hay.includes(ing));
+        if (!matchesChip) return false;
+      }
+      if (searchTokens.length > 0) {
+        const matchesSearch = searchTokens.every(tok => hay.includes(tok));
+        if (!matchesSearch) return false;
+      }
+      return true;
+    });
+  };
+
+  const createRecipeFromInputText = rawText => {
+    const clean = String(rawText || "").trim();
+    if (!clean) return null;
+    const parts = clean.split(/[,;/]+/).map(s => s.trim()).filter(Boolean);
+    const mainLabel = parts[0] || clean;
+    const ings = parts.length > 1
+      ? parts
+      : clean.split(/\s+/).filter(w => w.length > 2).slice(0, 4);
+    const finalIngs = ings.length ? ings : [clean];
+    const lang = currentLang();
+
+    return {
+      id: `typed_${Date.now()}`,
+      title: lang === "de" ? `${clean} — Rezept` : `${clean} Recipe`,
+      emoji: "🍳",
+      time: 20,
+      kcal: 450,
+      cat: "Quick & easy",
+      diet: [],
+      ingredients: finalIngs,
+      steps: lang === "de"
+        ? [
+            `${finalIngs.join(", ")} vorbereiten und bei Bedarf waschen oder schneiden.`,
+            "In einer Pfanne oder im Ofen mit etwas Öl bei mittlerer Hitze garen, bis alles aromatisch und gar ist.",
+            "Mit Salz, Pfeffer und Gewürzen abschmecken und sofort servieren."
+          ]
+        : [
+            `Prep and chop ${finalIngs.join(", ")} as needed.`,
+            "Cook with a little oil over medium heat until tender, flavorful, and cooked through.",
+            "Season with salt, pepper, and herbs, then serve warm."
+          ]
+    };
+  };
+
   const deleteRecipeById = id => {
     if (!id || DEFAULT_RECIPE_IDS.has(id)) return false;
     const beforeTotal = allRecipes().length;
@@ -858,19 +932,6 @@
     }
 
     return created;
-  };
-
-  const allRecipes = () => [
-    ...DEFAULT_RECIPES,
-    ...state.extraRecipes,
-    ...state.generatedRecipes,
-    ...state.customRecipes
-  ];
-
-  const recipeTitle = r => {
-    if (!r) return "";
-    if (typeof r.title === "string") return r.title;
-    return r.title?.[currentLang()] || r.title?.en || r.title?.de || "";
   };
 
   const applyTranslations = () => {
@@ -974,35 +1035,11 @@
     const countEl = $("recipeCount");
     if (!grid) return;
 
-    const searchText = String($("ingredientInput")?.value || "").trim().toLowerCase();
-    const searchTokens = searchText ? searchText.split(/[\s,;]+/).filter(Boolean) : [];
-    const dietVal = $("diet")?.value || "all";
-    const timeVal = $("time")?.value || "all";
-    const catVal = $("cuisine")?.value || "all";
-
-    const filtered = allRecipes().filter(r => {
-      if (dietVal !== "all" && !(r.diet || []).includes(dietVal)) return false;
-      if (timeVal !== "all" && Number(r.time || 0) > Number(timeVal)) return false;
-      if (catVal !== "all" && r.cat !== catVal) return false;
-
-      const localizedIngs = (r.ingredients || []).map(localizeIng).join(" ");
-      const rawIngs = (r.ingredients || []).join(" ");
-      const hay = `${recipeTitle(r)} ${rawIngs} ${localizedIngs} ${r.cat || ""}`.toLowerCase();
-      if (state.selectedIngs.size > 0) {
-        const matchesChip = [...state.selectedIngs].some(ing => hay.includes(ing));
-        if (!matchesChip) return false;
-      }
-      if (searchTokens.length > 0) {
-        const matchesSearch = searchTokens.every(tok => hay.includes(tok));
-        if (!matchesSearch) return false;
-      }
-      return true;
-    });
-
+    const filtered = getFilteredRecipes();
     if (countEl) countEl.textContent = String(filtered.length);
 
     if (!filtered.length) {
-      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Keine passenden Rezepte gefunden. Filter zurücksetzen oder „Mehr generieren“ klicken." : "No matching recipes found. Reset filters or click Generate More."}</div></div>`;
+      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Keine passenden Rezepte gefunden. Eingabetaste drücken, um ein Rezept zu erstellen, oder „Mehr generieren“ klicken." : "No matching recipes found. Press Enter to create a recipe or click Generate More."}</div></div>`;
       return;
     }
 
@@ -1603,7 +1640,13 @@
       const chosen = [...activeScanItems];
       const inp = $("ingredientInput");
       if (inp) inp.value = chosen.join(", ");
+      const created = chosen.length ? createRecipeFromInputText(chosen.join(", ")) : null;
+      if (created && getFilteredRecipes().length === 0) {
+        state.customRecipes.unshift(created);
+        store.set("mpd_custom_recipes", state.customRecipes);
+      }
       renderRecipes();
+      renderWeek();
       closeModal();
       toast(
         lang === "de"
@@ -1635,7 +1678,40 @@
     });
 
     $("ingredientInput")?.addEventListener("input", renderRecipes);
-    $("btnGenerate")?.addEventListener("click", renderRecipes);
+    $("ingredientInput")?.addEventListener("keydown", ev => {
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      const raw = String($("ingredientInput")?.value || "").trim();
+      if (!raw) {
+        renderRecipes();
+        return;
+      }
+      if (getFilteredRecipes().length === 0) {
+        const created = createRecipeFromInputText(raw);
+        if (created) {
+          state.customRecipes.unshift(created);
+          store.set("mpd_custom_recipes", state.customRecipes);
+          renderWeek();
+          toast(currentLang() === "de" ? `Neues Rezept erstellt: ${recipeTitle(created)}` : `New recipe created: ${recipeTitle(created)}`);
+        }
+      }
+      renderRecipes();
+    });
+
+    $("btnGenerate")?.addEventListener("click", () => {
+      const raw = String($("ingredientInput")?.value || "").trim();
+      if (raw && getFilteredRecipes().length === 0) {
+        const created = createRecipeFromInputText(raw);
+        if (created) {
+          state.customRecipes.unshift(created);
+          store.set("mpd_custom_recipes", state.customRecipes);
+          renderWeek();
+          toast(currentLang() === "de" ? `Neues Rezept erstellt: ${recipeTitle(created)}` : `New recipe created: ${recipeTitle(created)}`);
+        }
+      }
+      renderRecipes();
+    });
+
     $("diet")?.addEventListener("change", renderRecipes);
     $("time")?.addEventListener("change", renderRecipes);
     $("cuisine")?.addEventListener("change", renderRecipes);
