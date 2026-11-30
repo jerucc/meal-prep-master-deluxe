@@ -7,6 +7,7 @@
   const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v4";
   const SEED_STORE_KEY = "mpd_recipe_seed_v4";
   const STYLE_ID = "mpd_vibrant_glass_theme";
+  const SCAN_BANNER_ID = "mpd_dashboard_scan_banner";
 
   let activeCameraStream = null;
   const stopCameraStream = () => {
@@ -62,6 +63,31 @@
           border-radius: 18px !important;
           padding: 16px !important;
           color: #f8f7fc !important;
+        }
+
+        #${SCAN_BANNER_ID} {
+          margin-top: 14px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          gap: 14px !important;
+          flex-wrap: wrap !important;
+          background: linear-gradient(125deg, rgba(255, 59, 129, 0.22) 0%, rgba(157, 78, 221, 0.22) 55%, rgba(255, 183, 3, 0.16) 100%) !important;
+          border: 1px solid rgba(255, 110, 165, 0.55) !important;
+          border-radius: 16px !important;
+          padding: 14px 16px !important;
+        }
+
+        .mpd-scan-cta {
+          background: linear-gradient(95deg, #ff3b7f 0%, #9d4edd 100%) !important;
+          color: #ffffff !important;
+          border: 1px solid rgba(255, 175, 210, 0.55) !important;
+          padding: 10px 16px !important;
+          font-size: 13.5px !important;
+          font-weight: 700 !important;
+          border-radius: 12px !important;
+          white-space: nowrap !important;
+          box-shadow: 0 6px 18px rgba(255, 59, 129, 0.32) !important;
         }
 
         input[type="text"],
@@ -331,6 +357,9 @@
     ingredientsLbl: ["Ingredients", "Zutaten", "Ingrédients", "Ingredienti", "Malzemeler", "المكونات"],
     stepsLbl: ["Preparation", "Zubereitung", "Préparation", "Preparazione", "Hazırlanışı", "طريقة التحضير"],
     scanTitle: ["AI Scan", "KI-Scan", "Scan IA", "Scansione IA", "YZ Tarama", "مسح ذكي"],
+    scanBannerTitle: ["AI Ingredient & Dish Scan", "KI-Zutaten- & Gericht-Scan", "Scan IA Ingrédients & Plats", "Scansione IA Ingredienti", "YZ Malzeme & Yemek Tarama", "المسح الذكي للمكونات والأطباق"],
+    scanBannerSub: ["Snap a photo or pick an image to spot ingredients and generate recipes right away.", "Mache ein Foto oder wähle ein Bild, um Zutaten zu erkennen und Rezepte zu erstellen.", "Prenez une photo ou choisissez une image pour générer des recettes.", "Scatta o scegli una foto per generare ricette.", "Fotoğraf çekin veya görsel seçerek tarif oluşturun.", "التقط صورة أو اختر ملفاً لإنشاء وصفات فوراً."],
+    scanBannerBtn: ["📷 Open AI Scan", "📷 KI-Scan öffnen", "📷 Ouvrir Scan IA", "📷 Apri Scansione IA", "📷 YZ Taramayı Aç", "📷 فتح المسح الذكي"],
     timerTitle: ["Timers", "Timer", "Minuteurs", "Timer", "Zamanlayıcı", "المؤقتات"],
     shoppingTitle: ["Shopping List", "Einkaufsliste", "Liste de courses", "Lista della spesa", "Alışveriş Listesi", "قائمة التسوق"],
     shopPh: ["Add item (e.g. onions, 2 kg potatoes)", "Artikel eingeben (z. B. Zwiebeln, 2 kg Kartoffeln)", "Ajouter un article...", "Aggiungi articolo...", "Ürün ekleyin...", "أضف عنصراً..."],
@@ -437,7 +466,6 @@
     return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
   };
 
-  // Splits space-, comma-, or conjunction-separated ingredients into individual items
   const parseIngredients = raw => {
     const cleaned = String(raw || "").trim();
     if (!cleaned) return [];
@@ -518,7 +546,6 @@
     }
   };
 
-  // Generates non-repeating, distinct recipes across individual ingredients, 20 styles, and 18 finishes
   const composeDiverseRecipes = (sourceText, outLang, batchSize = 3, startSeed = 0) => {
     const items = parseIngredients(sourceText);
     const list = items.length ? items : [sourceText.trim()];
@@ -533,7 +560,7 @@
           { emoji: "🥣", cat: "Comfort", time: 25, kcal: 340, title: (a, b, f) => `Aromatische ${a}-Suppe mit ${b}`, step: (a, b, f) => `${a} und ${b} klein schneiden, im Fond weich garen und mit ${f} servieren.` },
           { emoji: "🧀", cat: "Comfort", time: 30, kcal: 530, title: (a, b, f) => `Überbackenes ${a} & ${b} (${f})`, step: (a, b, f) => `${a} und ${b} in eine Auflaufform schichten, mit ${f} verfeinern und überbacken.` },
           { emoji: "⚡", cat: "Quick & easy", time: 14, kcal: 375, title: (a, b, f) => `Schnelle Wok-Idee: ${a} & ${b}`, step: (a, b, f) => `${a} und ${b} auf hoher Flamme kurz schwenken, damit Biss und Aroma bleiben, dann ${f} zugeben.` },
-          { emoji: "🧅", cat: "Quick & easy", time: 20, kcal: 410, title: (a, b, f) => `Karisch geschmortes ${a} mit ${b}`, step: (a, b, f) => `${a} und ${b} mit milden Gewürzen und ${f} sanft schmoren, bis alles weich ist.` },
+          { emoji: "🧅", cat: "Quick & easy", time: 20, kcal: 410, title: (a, b, f) => `Sanft geschmortes ${a} mit ${b}`, step: (a, b, f) => `${a} und ${b} mit milden Gewürzen und ${f} sanft schmoren, bis alles weich ist.` },
           { emoji: "🌿", cat: "Quick & easy", time: 18, kcal: 365, title: (a, b, f) => `Kräuter-gebratenes ${a} & ${b}`, step: (a, b, f) => `${a} und ${b} in der Pfanne anbraten und mit ${f} frisch abschmecken.` },
           { emoji: "🥘", cat: "Comfort", time: 27, kcal: 455, title: (a, b, f) => `Pfannengericht: ${a}, ${b} & ${f}`, step: (a, b, f) => `${a} und ${b} schrittweise garen und am Ende mit ${f} harmonisch verbinden.` },
           { emoji: "✨", cat: "Quick & easy", time: 19, kcal: 405, title: (a, b, f) => `Fein gewürztes ${a} mit ${b} (${f})`, step: (a, b, f) => `${a} und ${b} schonend zubereiten, mit ${f} verfeinern und heiß anrichten.` }
@@ -881,6 +908,27 @@
     });
   };
 
+  // Places a prominent AI Scan card right inside the dashboard hero area
+  const mountDashboardScanBanner = () => {
+    const hero = document.querySelector("#tab-recipes .hero, #tab-recipes .hero-card, #tab-recipes .search-hero, #tab-recipes .card");
+    if (!hero) return;
+
+    document.getElementById(SCAN_BANNER_ID)?.remove();
+
+    const banner = document.createElement("div");
+    banner.id = SCAN_BANNER_ID;
+    banner.innerHTML = `
+      <div style="flex:1; min-width:210px;">
+        <div style="font-weight:800; font-size:14.5px; color:#ffffff;">${t("scanBannerTitle")}</div>
+        <div style="font-size:12.5px; color:#e6def7; margin-top:3px;">${t("scanBannerSub")}</div>
+      </div>
+      <button type="button" class="mpd-scan-cta" id="btnDashboardScan">${t("scanBannerBtn")}</button>
+    `;
+
+    hero.appendChild(banner);
+    $("btnDashboardScan")?.addEventListener("click", openScanModal);
+  };
+
   const renderPlannerTab = () => {
     const grid = $("week");
     if (!grid) return;
@@ -1161,6 +1209,7 @@
     injectVibrantStyles();
     applyTranslations();
     populateFilters();
+    mountDashboardScanBanner();
     updateCount();
     renderRecipes();
     renderBottomNav();
