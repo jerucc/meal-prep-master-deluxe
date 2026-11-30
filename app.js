@@ -3,9 +3,9 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v4";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v4";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v4";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v5";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v5";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v5";
   const STYLE_ID = "mpd_vibrant_glass_theme";
   const SCAN_BANNER_ID = "mpd_dashboard_scan_banner";
 
@@ -339,6 +339,13 @@
     }
   };
 
+  // Clear old v4 German-cached recipes if present
+  try {
+    localStorage.removeItem("mpd_all_recipes_v4");
+    localStorage.removeItem("mpd_seen_recipe_keys_v4");
+    localStorage.removeItem("mpd_recipe_seed_v4");
+  } catch {}
+
   const LANGS = ["en", "de", "fr", "it", "tr", "ar"];
 
   const TEXTS = {
@@ -387,6 +394,53 @@
     geminiKeyPh: ["AIzaSy... (optional)", "AIzaSy... (optional)", "AIzaSy...", "AIzaSy...", "AIzaSy...", "AIzaSy..."]
   };
 
+  const DE_TO_EN_INGREDIENTS = {
+    lauch: "Leek",
+    knoblauch: "Garlic",
+    zwiebeln: "Onions",
+    zwiebel: "Onion",
+    champignon: "Mushroom",
+    champignons: "Mushrooms",
+    pilze: "Mushrooms",
+    paprika: "Bell pepper",
+    tomaten: "Tomatoes",
+    tomate: "Tomato",
+    nudeln: "Pasta",
+    kuerbis: "Pumpkin",
+    kurbis: "Pumpkin",
+    kürbis: "Pumpkin",
+    kartoffeln: "Potatoes",
+    kartoffel: "Potato",
+    zucchini: "Zucchini",
+    sellery: "Celery",
+    sellerie: "Celery",
+    karotten: "Carrots",
+    karotte: "Carrot",
+    moehren: "Carrots",
+    mohren: "Carrots",
+    möhren: "Carrots",
+    haehnchen: "Chicken",
+    hahnchen: "Chicken",
+    hähnchen: "Chicken",
+    rindfleisch: "Beef",
+    reis: "Rice",
+    spinat: "Spinach",
+    gurke: "Cucumber",
+    brokkoli: "Broccoli",
+    linsen: "Lentils",
+    bohnen: "Beans",
+    kraeuter: "Herbs",
+    kräuter: "Herbs",
+    kaese: "Cheese",
+    kase: "Cheese",
+    käse: "Cheese",
+    milch: "Milk",
+    eier: "Eggs",
+    butter: "Butter"
+  };
+
+  const GERMAN_RECIPE_MARKERS = /\b(in der pfanne|mit \w+|schneiden|anbraten|verfeinern|abschmecken|servieren|geröstetes|frische|würziges|geschmortes|vorbereiten)\b/i;
+
   const currentLang = () => {
     const val = $("langSelect")?.value || store.get("mpd_lang") || "en";
     return LANGS.includes(val) ? val : "en";
@@ -399,12 +453,8 @@
     return Array.isArray(arr) ? (arr[langIdx()] ?? arr[0]) : key;
   };
 
-  // Respects the selected UI language when set to English, French, Italian, Turkish, or Arabic;
-  // only uses German when German is selected in the UI.
-  const resolveOutputLang = () => {
-    const uiLang = currentLang();
-    return uiLang === "de" ? "de" : "en";
-  };
+  // Strictly obeys the UI language dropdown: "de" produces German; anything else (including "en") produces English
+  const resolveOutputLang = () => (currentLang() === "de" ? "de" : "en");
 
   let toastTimer = null;
   const toast = msg => {
@@ -442,10 +492,15 @@
 
   const allRecipes = () => state.recipes;
 
-  const formatIngredientName = (rawItem, outLang = "en") => {
+  const formatIngredientName = (rawItem, outLang = resolveOutputLang()) => {
     const trimmed = String(rawItem || "").trim();
     if (!trimmed) return "";
     const low = trimmed.toLowerCase();
+
+    if (outLang !== "de" && DE_TO_EN_INGREDIENTS[low]) {
+      return DE_TO_EN_INGREDIENTS[low];
+    }
+
     if (outLang === "de") {
       if (low === "kuerbis" || low === "kurbis") return "Kürbis";
       if (low === "kaese" || low === "kase") return "Käse";
@@ -500,7 +555,7 @@
     const avoidStr = avoidTitles.length
       ? `Generate completely fresh, distinct recipes using different cooking techniques and ingredient highlights rather than repeating: ${avoidTitles.slice(-18).join(" | ")}.`
       : "";
-    const prompt = `Create ${count} distinct, realistic recipes strictly in ${langLabel} using ingredients from: "${promptText}". Keep titles concise and focused on 1-3 specific ingredients per dish. ${avoidStr} Return valid JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":25,"kcal":450,"cat":"Quick & easy","ingredients":["..."],"steps":["..."]}]}`;
+    const prompt = `Create ${count} distinct, realistic recipes strictly in ${langLabel} using ingredients from: "${promptText}". Every title, ingredient, and preparation step MUST be written in ${langLabel}. ${avoidStr} Return valid JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":25,"kcal":450,"cat":"Quick & easy","ingredients":["..."],"steps":["..."]}]}`;
 
     try {
       const res = await fetch(
@@ -522,6 +577,7 @@
 
       return parsed.recipes.slice(0, count).map((item, i) => ({
         id: `ai_${Date.now()}_${state.seed}_${i}_${Math.floor(Math.random() * 999999)}`,
+        lang: outLang,
         title: String(item.title || `${promptText} #${i + 1}`).trim(),
         emoji: String(item.emoji || "🍽️").trim(),
         time: Number(item.time) || 25,
@@ -537,7 +593,8 @@
 
   const composeDiverseRecipes = (sourceText, outLang, batchSize = 3, startSeed = 0) => {
     const items = parseIngredients(sourceText, outLang);
-    const list = items.length ? items : [sourceText.trim()];
+    const fallbackWord = outLang === "de" ? "Gemüse" : "Vegetables";
+    const list = items.length ? items : [fallbackWord];
 
     const styles = outLang === "de"
       ? [
@@ -613,6 +670,7 @@
 
       out.push({
         id: `rec_${Date.now()}_${cursor}_${Math.floor(Math.random() * 999999)}`,
+        lang: outLang,
         title,
         emoji: st.emoji,
         time: st.time + ((cursor * 2) % 10),
@@ -635,6 +693,40 @@
 
     store.set(SEEN_KEYS_STORE_KEY, [...state.seenKeys].slice(-800));
     return { batch: out, nextSeed: cursor };
+  };
+
+  // If English is selected and saved recipes are in German, replace them with fresh English recipes
+  const syncRecipesWithSelectedLanguage = () => {
+    const outLang = resolveOutputLang();
+    if (outLang !== "en" || !state.recipes.length) return false;
+
+    const hasGermanRecipe = state.recipes.some(r => {
+      if (r.lang === "de") return true;
+      const blob = `${r.title || ""} ${(r.ingredients || []).join(" ")} ${(r.steps || []).join(" ")}`;
+      return GERMAN_RECIPE_MARKERS.test(blob);
+    });
+
+    if (!hasGermanRecipe) return false;
+
+    const sourceIngredients = [];
+    for (const r of state.recipes) {
+      for (const ing of (r.ingredients || [])) {
+        const low = String(ing || "").trim().toLowerCase();
+        if (DE_TO_EN_INGREDIENTS[low]) sourceIngredients.push(DE_TO_EN_INGREDIENTS[low]);
+      }
+    }
+    const seedInput = sourceIngredients.length
+      ? [...new Set(sourceIngredients)].join(", ")
+      : "Leek, Garlic, Bell pepper, Mushrooms, Zucchini";
+
+    state.seenKeys.clear();
+    state.seed = 0;
+    const composed = composeDiverseRecipes(seedInput, "en", 3, 0);
+    state.recipes = composed.batch;
+    state.seed = composed.nextSeed;
+    store.set(RECIPES_STORE_KEY, state.recipes);
+    store.set(SEED_STORE_KEY, state.seed);
+    return true;
   };
 
   const renderRecipes = () => {
@@ -874,6 +966,7 @@
           if (Array.isArray(parsed.recipes) && parsed.recipes.length) {
             const list = parsed.recipes.slice(0, 3).map((item, idx) => ({
               id: `ai_${Date.now()}_${idx}`,
+              lang: outLang,
               title: item.title || `${source} #${idx + 1}`,
               emoji: item.emoji || "🥗",
               time: Number(item.time) || 20,
@@ -1199,6 +1292,7 @@
     applyTranslations();
     populateFilters();
     mountDashboardScanBanner();
+    syncRecipesWithSelectedLanguage();
     updateCount();
     renderRecipes();
     renderBottomNav();
