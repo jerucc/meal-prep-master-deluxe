@@ -7,6 +7,16 @@
   const CUSTOM_RECIPES_KEY = "mpd_custom_recipes";
   const INTENSE_STYLE_ID = "mpd_intense_dashboard_theme";
 
+  let activeCameraStream = null;
+  const stopCameraStream = () => {
+    if (activeCameraStream) {
+      try {
+        activeCameraStream.getTracks().forEach(trk => trk.stop());
+      } catch {}
+      activeCameraStream = null;
+    }
+  };
+
   const injectIntenseDashboardStyles = () => {
     try {
       const existing = document.getElementById(INTENSE_STYLE_ID);
@@ -43,7 +53,7 @@
           position: fixed !important;
           inset: 0 !important;
           z-index: 999 !important;
-          background: rgba(0, 0, 0, 0.78) !important;
+          background: rgba(0, 0, 0, 0.82) !important;
           align-items: center !important;
           justify-content: center !important;
           padding: 16px !important;
@@ -51,14 +61,14 @@
         .modal.open { display: flex !important; }
 
         .modal-card {
-          background: #11101b !important;
+          background: #12101d !important;
           color: #ffffff !important;
           border: 1.5px solid #ff4d7d !important;
           border-radius: 16px !important;
           padding: 16px !important;
-          max-width: 480px !important;
+          max-width: 500px !important;
           width: 100% !important;
-          max-height: 85vh !important;
+          max-height: 88vh !important;
           overflow-y: auto !important;
         }
 
@@ -187,7 +197,7 @@
         .mpd-list {
           display: flex;
           flex-direction: column;
-          gap: 8px;
+          gap: 10px;
         }
 
         .mpd-item-card {
@@ -202,14 +212,24 @@
         }
 
         .mpd-cancel-btn {
-          background: rgba(255, 59, 92, 0.2) !important;
-          color: #ff8ca1 !important;
+          background: rgba(255, 59, 92, 0.22) !important;
+          color: #ff94a8 !important;
           border: 1px solid #ff4d7d !important;
           border-radius: 8px !important;
           padding: 6px 10px !important;
           cursor: pointer !important;
           font-size: 12px !important;
           font-weight: 700 !important;
+        }
+
+        .mpd-cam-box {
+          border: 1px solid #ff5c8a;
+          border-radius: 12px;
+          padding: 10px;
+          background: #090910;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
         }
 
         #bottomNav, .bottom-nav, nav.bottom {
@@ -283,7 +303,7 @@
     clearDone: ["Clear done", "Erledigte löschen", "Supprimer faits", "Rimuovi completati", "Tamamlananları sil", "حذف المكتمل"],
     clear: ["Clear", "Leeren", "Effacer", "Svuota", "Temizle", "مسح"],
     plannerTitle: ["Meal Plan", "Wochenplan", "Planning repas", "Piano pasti", "Yemek Planı", "خطة الوجبات"],
-    plannerDesc: ["Plan your meals and move ingredients to your shopping list.", "Plane deine Mahlzeiten und übertrage Zutaten auf die Einkaufsliste.", "Planifiez vos repas et envoyez les ingrédients vers la liste.", "Pianifica i pasti e invia gli ingredienti alla spesa.", "Öğünlerinizi planlayın ve malzemeleri listeye aktarın.", "خطط لوجباتك وانقل المكونات إلى قائمة التسوق."],
+    plannerDesc: ["Type your own meal for any day or pick a recipe, then send ingredients to your shopping list.", "Gib für jeden Tag ein eigenes Gericht ein oder wähle ein Rezept und sende Zutaten auf die Einkaufsliste.", "Saisissez votre repas ou choisissez une recette.", "Inserisci il tuo pasto o scegli una ricetta.", "Her gün kendi yemeğinizi yazın veya tarif seçin.", "اكتب وجبتك الخاصة لأي يوم أو اختر وصفة."],
     pantryTitle: ["Pantry", "Vorrat", "Garde-manger", "Dispensa", "Kiler", "المخزون"],
     action: ["Action", "Aktion", "Action", "Azione", "İşlem", "إجراء"],
     communityHint: ["Save your own cooking notes and tips.", "Speichere eigene Kochtipps und Notizen.", "Enregistrez vos notes et astuces de cuisine.", "Salva i tuoi appunti e consigli di cucina.", "Kendi pişirme notlarınızı ve ipuçlarınızı kaydedin.", "احفظ ملاحظاتك ونصائحك في الطبخ."],
@@ -333,7 +353,7 @@
     return null;
   };
 
-  const NAMED_DISH_RECIPES = {
+  const NAMED_DISH_VARIANTS = {
     gulasch: [
       {
         emoji: "🥩",
@@ -342,21 +362,19 @@
         cat: "Comfort",
         title: { en: "Classic Beef & Paprika Gulasch", de: "Klassisches Rindergulasch mit Paprika" },
         ingredients: {
-          en: ["Beef chuck (diced)", "Onions", "Garlic", "Sweet paprika", "Tomato paste", "Bell pepper", "Beef or vegetable broth", "Oil", "Salt & pepper"],
-          de: ["Rindergulasch (gewürfelt)", "Zwiebeln", "Knoblauch", "Edelsüßer Paprika", "Tomatenmark", "Paprika", "Rinder- oder Gemüsebrühe", "Öl", "Salz & Pfeffer"]
+          en: ["Beef chuck (diced)", "Onions", "Garlic", "Sweet paprika", "Tomato paste", "Bell pepper", "Broth", "Oil", "Salt & pepper"],
+          de: ["Rindergulasch (gewürfelt)", "Zwiebeln", "Knoblauch", "Edelsüßer Paprika", "Tomatenmark", "Paprika", "Brühe", "Öl", "Salz & Pfeffer"]
         },
         steps: {
           en: [
             "Sear diced beef in hot oil in batches until browned, then set aside.",
-            "Sauté finely chopped onions until golden, add garlic, sweet paprika, and tomato paste, and stir briefly.",
-            "Return the beef with diced bell pepper and pour in broth so everything is just covered.",
-            "Simmer gently covered for about 60–75 minutes until tender, then season with salt and pepper."
+            "Sauté finely chopped onions until golden, add garlic, sweet paprika, and tomato paste.",
+            "Return the beef with diced bell pepper and broth, then simmer gently for 60–75 minutes until tender."
           ],
           de: [
-            "Gulaschwürfel in heißem Öl portionsweise kräftig anbraten und herausnehmen.",
-            "Fein gewürfelte Zwiebeln goldbraun anschwitzen, Knoblauch, Paprikapulver und Tomatenmark kurz mitrösten.",
-            "Fleisch und Paprikawürfel zurück in den Topf geben und mit Brühe knapp bedecken.",
-            "Zugedeckt ca. 60–75 Minuten sanft schmoren lassen, bis das Fleisch zart ist, und abschmecken."
+            "Gulaschwürfel in heißem Öl portionsweise anbraten und herausnehmen.",
+            "Fein gewürfelte Zwiebeln goldbraun anschwitzen, Knoblauch, Paprika und Tomatenmark kurz mitrösten.",
+            "Fleisch, Paprika und Brühe zugeben und zugedeckt 60–75 Minuten sanft schmoren lassen."
           ]
         }
       },
@@ -365,7 +383,7 @@
         time: 40,
         kcal: 430,
         cat: "Quick & easy",
-        title: { en: "Hearty Mushroom & Bell Pepper Gulasch", de: "Herzhaftes Pilz-Paprika-Gulasch" },
+        title: { en: "Mushroom & Bell Pepper Gulasch", de: "Pilz-Paprika-Gulasch" },
         ingredients: {
           en: ["Mushrooms", "Bell pepper", "Onions", "Garlic", "Paprika powder", "Tomato paste", "Broth", "Oil"],
           de: ["Champignons", "Paprika", "Zwiebeln", "Knoblauch", "Paprikapulver", "Tomatenmark", "Brühe", "Öl"]
@@ -373,13 +391,13 @@
         steps: {
           en: [
             "Slice mushrooms and bell pepper; dice onions and garlic.",
-            "Brown onions and mushrooms in hot oil, then stir in paprika powder and tomato paste.",
+            "Brown onions and mushrooms in hot oil, stir in paprika and tomato paste.",
             "Add bell pepper and broth, simmer for 20–25 minutes until rich, and season."
           ],
           de: [
             "Champignons und Paprika schneiden, Zwiebeln und Knoblauch würfeln.",
-            "Zwiebeln und Pilze in heißem Öl anbraten, dann Paprikapulver und Tomatenmark unterrühren.",
-            "Paprika und Brühe zugeben, 20–25 Minuten sämig einkochen lassen und würzen."
+            "Zwiebeln und Pilze anbraten, dann Paprikapulver und Tomatenmark unterrühren.",
+            "Paprika und Brühe zugeben, 20–25 Minuten einkochen lassen und abschmecken."
           ]
         }
       },
@@ -388,7 +406,7 @@
         time: 55,
         kcal: 540,
         cat: "Comfort",
-        title: { en: "One-Pot Potato & Meat Gulasch", de: "Eintopf-Gulasch mit Kartoffeln" },
+        title: { en: "One-Pot Potato & Goulash Stew", de: "Eintopf-Gulasch mit Kartoffeln" },
         ingredients: {
           en: ["Diced meat or lentils", "Potatoes", "Onions", "Carrots", "Paprika", "Broth", "Oil"],
           de: ["Gulaschfleisch oder Linsen", "Kartoffeln", "Zwiebeln", "Karotten", "Paprika", "Brühe", "Öl"]
@@ -397,62 +415,75 @@
           en: [
             "Dice potatoes, carrots, and onions.",
             "Sauté onions and base ingredients in oil with paprika, then add potatoes, carrots, and broth.",
-            "Simmer until potatoes and meat/lentils are tender and serve hot."
+            "Simmer until potatoes and base are tender and serve hot."
           ],
           de: [
             "Kartoffeln, Karotten und Zwiebeln würfeln.",
-            "Zwiebeln und Basis in Öl mit Paprika anrösten, dann Kartoffeln, Karotten und Brühe zugeben.",
-            "Garziehen lassen, bis alles weich und aromatisch ist, und heiß servieren."
+            "Zwiebeln und Basis mit Paprika in Öl anrösten, dann Kartoffeln, Karotten und Brühe zugeben.",
+            "Garziehen lassen, bis alles weich ist, und heiß servieren."
           ]
         }
-      }
-    ],
-    bolognese: [
+      },
       {
-        emoji: "🍝",
-        time: 45,
-        kcal: 590,
+        emoji: "🥣",
+        time: 50,
+        kcal: 495,
         cat: "Comfort",
-        title: { en: "Classic Slow-Simmered Bolognese", de: "Klassische Bolognese-Soße" },
+        title: { en: "Creamy Sour-Cream Gulasch", de: "Sahniges Gulasch mit Schmand" },
         ingredients: {
-          en: ["Ground beef or plant mince", "Crushed tomatoes", "Onion", "Carrots", "Celery", "Garlic", "Olive oil", "Pasta"],
-          de: ["Hackfleisch oder Veggie-Hack", "Passierte Tomaten", "Zwiebel", "Karotten", "Staudensellerie", "Knoblauch", "Olivenöl", "Nudeln"]
+          en: ["Diced beef or turkey", "Sour cream", "Onions", "Sweet & smoked paprika", "Caraway", "Broth", "Oil"],
+          de: ["Gulaschfleisch oder Pute", "Schmand", "Zwiebeln", "Edelsüßer & geräucherter Paprika", "Kümmel", "Brühe", "Öl"]
         },
         steps: {
           en: [
-            "Finely dice onion, carrots, and celery and sauté gently in olive oil.",
-            "Add mince and garlic, browning until crumbly.",
-            "Stir in crushed tomatoes and simmer gently for 30 minutes, then serve over pasta."
+            "Brown onions and meat in oil, then stir in sweet/smoked paprika and caraway.",
+            "Simmer with broth until tender, then lower heat and stir in sour cream before serving."
           ],
           de: [
-            "Zwiebel, Karotten und Sellerie fein würfeln und in Olivenöl sanft anschwitzen.",
-            "Hackfleisch und Knoblauch zugeben und krümelig anbraten.",
-            "Passierte Tomaten einrühren, ca. 30 Minuten sanft köcheln lassen und mit Nudeln servieren."
+            "Zwiebeln und Fleisch anbraten, Paprika und Kümmel kurz mitrösten.",
+            "Mit Brühe weich schmoren lassen, Hitze reduzieren und Schmand unterrühren."
           ]
         }
-      }
-    ],
-    curry: [
+      },
       {
-        emoji: "🍛",
-        time: 25,
-        kcal: 510,
-        cat: "Asian",
-        title: { en: "Creamy Coconut Curry", de: "Cremiges Kokos-Curry" },
+        emoji: "🌶️",
+        time: 65,
+        kcal: 565,
+        cat: "Comfort",
+        title: { en: "Spicy Hungarian-Style Paprika Gulasch", de: "Würziges Paprika-Gulasch nach ungarischer Art" },
         ingredients: {
-          en: ["Coconut milk", "Curry paste or powder", "Vegetables or chicken", "Onion", "Garlic", "Ginger", "Rice"],
-          de: ["Kokosmilch", "Currypaste oder Currypulver", "Gemüse oder Hähnchen", "Zwiebel", "Knoblauch", "Ingwer", "Reis"]
+          en: ["Beef or pork cubes", "Red bell pepper", "Chili or cayenne", "Onions", "Garlic", "Crushed tomatoes", "Broth"],
+          de: ["Rinder- oder Schweinewürfel", "Rote Paprika", "Chili oder Cayenne", "Zwiebeln", "Knoblauch", "Passierte Tomaten", "Brühe"]
         },
         steps: {
           en: [
-            "Sauté onion, garlic, and ginger in a pan, then stir in curry for 1 minute.",
-            "Add your protein/vegetables and coconut milk.",
-            "Simmer for 12–15 minutes until tender and serve with rice."
+            "Sauté onions, garlic, and chili in oil, then brown meat cubes.",
+            "Add red bell pepper, crushed tomatoes, and broth; simmer covered until rich and tender."
           ],
           de: [
-            "Zwiebel, Knoblauch und Ingwer anbraten und Curry 1 Minute mitrösten.",
-            "Zutaten und Kokosmilch in die Pfanne geben.",
-            "12–15 Minuten garziehen lassen und mit Reis servieren."
+            "Zwiebeln, Knoblauch und Chili in Öl anschwitzen und Fleischwürfel anbraten.",
+            "Rote Paprika, passierte Tomaten und Brühe zugeben und zugedeckt schmoren lassen."
+          ]
+        }
+      },
+      {
+        emoji: "🌿",
+        time: 45,
+        kcal: 470,
+        cat: "Quick & easy",
+        title: { en: "Herb & Lentil Skillet Gulasch", de: "Kräuter-Linsen-Gulasch aus der Pfanne" },
+        ingredients: {
+          en: ["Brown lentils", "Bell pepper", "Onion", "Garlic", "Paprika", "Marjoram", "Vegetable broth"],
+          de: ["Braune Linsen", "Paprika", "Zwiebel", "Knoblauch", "Paprika", "Majoran", "Gemüsebrühe"]
+        },
+        steps: {
+          en: [
+            "Sauté onion, garlic, and diced bell pepper with paprika and marjoram.",
+            "Add rinsed lentils and broth and simmer for 20–25 minutes until thick and savory."
+          ],
+          de: [
+            "Zwiebel, Knoblauch und Paprika mit Paprikapulver und Majoran anbraten.",
+            "Linsen und Brühe zugeben und 20–25 Minuten sämig einkochen lassen."
           ]
         }
       }
@@ -475,7 +506,7 @@
       .replace(/\s+/g, " ")
       .trim();
 
-    for (const key of Object.keys(NAMED_DISH_RECIPES)) {
+    for (const key of Object.keys(NAMED_DISH_VARIANTS)) {
       if (lower.includes(key) || stripped.includes(key)) {
         return { key, label: key.charAt(0).toUpperCase() + key.slice(1), isKnown: true };
       }
@@ -541,6 +572,21 @@
         `Bei mittlerer bis hoher Hitze mit ${extras} schwenken, bis leichte Röststellen entstehen.`,
         `Sofort heiß anrichten.`
       ]
+    },
+    {
+      emoji: "🥣",
+      enStyle: "Savory Broth Bowl",
+      deStyle: "Würzige Brühe-Pfanne",
+      enAdd: ["Vegetable or meat broth", "Onion", "Garlic"],
+      deAdd: ["Gemüse- oder Fleischbrühe", "Zwiebel", "Knoblauch"],
+      enSteps: (list, extras) => [
+        `Sauté ${extras} until fragrant, then add ${list}.`,
+        `Pour in a splash of broth and simmer until flavors blend and the dish is tender.`
+      ],
+      deSteps: (list, extras) => [
+        `${extras} aromatisch anbraten und ${list} zugeben.`,
+        `Mit etwas Brühe ablöschen und garziehen lassen, bis alles gut verbunden ist.`
+      ]
     }
   ];
 
@@ -587,6 +633,7 @@
   };
 
   const openModal = (title, html) => {
+    stopCameraStream();
     const modal = $("modal");
     const titleEl = $("modalTitle");
     const bodyEl = $("modalBody");
@@ -597,6 +644,7 @@
   };
 
   const closeModal = () => {
+    stopCameraStream();
     $("modal")?.classList.remove("open");
   };
 
@@ -674,42 +722,52 @@
     });
   };
 
-  const buildDishRecipes = (dishInfo, outLang, batchSize = 3) => {
+  const buildDishRecipes = (dishInfo, outLang, batchSize = 3, startOffset = 0, existingTitles = new Set()) => {
     const results = [];
-    if (dishInfo.isKnown && NAMED_DISH_RECIPES[dishInfo.key]) {
-      NAMED_DISH_RECIPES[dishInfo.key].slice(0, batchSize).forEach((tpl, idx) => {
-        results.push({
-          id: `dish_${Date.now()}_${idx}_${Math.floor(Math.random() * 1000)}`,
-          title: tpl.title[outLang] || tpl.title.en,
-          lang: outLang,
-          emoji: tpl.emoji,
-          time: tpl.time,
-          kcal: tpl.kcal,
-          cat: tpl.cat,
-          diet: [],
-          ingredients: tpl.ingredients[outLang] || tpl.ingredients.en,
-          steps: tpl.steps[outLang] || tpl.steps.en
-        });
+    const knownList = dishInfo.isKnown && NAMED_DISH_VARIANTS[dishInfo.key] ? NAMED_DISH_VARIANTS[dishInfo.key] : [];
+
+    for (let i = 0; i < knownList.length && results.length < batchSize; i++) {
+      const tpl = knownList[(startOffset + i) % knownList.length];
+      const title = tpl.title[outLang] || tpl.title.en;
+      if (existingTitles.has(title.toLowerCase())) continue;
+      existingTitles.add(title.toLowerCase());
+      results.push({
+        id: `dish_${Date.now()}_${results.length}_${Math.floor(Math.random() * 10000)}`,
+        title,
+        lang: outLang,
+        emoji: tpl.emoji,
+        time: tpl.time,
+        kcal: tpl.kcal,
+        cat: tpl.cat,
+        diet: [],
+        ingredients: tpl.ingredients[outLang] || tpl.ingredients.en,
+        steps: tpl.steps[outLang] || tpl.steps.en
       });
     }
 
-    let idx = results.length;
-    while (results.length < batchSize) {
+    let idx = startOffset + results.length;
+    let guard = 0;
+    while (results.length < batchSize && guard < 12) {
+      guard++;
       const prof = INGREDIENT_PROFILES[idx % INGREDIENT_PROFILES.length];
       const style = outLang === "de" ? prof.deStyle : prof.enStyle;
+      const cycle = Math.floor(idx / INGREDIENT_PROFILES.length) + 1;
+      const title = `${dishInfo.label} — ${style}${cycle > 1 ? ` #${cycle}` : ""}`;
+      idx++;
+      if (existingTitles.has(title.toLowerCase())) continue;
+      existingTitles.add(title.toLowerCase());
+
       const baseIngs = outLang === "de"
         ? [dishInfo.label, "Zwiebeln", "Knoblauch", "Brühe", "Olivenöl", "Salz & Pfeffer"]
         : [dishInfo.label, "Onions", "Garlic", "Broth", "Olive oil", "Salt & pepper"];
-      const title = results.length === 0
-        ? `${dishInfo.label} (${outLang === "de" ? "Klassisch" : "Classic"})`
-        : `${dishInfo.label} — ${style}`;
+
       results.push({
-        id: `dish_${Date.now()}_${idx}_${Math.floor(Math.random() * 1000)}`,
+        id: `dish_${Date.now()}_${results.length}_${Math.floor(Math.random() * 10000)}`,
         title,
         lang: outLang,
         emoji: prof.emoji,
-        time: 30 + idx * 10,
-        kcal: 480 + idx * 45,
+        time: 25 + (results.length * 10),
+        kcal: 450 + (results.length * 45),
         cat: "Comfort",
         diet: [],
         ingredients: baseIngs,
@@ -725,7 +783,6 @@
               `Pour in broth, simmer until tender, and season with salt and pepper.`
             ]
       });
-      idx++;
     }
 
     return results;
@@ -743,7 +800,7 @@
     const mainList = items.join(", ");
     const extrasText = extraList.join(", ");
     const title = round > 0
-      ? `${mainList} — ${styleName} (${round + 1})`
+      ? `${mainList} — ${styleName} #${round + 1}`
       : `${mainList} — ${styleName}`;
 
     const mergedIngs = [...items];
@@ -754,12 +811,12 @@
     });
 
     return {
-      id: `ing_${Date.now()}_${variantIndex}_${Math.floor(Math.random() * 1000)}`,
+      id: `ing_${Date.now()}_${variantIndex}_${Math.floor(Math.random() * 10000)}`,
       title,
       lang,
       emoji: prof.emoji,
-      time: 18 + (variantIndex % 4) * 4,
-      kcal: 410 + (variantIndex % 5) * 25,
+      time: 18 + (variantIndex % 4) * 5,
+      kcal: 410 + (variantIndex % 5) * 30,
       cat: "Quick & easy",
       diet: [],
       ingredients: mergedIngs,
@@ -773,7 +830,7 @@
     const cleanName = String(name || "").trim();
     if (!cleanName) return;
     state.shopping.unshift({
-      id: `shop_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      id: `shop_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
       name: cleanName,
       cat: String(cat || "General").trim() || "General",
       done: false
@@ -835,27 +892,62 @@
       recs.map(r => `<option value="${r.id}">${recipeTitle(r)}</option>`).join("");
 
     grid.innerHTML = days.map(day => {
-      const assignedId = state.plan?.[day] || "";
-      const assigned = recs.find(x => x.id === assignedId);
+      const entry = state.plan?.[day];
+      const customMeal = typeof entry === "string" && !recs.some(r => r.id === entry)
+        ? entry
+        : (entry?.customMeal || "");
+      const assignedRec = typeof entry === "string"
+        ? recs.find(r => r.id === entry)
+        : recs.find(r => r.id === entry?.recipeId);
+      const displayMeal = customMeal || (assignedRec ? `${assignedRec.emoji || "🍽️"} ${recipeTitle(assignedRec)}` : "");
+
       return `
         <div class="card" style="padding:12px; margin-bottom:10px;">
           <div class="mpd-row" style="justify-content:space-between;">
             <b>${day}</b>
-            ${assignedId ? `<button type="button" class="mpd-cancel-btn" data-plan-clear="${day}">${lang === "de" ? "Abbrechen" : "Cancel"}</button>` : ""}
+            ${displayMeal ? `<button type="button" class="mpd-cancel-btn" data-plan-clear="${day}">${lang === "de" ? "Abbrechen" : "Cancel"}</button>` : ""}
+          </div>
+          <div class="mpd-row" style="margin-top:8px;">
+            <input type="text" data-plan-input="${day}" value="${customMeal}" placeholder="${lang === "de" ? "Eigenes Gericht eingeben..." : "Type your own meal..."}" style="flex:1; min-width:150px;">
+            <button type="button" class="primary-btn inline" data-plan-save="${day}">${lang === "de" ? "Speichern" : "Save"}</button>
           </div>
           <div class="mpd-row" style="margin-top:8px;">
             <select data-plan-select="${day}" style="flex:1; min-width:160px;">${recOptions}</select>
           </div>
-          ${assigned ? `<div class="hint" style="margin-top:6px;">${assigned.emoji || "🍽️"} ${recipeTitle(assigned)}</div>` : ""}
+          ${displayMeal ? `<div class="hint" style="margin-top:8px;"><b>${lang === "de" ? "Geplant:" : "Planned:"}</b> ${displayMeal}</div>` : ""}
         </div>
       `;
     }).join("");
 
+    grid.querySelectorAll("[data-plan-save]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const day = btn.getAttribute("data-plan-save");
+        const inp = grid.querySelector(`[data-plan-input="${day}"]`);
+        const val = String(inp?.value || "").trim();
+        if (!val) return;
+        state.plan[day] = { customMeal: val, recipeId: "" };
+        store.set("mpd_plan", state.plan);
+        renderPlannerTab();
+        toast(lang === "de" ? `Gespeichert: ${val}` : `Saved: ${val}`);
+      });
+    });
+
+    grid.querySelectorAll("[data-plan-input]").forEach(inp => {
+      inp.addEventListener("keydown", ev => {
+        if (ev.key === "Enter" && !ev.isComposing) {
+          ev.preventDefault();
+          const day = inp.getAttribute("data-plan-input");
+          grid.querySelector(`[data-plan-save="${day}"]`)?.click();
+        }
+      });
+    });
+
     grid.querySelectorAll("[data-plan-select]").forEach(sel => {
       const day = sel.getAttribute("data-plan-select");
-      sel.value = state.plan?.[day] || "";
+      const entry = state.plan?.[day];
+      sel.value = typeof entry === "string" ? entry : (entry?.recipeId || "");
       sel.addEventListener("change", () => {
-        if (sel.value) state.plan[day] = sel.value;
+        if (sel.value) state.plan[day] = { customMeal: "", recipeId: sel.value };
         else delete state.plan[day];
         store.set("mpd_plan", state.plan);
         renderPlannerTab();
@@ -1227,31 +1319,55 @@
 
   let lastGenerateTs = 0;
 
-  const generateBatchForSource = (source, batchSize = 3) => {
+  const generateBatchForSource = (source, batchSize = 3, appendToCurrent = false) => {
     const outLang = resolveOutputLang(source);
     const dishInfo = extractDishQuery(source);
+    const currentShown = appendToCurrent ? getFilteredRecipes() : [];
+    const existingTitles = new Set(currentShown.map(r => recipeTitle(r).toLowerCase()));
+    const offset = appendToCurrent
+      ? currentShown.length + state.customRecipes.length + state.generatedRecipes.length
+      : 0;
+
     const createdList = dishInfo
-      ? buildDishRecipes(dishInfo, outLang, batchSize)
+      ? buildDishRecipes(dishInfo, outLang, batchSize, offset, existingTitles)
       : (() => {
           const list = [];
-          const baseOffset = state.customRecipes.length + state.generatedRecipes.length;
-          for (let i = 0; i < batchSize; i++) {
-            const rec = createRecipeFromIngredients(source, baseOffset + i);
-            if (rec) list.push(rec);
+          let idx = offset;
+          let guard = 0;
+          while (list.length < batchSize && guard < 12) {
+            guard++;
+            const rec = createRecipeFromIngredients(source, idx++);
+            if (!rec) break;
+            if (existingTitles.has(rec.title.toLowerCase())) continue;
+            existingTitles.add(rec.title.toLowerCase());
+            list.push(rec);
           }
           return list;
         })();
 
-    if (!createdList.length) return;
+    if (!createdList.length) {
+      toast(outLang === "de" ? "Alle Varianten für dieses Thema werden bereits angezeigt." : "All variations for this query are already shown.");
+      return;
+    }
 
-    state.customRecipes = [...createdList, ...state.customRecipes];
-    store.set(CUSTOM_RECIPES_KEY, state.customRecipes);
-    state.activeRecipeIds = createdList.map(r => r.id);
+    if (appendToCurrent) {
+      state.generatedRecipes = [...createdList, ...state.generatedRecipes];
+      store.set(GENERATED_POOL_KEY, state.generatedRecipes);
+      state.activeRecipeIds = [
+        ...currentShown.map(r => r.id),
+        ...createdList.map(r => r.id)
+      ];
+    } else {
+      state.customRecipes = [...createdList, ...state.customRecipes];
+      store.set(CUSTOM_RECIPES_KEY, state.customRecipes);
+      state.activeRecipeIds = createdList.map(r => r.id);
+    }
+
     renderRecipes();
     toast(
       outLang === "de"
-        ? `${createdList.length} Rezepte erstellt`
-        : `Created ${createdList.length} recipes`
+        ? `${createdList.length} neue Rezepte erstellt`
+        : `Created ${createdList.length} new recipes`
     );
   };
 
@@ -1270,31 +1386,47 @@
     if ($("time")) $("time").value = "all";
     if ($("cuisine")) $("cuisine").value = "all";
 
-    generateBatchForSource(source, 3);
+    generateBatchForSource(source, 3, false);
   };
 
   const openScanModal = () => {
     const savedKey = store.get("mpd_gemini_key") || "";
     const lang = currentLang();
     let pickedFile = null;
+    let capturedDataUrl = "";
 
     openModal(
       t("scanTitle"),
       `
       <div class="mpd-list">
-        <div class="hint">${lang === "de" ? "Lade ein Foto hoch (oder gib Zutaten ein), um 3 passende Rezepte zu erstellen." : "Upload a photo (or type your ingredients) to generate 3 matching recipes."}</div>
-        <label>${lang === "de" ? "Foto / Datei auswählen" : "Choose photo / file"}
-          <input id="scanFileInput" type="file" accept="image/*" capture="environment">
+        <div class="hint">${lang === "de" ? "Nutze die Live-Kamera, lade ein Foto hoch oder gib Zutaten ein." : "Use live camera, upload a photo file, or enter ingredients."}</div>
+
+        <div class="mpd-cam-box">
+          <div class="mpd-row">
+            <button type="button" class="primary-btn" id="btnStartCam">${lang === "de" ? "📷 Kamera starten" : "📷 Start Camera"}</button>
+            <button type="button" class="iconbtn" id="btnSnapCam">${lang === "de" ? "Foto aufnehmen" : "Take Photo"}</button>
+            <button type="button" class="mpd-cancel-btn" id="btnStopCam">${lang === "de" ? "Kamera aus" : "Stop Camera"}</button>
+          </div>
+          <video id="scanVideo" autoplay playsinline muted style="display:none; width:100%; max-height:200px; border-radius:10px; background:#000; object-fit:cover;"></video>
+          <canvas id="scanCanvas" style="display:none;"></canvas>
+        </div>
+
+        <label>${lang === "de" ? "Bilddatei hochladen" : "Upload image file"}
+          <input id="scanFileInput" type="file" accept="image/*">
         </label>
-        <div id="scanPreviewWrap" style="display:none; margin-top:6px;">
+
+        <div id="scanPreviewWrap" style="display:none; margin-top:4px;">
           <img id="scanPreviewImg" alt="Preview" style="max-width:100%; max-height:160px; border-radius:10px; object-fit:cover; display:block;">
         </div>
-        <label>${lang === "de" ? "Deine Zutaten (optional)" : "Your ingredients (optional)"}
+
+        <label>${lang === "de" ? "Zutaten / Gericht (optional)" : "Ingredients / dish (optional)"}
           <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Champignons, Zucchini, Knoblauch" : "e.g. mushrooms, zucchini, garlic"}">
         </label>
+
         <label>${t("geminiKeyLbl")}
           <input id="scanKeyInput" type="password" value="${savedKey}" placeholder="${t("geminiKeyPh")}">
         </label>
+
         <div class="mpd-row">
           <button type="button" class="primary-btn" id="btnRunScan">${lang === "de" ? "3 Rezepte erstellen" : "Create 3 Recipes"}</button>
           <button type="button" class="mpd-cancel-btn" id="btnCancelScan">${lang === "de" ? "Abbrechen" : "Cancel"}</button>
@@ -1304,14 +1436,63 @@
       `
     );
 
+    const msgEl = $("scanMsg");
+    const wrapEl = $("scanPreviewWrap");
+    const imgEl = $("scanPreviewImg");
+    const vidEl = $("scanVideo");
+    const canEl = $("scanCanvas");
+
+    $("btnStartCam")?.addEventListener("click", async () => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (msgEl) msgEl.textContent = lang === "de" ? "Live-Kamera hier nicht unterstützt; nutze Datei-Upload." : "Live camera unavailable here; use file upload.";
+        return;
+      }
+      try {
+        stopCameraStream();
+        activeCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (vidEl) {
+          vidEl.srcObject = activeCameraStream;
+          vidEl.style.display = "block";
+        }
+        if (msgEl) msgEl.textContent = lang === "de" ? "Kamera aktiv." : "Camera active.";
+      } catch {
+        if (msgEl) msgEl.textContent = lang === "de" ? "Kamera-Zugriff verweigert oder kein Gerät gefunden." : "Camera permission denied or no camera found.";
+      }
+    });
+
+    $("btnSnapCam")?.addEventListener("click", () => {
+      if (!vidEl || !canEl || !activeCameraStream) {
+        if (msgEl) msgEl.textContent = lang === "de" ? "Starte zuerst die Kamera." : "Start the camera first.";
+        return;
+      }
+      canEl.width = vidEl.videoWidth || 640;
+      canEl.height = vidEl.videoHeight || 480;
+      const ctx = canEl.getContext("2d");
+      ctx?.drawImage(vidEl, 0, 0, canEl.width, canEl.height);
+      capturedDataUrl = canEl.toDataURL("image/jpeg", 0.85);
+      pickedFile = null;
+      if (imgEl && wrapEl) {
+        imgEl.src = capturedDataUrl;
+        wrapEl.style.display = "block";
+      }
+      stopCameraStream();
+      if (vidEl) vidEl.style.display = "none";
+      if (msgEl) msgEl.textContent = lang === "de" ? "Foto aufgenommen." : "Photo captured.";
+    });
+
+    $("btnStopCam")?.addEventListener("click", () => {
+      stopCameraStream();
+      if (vidEl) vidEl.style.display = "none";
+    });
+
     $("btnCancelScan")?.addEventListener("click", closeModal);
 
     $("scanFileInput")?.addEventListener("change", ev => {
       pickedFile = ev.target?.files?.[0] || null;
-      const msgEl = $("scanMsg");
-      const wrapEl = $("scanPreviewWrap");
-      const imgEl = $("scanPreviewImg");
+      capturedDataUrl = "";
       if (pickedFile) {
+        stopCameraStream();
+        if (vidEl) vidEl.style.display = "none";
         if (msgEl) msgEl.textContent = lang === "de" ? `Datei gewählt: ${pickedFile.name}` : `Selected file: ${pickedFile.name}`;
         if (wrapEl && imgEl) {
           imgEl.src = URL.createObjectURL(pickedFile);
@@ -1325,35 +1506,39 @@
       if (apiKey) store.set("mpd_gemini_key", apiKey);
       else store.del("mpd_gemini_key");
 
-      const msgEl = $("scanMsg");
       const manualText = String($("scanManualIngs")?.value || "").trim();
       const fileLabel = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "";
-      const baseSource = manualText || fileLabel;
+      const baseSource = manualText || fileLabel || (capturedDataUrl ? (lang === "de" ? "Kamera-Zutaten" : "Camera ingredients") : "");
       const outLang = resolveOutputLang(baseSource);
 
-      if (!baseSource && !pickedFile) {
+      if (!baseSource && !pickedFile && !capturedDataUrl) {
         if (msgEl) {
           msgEl.textContent = outLang === "de"
-            ? "Bitte zuerst ein Foto hochladen oder deine Zutaten eingeben."
-            : "Please upload a photo or enter your ingredients first.";
+            ? "Bitte zuerst ein Foto aufnehmen/hochladen oder Zutaten eingeben."
+            : "Please capture/upload a photo or enter ingredients first.";
         }
         return;
       }
 
-      if (!apiKey || !pickedFile) {
-        generateBatchForSource(baseSource || fileLabel, 3);
+      const imageBase64 = capturedDataUrl
+        ? capturedDataUrl.split(",")[1] || ""
+        : (pickedFile ? await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || "").split(",")[1] || "");
+            r.onerror = reject;
+            r.readAsDataURL(pickedFile);
+          }) : "");
+
+      const mimeType = capturedDataUrl ? "image/jpeg" : (pickedFile?.type || "image/jpeg");
+
+      if (!apiKey || !imageBase64) {
+        generateBatchForSource(baseSource, 3, false);
         closeModal();
         return;
       }
 
       try {
         if (msgEl) msgEl.textContent = outLang === "de" ? "KI analysiert Bild…" : "AI analyzing photo…";
-        const base64 = await new Promise((resolve, reject) => {
-          const r = new FileReader();
-          r.onload = () => resolve(String(r.result || "").split(",")[1] || "");
-          r.onerror = reject;
-          r.readAsDataURL(pickedFile);
-        });
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
           {
@@ -1362,7 +1547,7 @@
             body: JSON.stringify({
               contents: [{
                 parts: [
-                  { inlineData: { mimeType: pickedFile?.type || "image/jpeg", data: base64 } },
+                  { inlineData: { mimeType, data: imageBase64 } },
                   { text: `Identify the food ingredients in this photo and create 3 distinct recipes in ${outLang === "de" ? "German" : "English"}. Return JSON: {"recipes":[{"title":"...","ingredients":["..."],"steps":["..."]}]}` }
                 ]
               }]
@@ -1396,10 +1581,10 @@
           toast(outLang === "de" ? `${list.length} KI-Rezepte erstellt` : `Created ${list.length} AI recipes`);
           return;
         }
-        generateBatchForSource(baseSource || fileLabel, 3);
+        generateBatchForSource(baseSource, 3, false);
         closeModal();
       } catch {
-        generateBatchForSource(baseSource || fileLabel, 3);
+        generateBatchForSource(baseSource, 3, false);
         closeModal();
       }
     });
@@ -1419,8 +1604,6 @@
         if (inp) inp.value = manual.trim();
         updateTypedCount();
         generateFromCurrentPrompt();
-      } else {
-        toast(lang === "de" ? "Mikrofon/Spracheingabe hier nicht verfügbar." : "Microphone / voice input unavailable here.");
       }
       return;
     }
@@ -1440,8 +1623,13 @@
           generateFromCurrentPrompt();
         }
       };
-      rec.onerror = () => {
-        toast(lang === "de" ? "Mikrofon-Zugriff fehlgeschlagen oder abgebrochen." : "Microphone access failed or was cancelled.");
+      rec.onerror = ev => {
+        const reason = ev?.error ? ` (${ev.error})` : "";
+        toast(
+          lang === "de"
+            ? `Mikrofon fehlgeschlagen${reason}. Prüfe Browser- & Windows-Mikrofonrechte.`
+            : `Microphone failed${reason}. Check browser & Windows mic permissions.`
+        );
       };
       rec.start();
     } catch {
@@ -1492,33 +1680,7 @@
         toast(currentLang() === "de" ? "Bitte zuerst Zutaten oder ein Gericht eingeben." : "Please enter ingredients or a dish first.");
         return;
       }
-
-      const outLang = resolveOutputLang(source);
-      const dishInfo = extractDishQuery(source);
-      const createdList = dishInfo
-        ? buildDishRecipes(dishInfo, outLang, 3)
-        : (() => {
-            const list = [];
-            const baseOffset = state.customRecipes.length + state.generatedRecipes.length;
-            for (let i = 0; i < 3; i++) {
-              const rec = createRecipeFromIngredients(source, baseOffset + i);
-              if (rec) list.push(rec);
-            }
-            return list;
-          })();
-
-      if (createdList.length) {
-        state.generatedRecipes = [...createdList, ...state.generatedRecipes];
-        store.set(GENERATED_POOL_KEY, state.generatedRecipes);
-
-        const currentShown = getFilteredRecipes().map(r => r.id);
-        state.activeRecipeIds = [
-          ...createdList.map(r => r.id),
-          ...currentShown.filter(id => !createdList.some(c => c.id === id))
-        ];
-        renderRecipes();
-        toast(outLang === "de" ? `3 weitere Rezepte hinzugefügt` : `Added 3 more recipes`);
-      }
+      generateBatchForSource(source, 3, true);
     });
 
     $("btnAddRecipe")?.addEventListener("click", e => {
@@ -1535,11 +1697,10 @@
       if (q && q.trim()) {
         if ($("ingredientInput")) $("ingredientInput").value = q.trim();
         updateTypedCount();
-        generateBatchForSource(q.trim(), 3);
+        generateBatchForSource(q.trim(), 3, false);
       }
     });
 
-    // Shopping tab controls (matched to index.html)
     $("btnAddShop")?.addEventListener("click", e => {
       e.preventDefault();
       const name = String($("shopInput")?.value || "").trim();
@@ -1572,16 +1733,23 @@
       }
     });
 
-    // Planner tab controls (matched to index.html)
     $("btnPlanToShop")?.addEventListener("click", e => {
       e.preventDefault();
       const recs = allRecipes();
-      Object.values(state.plan || {}).forEach(recId => {
-        const rec = recs.find(x => x.id === recId);
-        (rec?.ingredients || []).forEach(ing => addShoppingItem(ing, rec?.cat || "Plan"));
+      Object.entries(state.plan || {}).forEach(([day, entry]) => {
+        if (typeof entry === "string") {
+          const rec = recs.find(x => x.id === entry);
+          if (rec) (rec.ingredients || []).forEach(ing => addShoppingItem(ing, rec.cat || day));
+          else addShoppingItem(entry, day);
+        } else if (entry?.recipeId) {
+          const rec = recs.find(x => x.id === entry.recipeId);
+          (rec?.ingredients || []).forEach(ing => addShoppingItem(ing, rec?.cat || day));
+        } else if (entry?.customMeal) {
+          addShoppingItem(entry.customMeal, day);
+        }
       });
       renderShoppingTab();
-      toast(currentLang() === "de" ? "Zutaten auf Einkaufsliste übertragen" : "Sent ingredients to shopping list");
+      toast(currentLang() === "de" ? "Einträge auf Einkaufsliste übertragen" : "Sent meal items to shopping list");
     });
     $("btnClearPlan")?.addEventListener("click", e => {
       e.preventDefault();
@@ -1590,7 +1758,6 @@
       renderPlannerTab();
     });
 
-    // Pantry & Tips modal triggers (matched to index.html)
     $("btnAddPantry")?.addEventListener("click", e => {
       e.preventDefault();
       openAddPantryModal();
