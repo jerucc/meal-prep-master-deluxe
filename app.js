@@ -668,7 +668,7 @@
   const TEXTS = {
     subtitle: ["YOUR INTELLIGENT KITCHEN ASSISTANT", "DEIN INTELLIGENTER KÜCHENASSISTENT", "ASSISTANT CUISINE INTELLIGENT", "ASSISTENTE CUCINA", "AKILLI MUTFAK ASİSTANI", "مساعد الطبخ الذكي"],
     heroTitle: ["What would you like to cook today?", "Was möchtest du heute kochen?", "Que souhaitez-vous cuisiner ?", "Cosa vorresti cucinare oggi?", "Bugün ne pişirmek istersiniz?", "ماذا تريد أن تطبخ اليوم؟"],
-    ingPh: ["Enter ingredients or a national cuisine (e.g. Nigerian, Italian, Thai, chicken)", "Zutaten oder Landesküche eingeben (z. B. Italienisch, Mexikanisch, Asiatisch, Hähnchen)", "Entrez des ingrédients ou une cuisine nationale...", "Inserisci ingredienti o una cucina nazionale...", "Malzeme veya ülke mutfağı girin...", "أدخل المكونات أو مطبخ دولة..."],
+    ingPh: ["Enter ingredients or a national cuisine (e.g. Ethiopian, Nigerian, Italian, Thai)", "Zutaten oder Landesküche eingeben (z. B. Äthiopisch, Italienisch, Mexikanisch, Hähnchen)", "Entrez des ingrédients ou une cuisine nationale...", "Inserisci ingredienti o una cucina nazionale...", "Malzeme veya ülke mutfağı girin...", "أدخل المكونات أو مطبخ دولة..."],
     suggestBtn: ["Show recipe suggestions", "Rezeptvorschläge anzeigen", "Voir des suggestions", "Mostra suggerimenti", "Tarif önerilerini göster", "عرض الاقتراحات"],
     dietLabel: ["Diet", "Ernährung", "Régime", "Dieta", "Diyet", "النظام الغذائي"],
     timeLabel: ["Max time", "Max. Zeit", "Temps max.", "Tempo max.", "Maks. süre", "الحد الأقصى للوقت"],
@@ -742,7 +742,7 @@
       en: {
         mains: ["Ginger Garlic Stir-Fry", "Teriyaki Glazed Chicken", "Sesame Noodle Skillet", "Crispy Tofu & Greens", "Coconut Curry Bowl", "Soy Garlic Beef & Peppers", "Jasmine Rice Wok Toss", "Sweet Chili Vegetable Pan"],
         sides: ["Bok Choy & Snap Peas", "Steamed Jasmine Rice", "Shredded Cabbage & Carrot", "Mushrooms & Scallions", "Edamame & Peppers", "Baby Spinach & Garlic"],
-        finishes: ["Toasted Sesame & Scallions", "Ginger, Garlic & Soy Glaze", "Fresh Lime & Chili Flakes", "Roasted Peanuts & Herbs", "Sesame Oil & Spring Onion", "Mild Coconut & Lemongrass"],
+        finishes: ["Ginger, Garlic & Soy Glaze", "Fresh Lime & Chili Flakes", "Roasted Peanuts & Herbs", "Spring Onion & Garlic", "Mild Coconut & Lemongrass", "Cracked Pepper & Lime"],
         styles: [
           { emoji: "🍜", cat: "Quick & easy", time: 18, kcal: 410, title: (a, b, f) => `${a} with ${b} & ${f}`, cook: (a, b, f) => `Heat oil in a wok or large skillet over high heat, toss ${a} and ${b} briskly for 5–7 minutes, and finish with ${f}.` },
           { emoji: "🥢", cat: "Quick & easy", time: 20, kcal: 430, title: (a, b, f) => `Wok-Seared ${a} & ${b} (${f})`, cook: (a, b, f) => `Sear ${a} first for 3 minutes, add ${b} for another 4 minutes so it stays crisp-tender, and coat with ${f}.` },
@@ -750,9 +750,9 @@
         ]
       },
       de: {
-        mains: ["Ingwer-Knoblauch-Wokpfanne", "Teriyaki-Hähnchenpfanne", "Sesam-Nudel-Pfanne", "Knuspriges Tofu & Gemüse", "Kokos-Curry-Schale", "Soja-Knoblauch-Rindfleisch", "Jasminreis-Wokgericht", "Süß-würzige Gemüsepfanne"],
+        mains: ["Ingwer-Knoblauch-Wokpfanne", "Teriyaki-Hähnchenpfanne", "Nudel-Wokpfanne", "Knuspriges Tofu & Gemüse", "Kokos-Curry-Schale", "Soja-Knoblauch-Rindfleisch", "Jasminreis-Wokgericht", "Süß-würzige Gemüsepfanne"],
         sides: ["Pak Choi & Zuckerschoten", "Gedämpfter Jasminreis", "Karotten & Weißkohl", "Champignons & Frühlingszwiebeln", "Paprika & Lauchzwiebeln", "Spinat & Knoblauch"],
-        finishes: ["Geröstetem Sesam & Frühlingszwiebeln", "Ingwer, Knoblauch & Soja", "Limette & milder Chili", "Gerösteten Erdnüssen & Kräutern", "Sesamöl & Frühlingszwiebeln", "Milder Kokosnote & Kräutern"],
+        finishes: ["Ingwer, Knoblauch & Soja", "Limette & milder Chili", "Gerösteten Erdnüssen & Kräutern", "Frühlingszwiebeln & Knoblauch", "Milder Kokosnote & Kräutern", "Schwarzem Pfeffer & Limette"],
         styles: [
           { emoji: "🍜", cat: "Quick & easy", time: 18, kcal: 410, title: (a, b, f) => `${a} mit ${b} & ${f}`, cook: (a, b, f) => `Wok oder Pfanne stark erhitzen, ${a} und ${b} 5–7 Minuten unter Rühren braten und mit ${f} verfeinern.` },
           { emoji: "🥢", cat: "Quick & easy", time: 20, kcal: 430, title: (a, b, f) => `Wok-Gebratenes ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} 3 Minuten anbraten, ${b} 4 Minuten bissfest mitgaren und mit ${f} abschmecken.` },
@@ -807,23 +807,23 @@
       }
     },
     african: {
-      match: /\b(african|afrikanisch|afrika|nigerian|nigeria|jollof|egusi|suya|plantain|ghana|ghanaian|ethiopian|äthiopisch|moroccan|marokkanisch|tagine|tajine|couscous|berbere|peri peri)\b/i,
+      match: /\b(african|afrikanisch|afrika|ethiopian|äthiopisch|eritrean|eritreisch|injera|berbere|mitmita|shiro|doro wat|kitfo|nigerian|nigeria|jollof|egusi|suya|plantain|ghana|ghanaian|moroccan|marokkanisch|tagine|tajine|couscous|peri peri)\b/i,
       en: {
-        mains: ["Smoky Jollof Rice", "Spiced Suya Chicken Skewers", "Sweet Fried Plantains & Beans", "West African Peanut Stew", "Moroccan Chickpea Tagine", "Herbed Couscous & Roasted Veg", "Pepper Soup Chicken Pot", "Berbere Spiced Lentils"],
-        sides: ["Caramelized Sweet Plantains", "Roasted Bell Peppers & Onions", "Stewed Black-Eyed Peas", "Saffron & Herb Couscous", "Steamed Greens & Garlic", "Tomato & Scotch Bonnet Relish"],
-        finishes: ["Thyme, Bay Leaf & Smoked Paprika", "Toasted Peanuts & Scallions", "Fresh Cilantro & Lemon", "Roasted Ginger & Garlic", "Suya Spice & Red Onion", "Fresh Parsley & Olive Oil"],
+        mains: ["Berbere Spiced Lentil Wat", "Spiced Chicken & Onion Stew", "Roasted Greens & Spiced Chickpeas", "Smoky Jollof Rice", "Sweet Fried Plantains & Beans", "Moroccan Chickpea Tagine", "Herbed Couscous & Roasted Veg", "Ginger Garlic Beef & Peppers"],
+        sides: ["Spiced Collard Greens (Gomen)", "Caramelized Sweet Plantains", "Roasted Bell Peppers & Onions", "Stewed Lentils & Tomatoes", "Saffron & Herb Couscous", "Tomato & Onion Relish"],
+        finishes: ["Berbere Spice & Fresh Ginger", "Garlic, Ginger & Cardamom", "Fresh Cilantro & Lemon", "Thyme, Bay Leaf & Smoked Paprika", "Cracked Pepper & Herbs", "Fresh Parsley & Olive Oil"],
         styles: [
-          { emoji: "🍲", cat: "Comfort", time: 32, kcal: 495, title: (a, b, f) => `Rich ${a} with ${b} & ${f}`, cook: (a, b, f) => `Simmer ${a} and ${b} in a rich tomato-pepper base for 14–18 minutes until deeply flavorful, finished with ${f}.` },
+          { emoji: "🍲", cat: "Comfort", time: 32, kcal: 495, title: (a, b, f) => `Rich ${a} with ${b} & ${f}`, cook: (a, b, f) => `Simmer ${a} and ${b} in a rich spiced onion-tomato base for 14–18 minutes until deeply flavorful, finished with ${f}.` },
           { emoji: "🔥", cat: "Comfort", time: 26, kcal: 460, title: (a, b, f) => `Spiced ${a} & ${b} (${f})`, cook: (a, b, f) => `Sear ${a} and ${b} over medium-high heat for 8–10 minutes until caramelized, and garnish with ${f}.` },
           { emoji: "🥘", cat: "Quick & easy", time: 22, kcal: 430, title: (a, b, f) => `Savory ${a} & ${b} Platter (${f})`, cook: (a, b, f) => `Cook ${a} and ${b} together in a wide skillet for 9–11 minutes, tossing with ${f} before serving.` }
         ]
       },
       de: {
-        mains: ["Rauchiger Jollof-Reis", "Gewürzte Suya-Hähnchenpfanne", "Gebratene Kochbananen & Bohnen", "Westafrikanischer Erdnusseintopf", "Marokkanische Kichererbsen-Tajine", "Kräuter-Couscous & Ofengemüse", "Würziger Hähnchen-Pfeffertopf", "Berbere-Linsenpfanne"],
-        sides: ["Karamellisierte Kochbananen", "Geröstete Paprika & Zwiebeln", "Geschmorte Augenbohnen", "Kräuter-Couscous", "Geschmorter Blattspinat", "Würzige Tomaten-Paprika-Sauce"],
-        finishes: ["Thymian, Lorbeer & Geräuchertem Paprika", "Gerösteten Erdnüssen & Frühlingszwiebeln", "Frischem Koriander & Zitrone", "Ingwer & Knoblauch", "Suya-Gewürz & Roten Zwiebeln", "Petersilie & Olivenöl"],
+        mains: ["Berbere-Gewürz-Linsentopf", "Würziger Hähnchen-Zwiebel-Eintopf", "Geschmorter Blattkohl & Kichererbsen", "Rauchiger Jollof-Reis", "Gebratene Kochbananen & Bohnen", "Marokkanische Kichererbsen-Tajine", "Kräuter-Couscous & Ofengemüse", "Ingwer-Knoblauch-Rindfleisch"],
+        sides: ["Gewürzter Blattkohl", "Karamellisierte Kochbananen", "Geröstete Paprika & Zwiebeln", "Geschmorte Linsen & Tomaten", "Kräuter-Couscous", "Würzige Tomaten-Zwiebel-Sauce"],
+        finishes: ["Berbere-Gewürz & Frischem Ingwer", "Knoblauch, Ingwer & Kardamom", "Frischem Koriander & Zitrone", "Thymian, Lorbeer & Paprika", "Schwarzem Pfeffer & Kräutern", "Petersilie & Olivenöl"],
         styles: [
-          { emoji: "🍲", cat: "Comfort", time: 32, kcal: 495, title: (a, b, f) => `Aromatischer ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} in einer würzigen Tomaten-Paprika-Basis 14–18 Minuten schmoren und mit ${f} verfeinern.` },
+          { emoji: "🍲", cat: "Comfort", time: 32, kcal: 495, title: (a, b, f) => `Aromatischer ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} in einer würzigen Zwiebel-Tomaten-Basis 14–18 Minuten schmoren und mit ${f} verfeinern.` },
           { emoji: "🔥", cat: "Comfort", time: 26, kcal: 460, title: (a, b, f) => `Gewürztes ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} bei mittelhoher Hitze 8–10 Minuten kräftig anbraten und mit ${f} anrichten.` },
           { emoji: "🥘", cat: "Quick & easy", time: 22, kcal: 430, title: (a, b, f) => `Herzhafte ${a}- & ${b}-Platte (${f})`, cook: (a, b, f) => `${a} und ${b} in der Pfanne 9–11 Minuten garen und vor dem Servieren mit ${f} abschmecken.` }
         ]
@@ -834,7 +834,7 @@
       en: {
         mains: ["Herb-Grilled Chicken Souvlaki", "Crispy Chickpea Falafel Bowl", "Seared Halloumi & Roasted Veg", "Lemon Oregano Potatoes & Chicken", "Turkish Spiced Beef Skillet", "Stuffed Bell Peppers & Rice", "Mediterranean Lentil & Feta Salad", "Garlic Herb Zucchini & Chickpeas"],
         sides: ["Cucumber, Tomato & Olive Salad", "Lemon Herb Rice Pilaf", "Warm Chickpeas & Tahini", "Roasted Eggplant & Peppers", "Garlic Yogurt & Dill", "Caramelized Onions & Tomatoes"],
-        finishes: ["Oregano, Lemon & Olive Oil", "Fresh Mint, Parsley & Sumac", "Crumbled Feta & Dill", "Toasted Sesame & Garlic", "Fresh Dill & Lemon Zest", "Pomegranate & Fresh Herbs"],
+        finishes: ["Oregano, Lemon & Olive Oil", "Fresh Mint, Parsley & Sumac", "Crumbled Feta & Dill", "Garlic & Fresh Herbs", "Fresh Dill & Lemon Zest", "Lemon, Garlic & Parsley"],
         styles: [
           { emoji: "🥙", cat: "Quick & easy", time: 20, kcal: 420, title: (a, b, f) => `Mediterranean ${a} with ${b} & ${f}`, cook: (a, b, f) => `Grill or pan-sear ${a} and ${b} in olive oil for 7–9 minutes until golden, then finish with ${f}.` },
           { emoji: "🥗", cat: "Quick & easy", time: 16, kcal: 370, title: (a, b, f) => `Aegean ${a} & ${b} Bowl (${f})`, cook: (a, b, f) => `Warm ${a} and ${b} briefly for 5–6 minutes and toss in bowls with ${f}.` },
@@ -843,8 +843,8 @@
       },
       de: {
         mains: ["Kräuter-Hähnchen-Souvlaki", "Knusprige Falafel-Schale", "Gebratener Halloumi & Gemüse", "Zitronen-Oregano-Kartoffeln", "Türkische Gewürz-Pfanne", "Gefüllte Paprika mit Reis", "Mediterraner Linsen-Salat", "Knoblauch-Zucchini & Kichererbsen"],
-        sides: ["Gurken-Tomaten-Oliven-Salat", "Zitronen-Kräuter-Reis", "Warme Kichererbsen & Sesam", "Geröstete Auberginen & Paprika", "Knoblauch-Joghurt & Dill", "Geschmorte Zwiebeln & Tomaten"],
-        finishes: ["Oregano, Zitrone & Olivenöl", "Minze, Petersilie & Sumach", "Feta & Frischem Dill", "Geröstetem Sesam & Knoblauch", "Dill & Zitronenschale", "Frischen Kräutern & Olivenöl"],
+        sides: ["Gurken-Tomaten-Oliven-Salat", "Zitronen-Kräuter-Reis", "Warme Kichererbsen & Kräuter", "Geröstete Auberginen & Paprika", "Knoblauch-Joghurt & Dill", "Geschmorte Zwiebeln & Tomaten"],
+        finishes: ["Oregano, Zitrone & Olivenöl", "Minze, Petersilie & Zitrone", "Feta & Frischem Dill", "Knoblauch & Frischen Kräutern", "Dill & Zitronenschale", "Zitrone, Knoblauch & Petersilie"],
         styles: [
           { emoji: "🥙", cat: "Quick & easy", time: 20, kcal: 420, title: (a, b, f) => `Mediterranes ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} in Olivenöl 7–9 Minuten goldbraun braten und mit ${f} verfeinern.` },
           { emoji: "🥗", cat: "Quick & easy", time: 16, kcal: 370, title: (a, b, f) => `Ägäische ${a}- & ${b}-Schale (${f})`, cook: (a, b, f) => `${a} und ${b} 5–6 Minuten erwärmen und in Schalen mit ${f} anrichten.` },
@@ -1002,7 +1002,6 @@
     "mildem curry": "Mild curry",
     "thymian": "Thyme",
     "rosmarin": "Rosemary",
-    "sesam & kräutern": "Sesame & herbs",
     "gerösteten kernen": "Toasted seeds"
   };
 
@@ -1048,7 +1047,6 @@
     "mild curry": "Mildem Curry",
     "thyme": "Thymian",
     "rosemary": "Rosmarin",
-    "sesame & herbs": "Sesam & Kräutern",
     "toasted seeds": "Gerösteten Kernen"
   };
 
@@ -1212,12 +1210,12 @@
     ? [
         "Knoblauchbutter", "Frischen Kräutern", "Schwarzem Pfeffer", "Zitronenschale",
         "Edelsüßpaprika", "Kräuterbrühe", "Petersilie", "Mildem Curry",
-        "Thymian", "Rosmarin", "Sesam & Kräutern", "Gerösteten Kernen"
+        "Thymian", "Rosmarin", "Gerösteten Kernen", "Frischem Ingwer"
       ]
     : [
         "Garlic butter", "Fresh herbs", "Cracked pepper", "Lemon zest",
         "Sweet paprika", "Herb broth", "Fresh parsley", "Mild curry",
-        "Thyme", "Rosemary", "Sesame & herbs", "Toasted seeds"
+        "Thyme", "Rosemary", "Toasted seeds", "Fresh ginger"
       ];
 
   const callGeminiRecipes = async (promptText, outLang, count = 3, avoidTitles = []) => {
@@ -1455,15 +1453,19 @@
 
   const generateRecipesForText = async (source, append = false) => {
     const outLang = resolveOutputLang();
-    const effectiveSource = String(source || "").trim() || state.lastQuery;
-    if (!effectiveSource) return;
+    const effectiveSource = String(source || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "");
+    if (!effectiveSource) {
+      toast(outLang === "de" ? "Bitte zuerst Zutaten oder eine Landesküche eingeben." : "Please enter ingredients or a national cuisine first.");
+      return;
+    }
 
     if (!append) {
       state.seenKeys.clear();
       state.seed = 0;
-      state.lastQuery = effectiveSource;
-      store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
     }
+
+    state.lastQuery = effectiveSource;
+    store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
 
     const avoidTitles = state.recipes.map(r => r.title).filter(Boolean);
     toast(outLang === "de" ? "Neue Rezepte werden erstellt…" : "Generating recipes…");
@@ -1515,7 +1517,7 @@
 
         <label class="scan-field-label">
           <span>${lang === "de" ? "Zutaten oder Landesküche (optional)" : "Ingredients or national cuisine (optional)"}</span>
-          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Nigerianisch, Italienisch, Thai" : "e.g. Nigerian, Italian, Thai"}">
+          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Äthiopisch, Nigerianisch, Italienisch" : "e.g. Ethiopian, Nigerian, Italian"}">
         </label>
 
         <label class="scan-field-label">
@@ -1937,8 +1939,11 @@
       generateRecipesForText(src, false);
     });
     $("btnGenerateMore")?.addEventListener("click", () => {
-      const src = String($("ingredientInput")?.value || "").trim() || state.lastQuery;
-      if (!src) return;
+      const src = String($("ingredientInput")?.value || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "");
+      if (!src) {
+        toast(currentLang() === "de" ? "Bitte zuerst ein Gericht oder eine Küche suchen." : "Search a dish or cuisine first.");
+        return;
+      }
       generateRecipesForText(src, true);
     });
 
