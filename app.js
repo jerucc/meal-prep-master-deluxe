@@ -668,7 +668,7 @@
   const TEXTS = {
     subtitle: ["YOUR INTELLIGENT KITCHEN ASSISTANT", "DEIN INTELLIGENTER KÜCHENASSISTENT", "ASSISTANT CUISINE INTELLIGENT", "ASSISTENTE CUCINA", "AKILLI MUTFAK ASİSTANI", "مساعد الطبخ الذكي"],
     heroTitle: ["What would you like to cook today?", "Was möchtest du heute kochen?", "Que souhaitez-vous cuisiner ?", "Cosa vorresti cucinare oggi?", "Bugün ne pişirmek istersiniz?", "ماذا تريد أن تطبخ اليوم؟"],
-    ingPh: ["Enter ingredients or a national cuisine (e.g. Ethiopian, Nigerian, Italian, Thai)", "Zutaten oder Landesküche eingeben (z. B. Äthiopisch, Italienisch, Mexikanisch, Hähnchen)", "Entrez des ingrédients ou une cuisine nationale...", "Inserisci ingredienti o una cucina nazionale...", "Malzeme veya ülke mutfağı girin...", "أدخل المكونات أو مطبخ دولة..."],
+    ingPh: ["Enter ingredients, a national cuisine, or a dessert (e.g. Ethiopian, Italian, chocolate cake)", "Zutaten, Landesküche oder Dessert eingeben (z. B. Äthiopisch, Italienisch, Schokokuchen)", "Entrez des ingrédients, une cuisine ou un dessert...", "Inserisci ingredienti, una cucina o un dolce...", "Malzeme, ülke mutfağı veya tatlı girin...", "أدخل المكونات أو مطبخ دولة أو حلوى..."],
     suggestBtn: ["Show recipe suggestions", "Rezeptvorschläge anzeigen", "Voir des suggestions", "Mostra suggerimenti", "Tarif önerilerini göster", "عرض الاقتراحات"],
     dietLabel: ["Diet", "Ernährung", "Régime", "Dieta", "Diyet", "النظام الغذائي"],
     timeLabel: ["Max time", "Max. Zeit", "Temps max.", "Tempo max.", "Maks. süre", "الحد الأقصى للوقت"],
@@ -711,7 +711,40 @@
     geminiKeyPh: ["AIzaSy... (optional)", "AIzaSy... (optional)", "AIzaSy...", "AIzaSy...", "AIzaSy...", "AIzaSy..."]
   };
 
+  const DESSERT_MATCH = /\b(dessert|desserts|nachtisch|süß|suess|sweet|sweets|cake|kuchen|torte|tart|pie|pudding|brownie|brownies|cookie|cookies|keks|kekse|tiramisu|baklava|pancake|pancakes|pfannkuchen|crepe|crepes|crêpe|mousse|pastry|gebäck|ice cream|eis|parfait|cheesecake|käsekuchen|churros|flan|gelato|sorbet)\b/i;
+
+  const isDessertRequest = text => {
+    const selectedCat = $("cuisine")?.value || "";
+    if (selectedCat === "Dessert") return true;
+    return DESSERT_MATCH.test(String(text || ""));
+  };
+
   const CUISINE_PACKS = {
+    dessert: {
+      match: DESSERT_MATCH,
+      en: {
+        mains: ["Dark Chocolate Fondant", "Vanilla Bean Panna Cotta", "Warm Apple Cinnamon Crumble", "Honey Pistachio Baklava", "Crispy Cinnamon Churros", "Berry Mascarpone Parfait", "Caramelized Banana Crepes", "Lemon Ricotta Tart"],
+        sides: ["Fresh Strawberries & Blueberries", "Whipped Mascarpone Cream", "Roasted Almonds & Honey", "Warm Dark Chocolate Sauce", "Caramelized Apples & Raisins", "Toasted Pistachios & Orange Zest"],
+        finishes: ["Vanilla Bean & Cinnamon", "Powdered Sugar & Mint", "Warm Honey Drizzle", "Dark Cocoa & Sea Salt", "Lemon Zest & Berry Compote", "Toasted Hazelnuts & Cream"],
+        styles: [
+          { emoji: "🍰", cat: "Dessert", time: 25, kcal: 420, title: (a, b, f) => `${a} with ${b} & ${f}`, cook: (a, b, f) => `Prepare ${a} gently over medium heat or in a preheated 180 °C (350 °F) oven for 14–18 minutes until golden and fragrant, then layer with ${b} and ${f}.` },
+          { emoji: "🍨", cat: "Dessert", time: 15, kcal: 360, title: (a, b, f) => `Chilled ${a} & ${b} (${f})`, cook: (a, b, f) => `Whisk and layer ${a} with ${b} into chilled serving glasses, let set for 10 minutes, and garnish with ${f}.` },
+          { emoji: "🍫", cat: "Dessert", time: 20, kcal: 450, title: (a, b, f) => `Warm ${a} & ${b} Delight (${f})`, cook: (a, b, f) => `Warm ${a} and ${b} gently in a pan or baking dish for 8–12 minutes until glossy and tender, finishing with ${f}.` },
+          { emoji: "🥞", cat: "Dessert", time: 18, kcal: 390, title: (a, b, f) => `Golden ${a} topped with ${b} & ${f}`, cook: (a, b, f) => `Cook ${a} in a lightly buttered pan over medium heat for 2–3 minutes per side until golden, then top with ${b} and ${f}.` }
+        ]
+      },
+      de: {
+        mains: ["Schokoladen-Küchlein", "Vanille-Panna-Cotta", "Warmer Apfel-Zimt-Crumble", "Honig-Pistazien-Baklava", "Knusprige Zimt-Churros", "Beeren-Mascarpone-Schichtdessert", "Karamellisierte Bananen-Crêpes", "Zitronen-Ricotta-Tarte"],
+        sides: ["Frische Erdbeeren & Blaubeeren", "Aufgeschlagene Mascarpone-Creme", "Geröstete Mandeln & Honig", "Warme Zartbitterschokolade", "Karamellisierte Äpfel & Zimt", "Geröstete Pistazien & Orangenschale"],
+        finishes: ["Vanille & Zimt", "Puderzucker & Frischer Minze", "Warmem Blütenhonig", "Dunklem Kakao & Meersalz", "Zitronenschale & Beerenkompott", "Gerösteten Haselnüssen"],
+        styles: [
+          { emoji: "🍰", cat: "Dessert", time: 25, kcal: 420, title: (a, b, f) => `${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} bei 180 °C im Ofen oder sanft in der Pfanne 14–18 Minuten goldbraun backen bzw. garen und mit ${b} sowie ${f} anrichten.` },
+          { emoji: "🍨", cat: "Dessert", time: 15, kcal: 360, title: (a, b, f) => `Cremiges ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} locker verrühren, in Gläser schichten, kurz kalt stellen und mit ${f} verfeinern.` },
+          { emoji: "🍫", cat: "Dessert", time: 20, kcal: 450, title: (a, b, f) => `Warmes ${a} mit ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} bei sanfter Hitze 8–12 Minuten erwärmen, bis alles zart und aromatisch ist, und mit ${f} servieren.` },
+          { emoji: "🥞", cat: "Dessert", time: 18, kcal: 390, title: (a, b, f) => `Goldbraunes ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} in einer leicht gebutterten Pfanne von beiden Seiten 2–3 Minuten goldgelb ausbacken und mit ${b} sowie ${f} toppen.` }
+        ]
+      }
+    },
     mexican: {
       match: /\b(mexican|mexikanisch|mexiko|taco|tacos|burrito|burritos|quesadilla|quesadillas|enchilada|enchiladas|fajita|fajitas|guacamole|salsa|nachos|tortilla|tortillas|jalapeno|jalapeño|chipotle)\b/i,
       en: {
@@ -740,7 +773,7 @@
     asian: {
       match: /\b(asian|asiatisch|asien|thai|thailändisch|chinese|chinesisch|japanese|japanisch|korean|koreanisch|vietnamese|vietnamesisch|ramen|wok|teriyaki|pho|dim sum|noodles)\b/i,
       en: {
-        mains: ["Ginger Garlic Stir-Fry", "Teriyaki Glazed Chicken", "Sesame Noodle Skillet", "Crispy Tofu & Greens", "Coconut Curry Bowl", "Soy Garlic Beef & Peppers", "Jasmine Rice Wok Toss", "Sweet Chili Vegetable Pan"],
+        mains: ["Ginger Garlic Stir-Fry", "Teriyaki Glazed Chicken", "Noodle Wok Skillet", "Crispy Tofu & Greens", "Coconut Curry Bowl", "Soy Garlic Beef & Peppers", "Jasmine Rice Wok Toss", "Sweet Chili Vegetable Pan"],
         sides: ["Bok Choy & Snap Peas", "Steamed Jasmine Rice", "Shredded Cabbage & Carrot", "Mushrooms & Scallions", "Edamame & Peppers", "Baby Spinach & Garlic"],
         finishes: ["Ginger, Garlic & Soy Glaze", "Fresh Lime & Chili Flakes", "Roasted Peanuts & Herbs", "Spring Onion & Garlic", "Mild Coconut & Lemongrass", "Cracked Pepper & Lime"],
         styles: [
@@ -833,7 +866,7 @@
       match: /\b(mediterranean|mediterran|greek|griechisch|griechenland|turkish|türkisch|türkei|lebanese|libanesisch|arab|arabisch|falafel|hummus|shawarma|kebab|tzatziki|souvlaki|halloumi|meze)\b/i,
       en: {
         mains: ["Herb-Grilled Chicken Souvlaki", "Crispy Chickpea Falafel Bowl", "Seared Halloumi & Roasted Veg", "Lemon Oregano Potatoes & Chicken", "Turkish Spiced Beef Skillet", "Stuffed Bell Peppers & Rice", "Mediterranean Lentil & Feta Salad", "Garlic Herb Zucchini & Chickpeas"],
-        sides: ["Cucumber, Tomato & Olive Salad", "Lemon Herb Rice Pilaf", "Warm Chickpeas & Tahini", "Roasted Eggplant & Peppers", "Garlic Yogurt & Dill", "Caramelized Onions & Tomatoes"],
+        sides: ["Cucumber, Tomato & Olive Salad", "Lemon Herb Rice Pilaf", "Warm Chickpeas & Herbs", "Roasted Eggplant & Peppers", "Garlic Yogurt & Dill", "Caramelized Onions & Tomatoes"],
         finishes: ["Oregano, Lemon & Olive Oil", "Fresh Mint, Parsley & Sumac", "Crumbled Feta & Dill", "Garlic & Fresh Herbs", "Fresh Dill & Lemon Zest", "Lemon, Garlic & Parsley"],
         styles: [
           { emoji: "🥙", cat: "Quick & easy", time: 20, kcal: 420, title: (a, b, f) => `Mediterranean ${a} with ${b} & ${f}`, cook: (a, b, f) => `Grill or pan-sear ${a} and ${b} in olive oil for 7–9 minutes until golden, then finish with ${f}.` },
@@ -875,7 +908,11 @@
 
   const detectCuisinePack = text => {
     const src = String(text || "");
+    if (isDessertRequest(src)) {
+      return { type: "pack", key: "dessert" };
+    }
     for (const [key, pack] of Object.entries(CUISINE_PACKS)) {
+      if (key === "dessert") continue;
       if (pack.match.test(src)) return { type: "pack", key };
     }
     const customLabel = extractCustomNationalityLabel(src);
@@ -992,6 +1029,14 @@
     butter: "Butter",
     gemüse: "Vegetables",
     gemuese: "Vegetables",
+    schokolade: "Chocolate",
+    äpfel: "Apples",
+    apfel: "Apple",
+    banane: "Banana",
+    bananen: "Bananas",
+    erdbeeren: "Strawberries",
+    zimt: "Cinnamon",
+    honig: "Honey",
     "frischen kräutern": "Fresh herbs",
     "schwarzem pfeffer": "Cracked pepper",
     "knoblauchbutter": "Garlic butter",
@@ -1037,6 +1082,14 @@
     eggs: "Eier",
     butter: "Butter",
     vegetables: "Gemüse",
+    chocolate: "Schokolade",
+    apples: "Äpfel",
+    apple: "Apfel",
+    banana: "Banane",
+    bananas: "Bananen",
+    strawberries: "Erdbeeren",
+    cinnamon: "Zimt",
+    honey: "Honig",
     "fresh herbs": "Frischen Kräutern",
     "cracked pepper": "Schwarzem Pfeffer",
     "garlic butter": "Knoblauchbutter",
@@ -1099,7 +1152,11 @@
     posts: store.get("mpd_posts", []) || []
   };
 
-  const allRecipes = () => state.recipes;
+  const allRecipes = () => {
+    const selectedCat = $("cuisine")?.value || "all";
+    if (selectedCat === "all") return state.recipes;
+    return state.recipes.filter(r => r.cat === selectedCat);
+  };
 
   const translateIngredient = (rawItem, outLang = resolveOutputLang()) => {
     const trimmed = String(rawItem || "").trim();
@@ -1159,20 +1216,20 @@
   const buildDetailedSteps = (style, ingA, ingB, fin, pickedIngredients, outLang) => {
     if (outLang === "de") {
       return [
-        `1. Vorbereitung: Alle Zutaten (${pickedIngredients.join(", ")}) gründlich waschen, trocken tupfen und griffbereit legen.`,
-        `2. Schneiden & Basis: ${ingA} und ${ingB} in gleichmäßige, mundgerechte Stücke schneiden, damit sie gleichzeitig gar werden.`,
-        `3. Garen mit Hitze & Timing: ${style.cook(ingA, ingB, fin)} Dabei regelmäßig umrühren oder wenden, damit nichts anbrennt.`,
-        `4. Aromen & Verfeinerung: ${fin} einarbeiten, kurz durchziehen lassen und mit Salz sowie Pfeffer abschmecken.`,
-        `5. Anrichten & Tipp: Heiß auf vorgewärmten Tellern anrichten. Reste luftdicht verpackt im Kühlschrank innerhalb von 2 Tagen verbrauchen.`
+        `1. Vorbereitung: Alle Zutaten (${pickedIngredients.join(", ")}) gründlich abmessen, vorbereiten und griffbereit legen.`,
+        `2. Schneiden & Basis: ${ingA} und ${ingB} gleichmäßig vorbereiten, damit Textur und Garzeit perfekt zusammenpassen.`,
+        `3. Garen & Zubereitung: ${style.cook(ingA, ingB, fin)} Dabei auf die passende Temperatur achten, damit nichts anbrennt.`,
+        `4. Aromen & Verfeinerung: ${fin} einarbeiten, kurz durchziehen lassen und harmonisch abrunden.`,
+        `5. Anrichten & Tipp: Frisch auf Tellern oder in Schalen anrichten. Reste gut abgedeckt im Kühlschrank innerhalb von 2 Tagen genießen.`
       ];
     }
 
     return [
-      `1. Prep & mise en place: Wash and pat dry all ingredients (${pickedIngredients.join(", ")}), and set them within easy reach before turning on the heat.`,
-      `2. Chop for even cooking: Cut ${ingA} and ${ingB} into uniform, bite-sized pieces so they cook at a consistent rate without overcooking smaller bits.`,
-      `3. Main cooking step: ${style.cook(ingA, ingB, fin)} Stir or toss every couple of minutes so heat distributes evenly and edges caramelize nicely.`,
-      `4. Build flavor & finish: Fold in ${fin} over low heat for the last 1–2 minutes to bloom the aromas, then taste and adjust salt and seasoning.`,
-      `5. Serve & store: Plate warm while textures are at their best. Store any leftovers in an airtight container in the fridge and enjoy within 2 days.`
+      `1. Prep & mise en place: Measure and prepare all ingredients (${pickedIngredients.join(", ")}) and set them within easy reach.`,
+      `2. Portion & base: Prep ${ingA} and ${ingB} evenly so textures and cooking times align smoothly.`,
+      `3. Main preparation step: ${style.cook(ingA, ingB, fin)} Keep an eye on heat and timing for best results.`,
+      `4. Build flavor & finish: Fold in ${fin} to bring all the flavors and aromas together.`,
+      `5. Serve & store: Plate while fresh and at peak texture. Store any leftovers in a sealed container in the fridge and enjoy within 2 days.`
     ];
   };
 
@@ -1223,10 +1280,14 @@
     if (!apiKey) return null;
 
     const langLabel = outLang === "de" ? "German" : "English";
+    const wantDessert = isDessertRequest(promptText);
+    const catHint = wantDessert
+      ? `All recipes MUST be genuine desserts/sweets with "cat":"Dessert".`
+      : `If a country, nationality, or regional cuisine is named, generate genuine traditional dishes from that exact country/cuisine.`;
     const avoidStr = avoidTitles.length
-      ? `Generate completely fresh, distinct traditional dishes rather than repeating: ${avoidTitles.slice(-18).join(" | ")}.`
+      ? `Generate completely fresh, distinct dishes rather than repeating: ${avoidTitles.slice(-18).join(" | ")}.`
       : "";
-    const prompt = `Create ${count} distinct, authentic recipes strictly in ${langLabel} matching: "${promptText}". If a country, nationality, or regional cuisine is named, generate genuine traditional dishes from that exact country/cuisine. Every title, ingredient, and preparation step MUST be written in ${langLabel}, with 5 detailed, practical cooking steps per recipe (including prep, heat/timing, seasoning, and serving/storage). ${avoidStr} Return valid JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":25,"kcal":450,"cat":"Quick & easy","ingredients":["..."],"steps":["...","...","...","...","..."]}]}`;
+    const prompt = `Create ${count} distinct, authentic recipes strictly in ${langLabel} matching: "${promptText}". ${catHint} Every title, ingredient, and preparation step MUST be written in ${langLabel}, with 5 detailed, practical cooking steps per recipe (including prep, heat/timing, seasoning/sweetness, and serving/storage). ${avoidStr} Return valid JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":25,"kcal":450,"cat":"${wantDessert ? "Dessert" : "Quick & easy"}","ingredients":["..."],"steps":["...","...","...","...","..."]}]}`;
 
     try {
       const res = await fetch(
@@ -1250,10 +1311,10 @@
         id: `ai_${Date.now()}_${state.seed}_${i}_${Math.floor(Math.random() * 999999)}`,
         lang: outLang,
         title: String(item.title || `${promptText} #${i + 1}`).trim(),
-        emoji: String(item.emoji || "🍽️").trim(),
+        emoji: String(item.emoji || (wantDessert ? "🍰" : "🍽️")).trim(),
         time: Number(item.time) || 25,
         kcal: Number(item.kcal) || 450,
-        cat: String(item.cat || "Quick & easy").trim(),
+        cat: wantDessert ? "Dessert" : String(item.cat || "Quick & easy").trim(),
         ingredients: Array.isArray(item.ingredients) && item.ingredients.length
           ? item.ingredients.map(x => translateIngredient(x, outLang))
           : parseIngredients(promptText, outLang),
@@ -1407,7 +1468,7 @@
     if ($("recipeCount")) $("recipeCount").textContent = String(list.length);
 
     if (!list.length) {
-      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Gib oben Zutaten oder eine Landesküche ein und klicke auf „Rezeptvorschläge anzeigen“." : "Enter ingredients or a national cuisine above and click Show recipe suggestions."}</div></div>`;
+      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Gib oben Zutaten, eine Landesküche oder ein Dessert ein und klicke auf „Rezeptvorschläge anzeigen“." : "Enter ingredients, a national cuisine, or a dessert above and click Show recipe suggestions."}</div></div>`;
       return;
     }
 
@@ -1453,9 +1514,11 @@
 
   const generateRecipesForText = async (source, append = false) => {
     const outLang = resolveOutputLang();
-    const effectiveSource = String(source || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "");
+    const selectedCat = $("cuisine")?.value || "all";
+    const fallbackDessertQuery = selectedCat === "Dessert" ? "Dessert" : "";
+    const effectiveSource = String(source || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "") || fallbackDessertQuery;
     if (!effectiveSource) {
-      toast(outLang === "de" ? "Bitte zuerst Zutaten oder eine Landesküche eingeben." : "Please enter ingredients or a national cuisine first.");
+      toast(outLang === "de" ? "Bitte zuerst Zutaten, Landesküche oder Dessert eingeben." : "Please enter ingredients, a national cuisine, or a dessert first.");
       return;
     }
 
@@ -1516,8 +1579,8 @@
         </div>
 
         <label class="scan-field-label">
-          <span>${lang === "de" ? "Zutaten oder Landesküche (optional)" : "Ingredients or national cuisine (optional)"}</span>
-          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Äthiopisch, Nigerianisch, Italienisch" : "e.g. Ethiopian, Nigerian, Italian"}">
+          <span>${lang === "de" ? "Zutaten, Landesküche oder Dessert (optional)" : "Ingredients, national cuisine, or dessert (optional)"}</span>
+          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Äthiopisch, Schokokuchen, Italienisch" : "e.g. Ethiopian, Chocolate cake, Italian"}">
         </label>
 
         <label class="scan-field-label">
@@ -1870,7 +1933,8 @@
     fill($("cuisine"), [
       { v: "all", l: lang === "de" ? "Alle" : "All categories" },
       { v: "Quick & easy", l: lang === "de" ? "Schnell" : "Quick & easy" },
-      { v: "Comfort", l: "Comfort" }
+      { v: "Comfort", l: "Comfort" },
+      { v: "Dessert", l: "Dessert" }
     ]);
   };
 
@@ -1912,6 +1976,10 @@
       refreshAll();
     });
 
+    $("cuisine")?.addEventListener("change", () => {
+      renderRecipes();
+    });
+
     const themeBtn = $("btnTheme") || $("themeToggle") || document.querySelector("[data-theme-toggle]");
     themeBtn?.addEventListener("click", () => {
       toggleTheme();
@@ -1932,8 +2000,9 @@
     });
     $("btnGenerate")?.addEventListener("click", () => {
       const src = String($("ingredientInput")?.value || "").trim();
-      if (!src) {
-        toast(currentLang() === "de" ? "Bitte zuerst Zutaten oder eine Landesküche eingeben." : "Please enter ingredients or a national cuisine first.");
+      const selectedCat = $("cuisine")?.value || "all";
+      if (!src && selectedCat !== "Dessert") {
+        toast(currentLang() === "de" ? "Bitte zuerst Zutaten, Landesküche oder Dessert eingeben." : "Please enter ingredients, a national cuisine, or a dessert first.");
         return;
       }
       generateRecipesForText(src, false);
@@ -1941,14 +2010,14 @@
     $("btnGenerateMore")?.addEventListener("click", () => {
       const src = String($("ingredientInput")?.value || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "");
       if (!src) {
-        toast(currentLang() === "de" ? "Bitte zuerst ein Gericht oder eine Küche suchen." : "Search a dish or cuisine first.");
+        toast(currentLang() === "de" ? "Bitte zuerst ein Gericht, eine Küche oder Dessert suchen." : "Search a dish, cuisine, or dessert first.");
         return;
       }
       generateRecipesForText(src, true);
     });
 
     $("btnAskAi")?.addEventListener("click", () => {
-      const q = window.prompt(currentLang() === "de" ? "Zutaten oder Landesküche eingeben:" : "Enter ingredients or national cuisine:");
+      const q = window.prompt(currentLang() === "de" ? "Zutaten, Landesküche oder Dessert eingeben:" : "Enter ingredients, national cuisine, or dessert:");
       if (q && q.trim()) {
         if ($("ingredientInput")) $("ingredientInput").value = q.trim();
         updateCount();
