@@ -6,6 +6,7 @@
   const RECIPES_STORE_KEY = "mpd_all_recipes_v6";
   const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v6";
   const SEED_STORE_KEY = "mpd_recipe_seed_v6";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v6";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
   const SCAN_BANNER_ID = "mpd_dashboard_scan_banner";
@@ -667,7 +668,7 @@
   const TEXTS = {
     subtitle: ["YOUR INTELLIGENT KITCHEN ASSISTANT", "DEIN INTELLIGENTER KÜCHENASSISTENT", "ASSISTANT CUISINE INTELLIGENT", "ASSISTENTE CUCINA", "AKILLI MUTFAK ASİSTANI", "مساعد الطبخ الذكي"],
     heroTitle: ["What would you like to cook today?", "Was möchtest du heute kochen?", "Que souhaitez-vous cuisiner ?", "Cosa vorresti cucinare oggi?", "Bugün ne pişirmek istersiniz?", "ماذا تريد أن تطبخ اليوم؟"],
-    ingPh: ["Enter ingredients or a cooking description (e.g. chicken, garlic, or Minestrone)", "Zutaten oder Kochbeschreibung eingeben (z. B. Hähnchen, Knoblauch oder Minestrone)", "Entrez des ingrédients ou une description...", "Inserisci ingredienti o una descrizione...", "Malzeme veya tarif açıklaması girin...", "أدخل المكونات أو وصف الطبخ..."],
+    ingPh: ["Enter ingredients or a national cuisine (e.g. Nigerian, Italian, Thai, chicken)", "Zutaten oder Landesküche eingeben (z. B. Italienisch, Mexikanisch, Asiatisch, Hähnchen)", "Entrez des ingrédients ou une cuisine nationale...", "Inserisci ingredienti o una cucina nazionale...", "Malzeme veya ülke mutfağı girin...", "أدخل المكونات أو مطبخ دولة..."],
     suggestBtn: ["Show recipe suggestions", "Rezeptvorschläge anzeigen", "Voir des suggestions", "Mostra suggerimenti", "Tarif önerilerini göster", "عرض الاقتراحات"],
     dietLabel: ["Diet", "Ernährung", "Régime", "Dieta", "Diyet", "النظام الغذائي"],
     timeLabel: ["Max time", "Max. Zeit", "Temps max.", "Tempo max.", "Maks. süre", "الحد الأقصى للوقت"],
@@ -709,6 +710,242 @@
     geminiKeyLbl: ["Gemini API Key (saved locally)", "Gemini API-Key (lokal gespeichert)", "Clé API Gemini", "Chiave API Gemini", "Gemini API Anahtarı", "مفتاح Gemini API"],
     geminiKeyPh: ["AIzaSy... (optional)", "AIzaSy... (optional)", "AIzaSy...", "AIzaSy...", "AIzaSy...", "AIzaSy..."]
   };
+
+  const CUISINE_PACKS = {
+    mexican: {
+      match: /\b(mexican|mexikanisch|mexiko|taco|tacos|burrito|burritos|quesadilla|quesadillas|enchilada|enchiladas|fajita|fajitas|guacamole|salsa|nachos|tortilla|tortillas|jalapeno|jalapeño|chipotle)\b/i,
+      en: {
+        mains: ["Chicken Tacos", "Black Bean Quesadillas", "Beef Fajitas", "Crispy Potato Taquitos", "Chorizo & Pepper Skillet", "Corn & Bean Enchiladas", "Chipotle Rice Bowl", "Grilled Bell Pepper Tacos"],
+        sides: ["Charred Corn & Lime Salsa", "Smoky Black Beans", "Cilantro Lime Rice", "Creamy Avocado & Tomato", "Spiced Pinto Beans", "Roasted Poblano & Onion"],
+        finishes: ["Fresh Cilantro & Lime", "Smoked Paprika & Cumin", "Pickled Jalapeño & Salsa", "Crumbled Cheese & Lime", "Roasted Garlic & Oregano", "Green Salsa & Coriander"],
+        styles: [
+          { emoji: "🌮", cat: "Quick & easy", time: 20, kcal: 420, title: (a, b, f) => `${a} with ${b} & ${f}`, cook: (a, b, f) => `Warm tortillas or a heavy skillet over medium-high heat, sear ${a} and ${b} for 6–8 minutes until lightly charred, and spoon over ${f}.` },
+          { emoji: "🌯", cat: "Comfort", time: 25, kcal: 480, title: (a, b, f) => `Loaded ${a} & ${b} (${f})`, cook: (a, b, f) => `Cook ${a} and ${b} in a skillet for 7–9 minutes with warm spices, wrap or layer generously, and finish with ${f}.` },
+          { emoji: "🔥", cat: "Comfort", time: 28, kcal: 450, title: (a, b, f) => `Char-Grilled ${a} with ${b} & ${f}`, cook: (a, b, f) => `Sear ${a} and ${b} on high heat for 5–7 minutes until smoky edges form, then toss with ${b} and ${f}.` },
+          { emoji: "🥗", cat: "Quick & easy", time: 16, kcal: 360, title: (a, b, f) => `Zesty ${a} & ${b} Bowl (${f})`, cook: (a, b, f) => `Warm ${a} and ${b} in a pan for 4–6 minutes, then assemble in bowls topped with ${f}.` }
+        ]
+      },
+      de: {
+        mains: ["Hähnchen-Tacos", "Schwarze-Bohnen-Quesadillas", "Rindfleisch-Fajitas", "Knusprige Kartoffel-Taquitos", "Paprika- & Bohnen-Pfanne", "Mais- & Bohnen-Enchiladas", "Chipotle-Reis-Schale", "Geröstete Paprika-Tacos"],
+        sides: ["Gerösteter Mais & Limette", "Würzige Schwarze Bohnen", "Koriander-Limetten-Reis", "Avocado-Tomaten-Salat", "Gewürzte Bohnen", "Geschmorte Zwiebeln & Paprika"],
+        finishes: ["Frischem Koriander & Limette", "Geräuchertem Paprika & Kreuzkümmel", "Jalapeño & Salsa", "Frischem Käse & Limette", "Knoblauch & Oregano", "Grüner Salsa & Kräutern"],
+        styles: [
+          { emoji: "🌮", cat: "Quick & easy", time: 20, kcal: 420, title: (a, b, f) => `${a} mit ${b} & ${f}`, cook: (a, b, f) => `Eine Pfanne bei mittelhoher Hitze erhitzen, ${a} und ${b} 6–8 Minuten anbraten, bis leichte Röstaromen entstehen, und mit ${f} verfeinern.` },
+          { emoji: "🌯", cat: "Comfort", time: 25, kcal: 480, title: (a, b, f) => `Gefüllte ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} in der Pfanne 7–9 Minuten kräftig anbraten, Tortillas erwärmen und mit ${f} anrichten.` },
+          { emoji: "🔥", cat: "Comfort", time: 28, kcal: 450, title: (a, b, f) => `Kräftig angebratene ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} 5–7 Minuten scharf anbraten, mit ${b} vermengen und mit ${f} abschmecken.` },
+          { emoji: "🥗", cat: "Quick & easy", time: 16, kcal: 360, title: (a, b, f) => `Frische ${a}- & ${b}-Schale (${f})`, cook: (a, b, f) => `${a} und ${b} 4–6 Minuten in der Pfanne erwärmen und in Schalen mit ${f} servieren.` }
+        ]
+      }
+    },
+    asian: {
+      match: /\b(asian|asiatisch|asien|thai|thailändisch|chinese|chinesisch|japanese|japanisch|korean|koreanisch|vietnamese|vietnamesisch|ramen|wok|teriyaki|pho|dim sum|noodles)\b/i,
+      en: {
+        mains: ["Ginger Garlic Stir-Fry", "Teriyaki Glazed Chicken", "Sesame Noodle Skillet", "Crispy Tofu & Greens", "Coconut Curry Bowl", "Soy Garlic Beef & Peppers", "Jasmine Rice Wok Toss", "Sweet Chili Vegetable Pan"],
+        sides: ["Bok Choy & Snap Peas", "Steamed Jasmine Rice", "Shredded Cabbage & Carrot", "Mushrooms & Scallions", "Edamame & Peppers", "Baby Spinach & Garlic"],
+        finishes: ["Toasted Sesame & Scallions", "Ginger, Garlic & Soy Glaze", "Fresh Lime & Chili Flakes", "Roasted Peanuts & Herbs", "Sesame Oil & Spring Onion", "Mild Coconut & Lemongrass"],
+        styles: [
+          { emoji: "🍜", cat: "Quick & easy", time: 18, kcal: 410, title: (a, b, f) => `${a} with ${b} & ${f}`, cook: (a, b, f) => `Heat oil in a wok or large skillet over high heat, toss ${a} and ${b} briskly for 5–7 minutes, and finish with ${f}.` },
+          { emoji: "🥢", cat: "Quick & easy", time: 20, kcal: 430, title: (a, b, f) => `Wok-Seared ${a} & ${b} (${f})`, cook: (a, b, f) => `Sear ${a} first for 3 minutes, add ${b} for another 4 minutes so it stays crisp-tender, and coat with ${f}.` },
+          { emoji: "🍲", cat: "Comfort", time: 26, kcal: 460, title: (a, b, f) => `Savory ${a} & ${b} Bowl (${f})`, cook: (a, b, f) => `Sauté ${a} and ${b} briefly, add a splash of broth or sauce to simmer for 6–8 minutes, and top with ${f}.` }
+        ]
+      },
+      de: {
+        mains: ["Ingwer-Knoblauch-Wokpfanne", "Teriyaki-Hähnchenpfanne", "Sesam-Nudel-Pfanne", "Knuspriges Tofu & Gemüse", "Kokos-Curry-Schale", "Soja-Knoblauch-Rindfleisch", "Jasminreis-Wokgericht", "Süß-würzige Gemüsepfanne"],
+        sides: ["Pak Choi & Zuckerschoten", "Gedämpfter Jasminreis", "Karotten & Weißkohl", "Champignons & Frühlingszwiebeln", "Paprika & Lauchzwiebeln", "Spinat & Knoblauch"],
+        finishes: ["Geröstetem Sesam & Frühlingszwiebeln", "Ingwer, Knoblauch & Soja", "Limette & milder Chili", "Gerösteten Erdnüssen & Kräutern", "Sesamöl & Frühlingszwiebeln", "Milder Kokosnote & Kräutern"],
+        styles: [
+          { emoji: "🍜", cat: "Quick & easy", time: 18, kcal: 410, title: (a, b, f) => `${a} mit ${b} & ${f}`, cook: (a, b, f) => `Wok oder Pfanne stark erhitzen, ${a} und ${b} 5–7 Minuten unter Rühren braten und mit ${f} verfeinern.` },
+          { emoji: "🥢", cat: "Quick & easy", time: 20, kcal: 430, title: (a, b, f) => `Wok-Gebratenes ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} 3 Minuten anbraten, ${b} 4 Minuten bissfest mitgaren und mit ${f} abschmecken.` },
+          { emoji: "🍲", cat: "Comfort", time: 26, kcal: 460, title: (a, b, f) => `Aromatische ${a}- & ${b}-Schale (${f})`, cook: (a, b, f) => `${a} und ${b} kurz anbraten, mit wenig Brühe 6–8 Minuten sanft garen und mit ${f} anrichten.` }
+        ]
+      }
+    },
+    italian: {
+      match: /\b(italian|italienisch|italien|pasta|risotto|lasagna|lasagne|gnocchi|minestrone|caprese|pesto|marinara|bolognese|parmigiana|bruschetta)\b/i,
+      en: {
+        mains: ["Garlic Herb Spaghetti", "Creamy Mushroom Risotto", "Tomato Basil Penne", "Chicken Piccata Skillet", "Baked Eggplant Parmigiana", "Tuscan White Bean Stew", "Pan-Seared Gnocchi", "Roasted Pepper & Zucchini Pasta"],
+        sides: ["San Marzano Tomatoes & Basil", "Roasted Garlic & Olive Oil", "Baby Spinach & Pine Nuts", "Caramelized Onions & Olives", "Cannellini Beans & Rosemary", "Cherry Tomatoes & Arugula"],
+        finishes: ["Fresh Basil & Parmesan", "Extra Virgin Olive Oil & Garlic", "Oregano & Cracked Pepper", "Lemon Zest & Flat-Leaf Parsley", "Toasted Pine Nuts & Herbs", "Balsamic Glaze & Basil"],
+        styles: [
+          { emoji: "🍝", cat: "Comfort", time: 22, kcal: 490, title: (a, b, f) => `Tuscan ${a} with ${b} & ${f}`, cook: (a, b, f) => `Sauté ${a} and ${b} gently in olive oil for 7–9 minutes, toss with a splash of cooking water, and finish with ${f}.` },
+          { emoji: "🍅", cat: "Quick & easy", time: 18, kcal: 420, title: (a, b, f) => `Rustic ${a} & ${b} (${f})`, cook: (a, b, f) => `Simmer ${a} with ${b} over medium heat for 8–10 minutes until rich and aromatic, then top with ${f}.` },
+          { emoji: "🧀", cat: "Comfort", time: 30, kcal: 540, title: (a, b, f) => `Oven-Baked ${a} & ${b} (${f})`, cook: (a, b, f) => `Layer ${a} and ${b} in a baking dish and bake at 195 °C (385 °F) for 14–16 minutes until golden, garnished with ${f}.` }
+        ]
+      },
+      de: {
+        mains: ["Knoblauch-Kräuter-Spaghetti", "Cremiges Pilz-Risotto", "Tomaten-Basilikum-Penne", "Toskanische Hähnchenpfanne", "Überbackene Auberginen", "Toskanischer Bohneneintopf", "Gebratene Gnocchi-Pfanne", "Paprika-Zucchini-Pasta"],
+        sides: ["Strauchtomaten & Basilikum", "Gerösteter Knoblauch & Olivenöl", "Blattspinat & Pinienkerne", "Geschmorte Zwiebeln & Oliven", "Weiße Bohnen & Rosmarin", "Kirschtomaten & Rucola"],
+        finishes: ["Frischem Basilikum & Parmesan", "Olivenöl & Knoblauch", "Oregano & Schwarzem Pfeffer", "Zitronenschale & Petersilie", "Gerösteten Pinienkernen", "Balsamico & Basilikum"],
+        styles: [
+          { emoji: "🍝", cat: "Comfort", time: 22, kcal: 490, title: (a, b, f) => `Toskanische ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} in Olivenöl 7–9 Minuten sanft schwenken, etwas Kochwasser zugeben und mit ${f} verfeinern.` },
+          { emoji: "🍅", cat: "Quick & easy", time: 18, kcal: 420, title: (a, b, f) => `Rustikales ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} mit ${b} bei mittlerer Hitze 8–10 Minuten aromareich köcheln lassen und mit ${f} anrichten.` },
+          { emoji: "🧀", cat: "Comfort", time: 30, kcal: 540, title: (a, b, f) => `Überbackenes ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} in einer Form bei 195 °C ca. 14–16 Minuten goldbraun backen und mit ${f} servieren.` }
+        ]
+      }
+    },
+    indian: {
+      match: /\b(indian|indisch|indien|masala|tikka|biryani|dal|dahl|korma|vindaloo|paneer|samosa|naan|tandoori|curry)\b/i,
+      en: {
+        mains: ["Chicken Tikka Skillet", "Red Lentil Tadka Dal", "Chickpea Chana Masala", "Spiced Potato & Pea Aloo", "Creamy Vegetable Korma", "Basmati Jeera Rice Pilaf", "Paneer & Pepper Kadai", "Spinach & Garlic Saag"],
+        sides: ["Cumin Basmati Rice", "Spiced Chickpeas & Tomato", "Roasted Cauliflower & Peas", "Caramelized Onion & Ginger", "Warm Lentils & Turmeric", "Sautéed Spinach & Garlic"],
+        finishes: ["Garam Masala & Fresh Cilantro", "Toasted Cumin & Ginger", "Fresh Lemon & Coriander", "Mild Curry & Fenugreek", "Garlic Tadka & Herbs", "Coconut & Crushed Pepper"],
+        styles: [
+          { emoji: "🍛", cat: "Comfort", time: 28, kcal: 470, title: (a, b, f) => `Aromatic ${a} with ${b} & ${f}`, cook: (a, b, f) => `Bloom warm spices in oil for 30 seconds, simmer ${a} and ${b} for 12–15 minutes until rich, and finish with ${f}.` },
+          { emoji: "🥘", cat: "Comfort", time: 25, kcal: 440, title: (a, b, f) => `Spiced ${a} & ${b} Masala (${f})`, cook: (a, b, f) => `Sauté ${a} and ${b} over medium heat for 10–12 minutes with tomato and aromatics, garnished with ${f}.` },
+          { emoji: "🍚", cat: "Quick & easy", time: 20, kcal: 410, title: (a, b, f) => `Fragrant ${a} & ${b} Bowl (${f})`, cook: (a, b, f) => `Toss ${a} and ${b} in a wide pan for 7–9 minutes until fragrant and tender, topped with ${f}.` }
+        ]
+      },
+      de: {
+        mains: ["Hähnchen-Tikka-Pfanne", "Rote-Linsen-Dal", "Kichererbsen-Chana-Masala", "Gewürzte Kartoffel-Erbsen-Pfanne", "Cremiges Gemüse-Korma", "Duftender Basmati-Pilaw", "Paprika-Gewürz-Pfanne", "Spinat-Knoblauch-Saag"],
+        sides: ["Kreuzkümmel-Basmatireis", "Gewürzte Kichererbsen & Tomate", "Gerösteter Blumenkohl & Erbsen", "Zwiebeln, Ingwer & Knoblauch", "Gelbe Linsen & Kurkuma", "Geschmorter Spinat"],
+        finishes: ["Garam Masala & Frischem Koriander", "Geröstetem Kreuzkümmel & Ingwer", "Zitrone & Koriander", "Mildem Curry & Kräutern", "Knoblauch-Gewürzöl", "Kokos & Schwarzem Pfeffer"],
+        styles: [
+          { emoji: "🍛", cat: "Comfort", time: 28, kcal: 470, title: (a, b, f) => `Würziges ${a} mit ${b} & ${f}`, cook: (a, b, f) => `Gewürze kurz in Öl anrösten, ${a} und ${b} 12–15 Minuten sanft köcheln lassen und mit ${f} abrunden.` },
+          { emoji: "🥘", cat: "Comfort", time: 25, kcal: 440, title: (a, b, f) => `Aromatisches ${a}- & ${b}-Masala (${f})`, cook: (a, b, f) => `${a} und ${b} bei mittlerer Hitze 10–12 Minuten schmoren und mit ${f} servieren.` },
+          { emoji: "🍚", cat: "Quick & easy", time: 20, kcal: 410, title: (a, b, f) => `Duftende ${a}- & ${b}-Schale (${f})`, cook: (a, b, f) => `${a} und ${b} in der Pfanne 7–9 Minuten anbraten und mit ${f} verfeinern.` }
+        ]
+      }
+    },
+    african: {
+      match: /\b(african|afrikanisch|afrika|nigerian|nigeria|jollof|egusi|suya|plantain|ghana|ghanaian|ethiopian|äthiopisch|moroccan|marokkanisch|tagine|tajine|couscous|berbere|peri peri)\b/i,
+      en: {
+        mains: ["Smoky Jollof Rice", "Spiced Suya Chicken Skewers", "Sweet Fried Plantains & Beans", "West African Peanut Stew", "Moroccan Chickpea Tagine", "Herbed Couscous & Roasted Veg", "Pepper Soup Chicken Pot", "Berbere Spiced Lentils"],
+        sides: ["Caramelized Sweet Plantains", "Roasted Bell Peppers & Onions", "Stewed Black-Eyed Peas", "Saffron & Herb Couscous", "Steamed Greens & Garlic", "Tomato & Scotch Bonnet Relish"],
+        finishes: ["Thyme, Bay Leaf & Smoked Paprika", "Toasted Peanuts & Scallions", "Fresh Cilantro & Lemon", "Roasted Ginger & Garlic", "Suya Spice & Red Onion", "Fresh Parsley & Olive Oil"],
+        styles: [
+          { emoji: "🍲", cat: "Comfort", time: 32, kcal: 495, title: (a, b, f) => `Rich ${a} with ${b} & ${f}`, cook: (a, b, f) => `Simmer ${a} and ${b} in a rich tomato-pepper base for 14–18 minutes until deeply flavorful, finished with ${f}.` },
+          { emoji: "🔥", cat: "Comfort", time: 26, kcal: 460, title: (a, b, f) => `Spiced ${a} & ${b} (${f})`, cook: (a, b, f) => `Sear ${a} and ${b} over medium-high heat for 8–10 minutes until caramelized, and garnish with ${f}.` },
+          { emoji: "🥘", cat: "Quick & easy", time: 22, kcal: 430, title: (a, b, f) => `Savory ${a} & ${b} Platter (${f})`, cook: (a, b, f) => `Cook ${a} and ${b} together in a wide skillet for 9–11 minutes, tossing with ${f} before serving.` }
+        ]
+      },
+      de: {
+        mains: ["Rauchiger Jollof-Reis", "Gewürzte Suya-Hähnchenpfanne", "Gebratene Kochbananen & Bohnen", "Westafrikanischer Erdnusseintopf", "Marokkanische Kichererbsen-Tajine", "Kräuter-Couscous & Ofengemüse", "Würziger Hähnchen-Pfeffertopf", "Berbere-Linsenpfanne"],
+        sides: ["Karamellisierte Kochbananen", "Geröstete Paprika & Zwiebeln", "Geschmorte Augenbohnen", "Kräuter-Couscous", "Geschmorter Blattspinat", "Würzige Tomaten-Paprika-Sauce"],
+        finishes: ["Thymian, Lorbeer & Geräuchertem Paprika", "Gerösteten Erdnüssen & Frühlingszwiebeln", "Frischem Koriander & Zitrone", "Ingwer & Knoblauch", "Suya-Gewürz & Roten Zwiebeln", "Petersilie & Olivenöl"],
+        styles: [
+          { emoji: "🍲", cat: "Comfort", time: 32, kcal: 495, title: (a, b, f) => `Aromatischer ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} in einer würzigen Tomaten-Paprika-Basis 14–18 Minuten schmoren und mit ${f} verfeinern.` },
+          { emoji: "🔥", cat: "Comfort", time: 26, kcal: 460, title: (a, b, f) => `Gewürztes ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} bei mittelhoher Hitze 8–10 Minuten kräftig anbraten und mit ${f} anrichten.` },
+          { emoji: "🥘", cat: "Quick & easy", time: 22, kcal: 430, title: (a, b, f) => `Herzhafte ${a}- & ${b}-Platte (${f})`, cook: (a, b, f) => `${a} und ${b} in der Pfanne 9–11 Minuten garen und vor dem Servieren mit ${f} abschmecken.` }
+        ]
+      }
+    },
+    mediterranean: {
+      match: /\b(mediterranean|mediterran|greek|griechisch|griechenland|turkish|türkisch|türkei|lebanese|libanesisch|arab|arabisch|falafel|hummus|shawarma|kebab|tzatziki|souvlaki|halloumi|meze)\b/i,
+      en: {
+        mains: ["Herb-Grilled Chicken Souvlaki", "Crispy Chickpea Falafel Bowl", "Seared Halloumi & Roasted Veg", "Lemon Oregano Potatoes & Chicken", "Turkish Spiced Beef Skillet", "Stuffed Bell Peppers & Rice", "Mediterranean Lentil & Feta Salad", "Garlic Herb Zucchini & Chickpeas"],
+        sides: ["Cucumber, Tomato & Olive Salad", "Lemon Herb Rice Pilaf", "Warm Chickpeas & Tahini", "Roasted Eggplant & Peppers", "Garlic Yogurt & Dill", "Caramelized Onions & Tomatoes"],
+        finishes: ["Oregano, Lemon & Olive Oil", "Fresh Mint, Parsley & Sumac", "Crumbled Feta & Dill", "Toasted Sesame & Garlic", "Fresh Dill & Lemon Zest", "Pomegranate & Fresh Herbs"],
+        styles: [
+          { emoji: "🥙", cat: "Quick & easy", time: 20, kcal: 420, title: (a, b, f) => `Mediterranean ${a} with ${b} & ${f}`, cook: (a, b, f) => `Grill or pan-sear ${a} and ${b} in olive oil for 7–9 minutes until golden, then finish with ${f}.` },
+          { emoji: "🥗", cat: "Quick & easy", time: 16, kcal: 370, title: (a, b, f) => `Aegean ${a} & ${b} Bowl (${f})`, cook: (a, b, f) => `Warm ${a} and ${b} briefly for 5–6 minutes and toss in bowls with ${f}.` },
+          { emoji: "🍆", cat: "Comfort", time: 28, kcal: 460, title: (a, b, f) => `Roasted ${a} & ${b} Platter (${f})`, cook: (a, b, f) => `Roast ${a} and ${b} at 200 °C (400 °F) for 16–18 minutes until tender, topped with ${f}.` }
+        ]
+      },
+      de: {
+        mains: ["Kräuter-Hähnchen-Souvlaki", "Knusprige Falafel-Schale", "Gebratener Halloumi & Gemüse", "Zitronen-Oregano-Kartoffeln", "Türkische Gewürz-Pfanne", "Gefüllte Paprika mit Reis", "Mediterraner Linsen-Salat", "Knoblauch-Zucchini & Kichererbsen"],
+        sides: ["Gurken-Tomaten-Oliven-Salat", "Zitronen-Kräuter-Reis", "Warme Kichererbsen & Sesam", "Geröstete Auberginen & Paprika", "Knoblauch-Joghurt & Dill", "Geschmorte Zwiebeln & Tomaten"],
+        finishes: ["Oregano, Zitrone & Olivenöl", "Minze, Petersilie & Sumach", "Feta & Frischem Dill", "Geröstetem Sesam & Knoblauch", "Dill & Zitronenschale", "Frischen Kräutern & Olivenöl"],
+        styles: [
+          { emoji: "🥙", cat: "Quick & easy", time: 20, kcal: 420, title: (a, b, f) => `Mediterranes ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} in Olivenöl 7–9 Minuten goldbraun braten und mit ${f} verfeinern.` },
+          { emoji: "🥗", cat: "Quick & easy", time: 16, kcal: 370, title: (a, b, f) => `Ägäische ${a}- & ${b}-Schale (${f})`, cook: (a, b, f) => `${a} und ${b} 5–6 Minuten erwärmen und in Schalen mit ${f} anrichten.` },
+          { emoji: "🍆", cat: "Comfort", time: 28, kcal: 460, title: (a, b, f) => `Geröstetes ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} im Ofen bei 200 °C ca. 16–18 Minuten rösten und mit ${f} servieren.` }
+        ]
+      }
+    }
+  };
+
+  const NATIONALITY_PATTERNS = [
+    /\b(german|deutsch|deutsche|bavarian|bayrisch|austrian|österreichisch|swiss|schweizer|french|französisch|spanish|spanisch|portuguese|portugiesisch|polish|polnisch|hungarian|ungarisch|russian|russisch|ukrainian|ukrainisch|swedish|schwedisch|british|englisch|irish|irisch|american|amerikanisch|brazilian|brasilianisch|peruvian|peruanisch|argentinian|argentinisch|colombian|kolumbianisch|caribbean|karibisch|jamaican|jamaikanisch|filipino|philippinisch|indonesian|indonesisch|malaysian|malaysisch|persian|persisch|iranian|iranisch|egyptian|ägyptisch|kenyan|kenianisch|south african|südafrikanisch)\b/i
+  ];
+
+  const extractCustomNationalityLabel = text => {
+    const src = String(text || "").trim();
+    for (const rx of NATIONALITY_PATTERNS) {
+      const m = src.match(rx);
+      if (m && m[1]) {
+        return m[1].charAt(0).toUpperCase() + m[1].slice(1);
+      }
+    }
+    const phraseMatch = src.match(/^([A-Za-zÀ-ÿ-]{3,24})\s+(?:food|foods|cuisine|dish|dishes|meal|meals|recipe|recipes|küche|essen|gericht|gerichte|rezept|rezepte)$/i);
+    if (phraseMatch && phraseMatch[1]) {
+      return phraseMatch[1].charAt(0).toUpperCase() + phraseMatch[1].slice(1);
+    }
+    return null;
+  };
+
+  const detectCuisinePack = text => {
+    const src = String(text || "");
+    for (const [key, pack] of Object.entries(CUISINE_PACKS)) {
+      if (pack.match.test(src)) return { type: "pack", key };
+    }
+    const customLabel = extractCustomNationalityLabel(src);
+    if (customLabel) return { type: "dynamic", label: customLabel };
+    return null;
+  };
+
+  const buildDynamicNationalityPack = (label, outLang) => outLang === "de"
+    ? {
+        mains: [
+          `Traditionelle ${label} Fleisch- & Gemüsepfanne`,
+          `Hausgemachter ${label} Eintopf`,
+          `Klassisches ${label} Ofengericht`,
+          `Herzhafte ${label} Kartoffel- & Kräuterpfanne`,
+          `Würziges ${label} Reis- & Gemüsegericht`,
+          `Gebratene ${label} Spezialität`
+        ],
+        sides: [
+          "Geschmorten Zwiebeln & Knoblauch",
+          "Frischem Marktgemüse",
+          "Kräuterkartoffeln",
+          "Würzigem Reis",
+          "Gerösteten Paprika & Karotten",
+          "Frischen Gartenkräutern"
+        ],
+        finishes: [
+          "Regionalen Gewürzen & Kräutern",
+          "Knoblauch & Frischer Petersilie",
+          "Geröstetem Pfeffer & Zitrone",
+          "Aromatischer Kräuterbrühe",
+          "Edelsüßpaprika & Thymian",
+          "Frischen Kräutern & Butter"
+        ],
+        styles: [
+          { emoji: "🍲", cat: "Comfort", time: 28, kcal: 460, title: (a, b, f) => `${a} mit ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} in einem Topf oder einer tiefen Pfanne 10–12 Minuten sanft schmoren und mit ${f} abschmecken.` },
+          { emoji: "🍳", cat: "Quick & easy", time: 22, kcal: 420, title: (a, b, f) => `${a} & ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} bei mittelhoher Hitze 7–9 Minuten goldbraun anbraten und mit ${f} verfeinern.` },
+          { emoji: "🥘", cat: "Comfort", time: 32, kcal: 485, title: (a, b, f) => `Festliche ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} zusammen mit ${b} 12–15 Minuten garen, bis alle Aromen harmonieren, und mit ${f} servieren.` }
+        ]
+      }
+    : {
+        mains: [
+          `Traditional ${label} Skillet`,
+          `Homestyle ${label} Stew`,
+          `Classic ${label} Roasted Platter`,
+          `Hearty ${label} Potato & Herb Pan`,
+          `Spiced ${label} Rice & Vegetable Dish`,
+          `Pan-Seared ${label} Specialty`
+        ],
+        sides: [
+          "Caramelized Onions & Garlic",
+          "Seasonal Market Vegetables",
+          "Herb-Roasted Potatoes",
+          "Aromatic Steamed Rice",
+          "Roasted Peppers & Carrots",
+          "Sautéed Greens & Herbs"
+        ],
+        finishes: [
+          "Regional Spices & Fresh Herbs",
+          "Garlic & Flat-Leaf Parsley",
+          "Cracked Pepper & Lemon Zest",
+          "Savory Herb Broth",
+          "Sweet Paprika & Thyme",
+          "Fresh Garden Herbs"
+        ],
+        styles: [
+          { emoji: "🍲", cat: "Comfort", time: 28, kcal: 460, title: (a, b, f) => `${a} with ${b} (${f})`, cook: (a, b, f) => `Simmer ${a} and ${b} in a deep pan for 10–12 minutes until tender and rich, then finish with ${f}.` },
+          { emoji: "🍳", cat: "Quick & easy", time: 22, kcal: 420, title: (a, b, f) => `${a} & ${b} (${f})`, cook: (a, b, f) => `Sear ${a} and ${b} over medium-high heat for 7–9 minutes until golden, tossing with ${f}.` },
+          { emoji: "🥘", cat: "Comfort", time: 32, kcal: 485, title: (a, b, f) => `Authentic ${a} with ${b} & ${f}`, cook: (a, b, f) => `Cook ${a} together with ${b} for 12–15 minutes so the flavors meld, garnished with ${f}.` }
+        ]
+      };
 
   const DE_TO_EN = {
     lauch: "Leek",
@@ -857,6 +1094,7 @@
     recipes: store.get(RECIPES_STORE_KEY, []) || [],
     seenKeys: new Set(store.get(SEEN_KEYS_STORE_KEY, []) || []),
     seed: Number(store.get(SEED_STORE_KEY, 0)) || 0,
+    lastQuery: String(store.get(LAST_QUERY_STORE_KEY, "") || ""),
     plan: store.get("mpd_plan", {}) || {},
     shopping: store.get("mpd_shopping", []) || [],
     pantry: store.get("mpd_pantry", []) || [],
@@ -925,7 +1163,7 @@
       return [
         `1. Vorbereitung: Alle Zutaten (${pickedIngredients.join(", ")}) gründlich waschen, trocken tupfen und griffbereit legen.`,
         `2. Schneiden & Basis: ${ingA} und ${ingB} in gleichmäßige, mundgerechte Stücke schneiden, damit sie gleichzeitig gar werden.`,
-        `3. Garen mit Hitze & Timing: ${style.cookDe(ingA, ingB, fin)} Dabei regelmäßig umrühren oder wenden, damit nichts anbrennt.`,
+        `3. Garen mit Hitze & Timing: ${style.cook(ingA, ingB, fin)} Dabei regelmäßig umrühren oder wenden, damit nichts anbrennt.`,
         `4. Aromen & Verfeinerung: ${fin} einarbeiten, kurz durchziehen lassen und mit Salz sowie Pfeffer abschmecken.`,
         `5. Anrichten & Tipp: Heiß auf vorgewärmten Tellern anrichten. Reste luftdicht verpackt im Kühlschrank innerhalb von 2 Tagen verbrauchen.`
       ];
@@ -934,7 +1172,7 @@
     return [
       `1. Prep & mise en place: Wash and pat dry all ingredients (${pickedIngredients.join(", ")}), and set them within easy reach before turning on the heat.`,
       `2. Chop for even cooking: Cut ${ingA} and ${ingB} into uniform, bite-sized pieces so they cook at a consistent rate without overcooking smaller bits.`,
-      `3. Main cooking step: ${style.cookEn(ingA, ingB, fin)} Stir or toss every couple of minutes so heat distributes evenly and edges caramelize nicely.`,
+      `3. Main cooking step: ${style.cook(ingA, ingB, fin)} Stir or toss every couple of minutes so heat distributes evenly and edges caramelize nicely.`,
       `4. Build flavor & finish: Fold in ${fin} over low heat for the last 1–2 minutes to bloom the aromas, then taste and adjust salt and seasoning.`,
       `5. Serve & store: Plate warm while textures are at their best. Store any leftovers in an airtight container in the fridge and enjoy within 2 days.`
     ];
@@ -942,32 +1180,32 @@
 
   const getStyleDefinitions = outLang => outLang === "de"
     ? [
-        { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390, title: (a, b, f) => `${a} & ${b} in der Pfanne (${f})`, cookDe: (a, b, f) => `1–2 EL Öl in einer großen Pfanne bei mittlerer bis hoher Hitze erhitzen und ${a} sowie ${b} etwa 6–8 Minuten anbraten, bis sie leicht gebräunt sind.` },
-        { emoji: "🔥", cat: "Comfort", time: 30, kcal: 440, title: (a, b, f) => `Geröstetes ${a} mit ${b} & ${f}`, cookDe: (a, b, f) => `Den Backofen auf 200 °C Ober-/Unterhitze vorheizen. ${a} und ${b} auf einem Backblech verteilen, leicht ölen und 18–22 Minuten rösten, bis die Ränder goldbraun sind.` },
-        { emoji: "🍲", cat: "Comfort", time: 35, kcal: 470, title: (a, b, f) => `Sämiger ${a}-Eintopf mit ${b}`, cookDe: (a, b, f) => `${a} und ${b} im Topf kurz anrösten, mit ca. 250–300 ml Brühe ablöschen und bei sanfter Hitze 12–15 Minuten köcheln lassen, bis alles zart ist.` },
-        { emoji: "🥗", cat: "Quick & easy", time: 15, kcal: 310, title: (a, b, f) => `Frische ${a}- & ${b}-Schale (${f})`, cookDe: (a, b, f) => `${a} und ${b} in einer Pfanne mit wenig Öl nur 3–5 Minuten kurz anwärmen oder knackig lassen, damit Frische und Biss erhalten bleiben.` },
-        { emoji: "🍝", cat: "Comfort", time: 24, kcal: 510, title: (a, b, f) => `Würzige ${a}-Pfanne mit ${b} & ${f}`, cookDe: (a, b, f) => `${a} und ${b} in der Pfanne 7–9 Minuten garen und bei Bedarf 2–3 EL Kochflüssigkeit oder Brühe zugeben, damit eine leichte Bindung entsteht.` },
-        { emoji: "🥣", cat: "Comfort", time: 28, kcal: 340, title: (a, b, f) => `Aromatische ${a}-Suppe mit ${b}`, cookDe: (a, b, f) => `${a} und ${b} im Topf kurz anschwitzen, mit Brühe auffüllen und 12–15 Minuten sanft simmern lassen, bis die Stücke weich sind.` },
-        { emoji: "🧀", cat: "Comfort", time: 32, kcal: 530, title: (a, b, f) => `Überbackenes ${a} & ${b} (${f})`, cookDe: (a, b, f) => `${a} und ${b} 6 Minuten vorgaren, in eine feuerfeste Form geben und bei 190–200 °C ca. 10–12 Minuten goldgelb überbacken.` },
-        { emoji: "⚡", cat: "Quick & easy", time: 15, kcal: 375, title: (a, b, f) => `Schnelle Wok-Idee: ${a} & ${b}`, cookDe: (a, b, f) => `Wok oder breite Pfanne kräftig erhitzen und ${a} sowie ${b} unter ständigem Schwenken 4–6 Minuten garen, damit sie saftig und bissfest bleiben.` },
-        { emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 410, title: (a, b, f) => `Sanft geschmortes ${a} mit ${b}`, cookDe: (a, b, f) => `${a} und ${b} mit einem Schuss Flüssigkeit und geschlossenem Deckel bei mittlerer Hitze 8–10 Minuten sanft schmoren lassen.` },
-        { emoji: "🌿", cat: "Quick & easy", time: 20, kcal: 365, title: (a, b, f) => `Kräuter-gebratenes ${a} mit ${b}`, cookDe: (a, b, f) => `${a} und ${b} in der Pfanne bei mittelhoher Hitze 6–8 Minuten anbraten, bis leichte Röstaromen entstehen, ohne dass die Zutaten austrocknen.` },
-        { emoji: "🥘", cat: "Comfort", time: 28, kcal: 455, title: (a, b, f) => `Pfannengericht: ${a}, ${b} & ${f}`, cookDe: (a, b, f) => `Festere Stücke zuerst 4 Minuten anbraten, dann die restlichen Stücke hinzufügen und weitere 5–6 Minuten gemeinsam gar ziehen lassen.` },
-        { emoji: "✨", cat: "Quick & easy", time: 20, kcal: 405, title: (a, b, f) => `Fein gewürztes ${a} mit ${b} (${f})`, cookDe: (a, b, f) => `${a} und ${b} schonend bei mittlerer Hitze 6–8 Minuten garen und zwischendurch leicht schwenken, damit die Aromen gleichmäßig haften.` }
+        { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390, title: (a, b, f) => `${a} & ${b} in der Pfanne (${f})`, cook: (a, b, f) => `1–2 EL Öl in einer großen Pfanne bei mittlerer bis hoher Hitze erhitzen und ${a} sowie ${b} etwa 6–8 Minuten anbraten, bis sie leicht gebräunt sind.` },
+        { emoji: "🔥", cat: "Comfort", time: 30, kcal: 440, title: (a, b, f) => `Geröstetes ${a} mit ${b} & ${f}`, cook: (a, b, f) => `Den Backofen auf 200 °C Ober-/Unterhitze vorheizen. ${a} und ${b} auf einem Backblech verteilen, leicht ölen und 18–22 Minuten rösten, bis die Ränder goldbraun sind.` },
+        { emoji: "🍲", cat: "Comfort", time: 35, kcal: 470, title: (a, b, f) => `Sämiger ${a}-Eintopf mit ${b}`, cook: (a, b, f) => `${a} und ${b} im Topf kurz anrösten, mit ca. 250–300 ml Brühe ablöschen und bei sanfter Hitze 12–15 Minuten köcheln lassen, bis alles zart ist.` },
+        { emoji: "🥗", cat: "Quick & easy", time: 15, kcal: 310, title: (a, b, f) => `Frische ${a}- & ${b}-Schale (${f})`, cook: (a, b, f) => `${a} und ${b} in einer Pfanne mit wenig Öl nur 3–5 Minuten kurz anwärmen oder knackig lassen, damit Frische und Biss erhalten bleiben.` },
+        { emoji: "🍝", cat: "Comfort", time: 24, kcal: 510, title: (a, b, f) => `Würzige ${a}-Pfanne mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} in der Pfanne 7–9 Minuten garen und bei Bedarf 2–3 EL Kochflüssigkeit oder Brühe zugeben, damit eine leichte Bindung entsteht.` },
+        { emoji: "🥣", cat: "Comfort", time: 28, kcal: 340, title: (a, b, f) => `Aromatische ${a}-Suppe mit ${b}`, cook: (a, b, f) => `${a} und ${b} im Topf kurz anschwitzen, mit Brühe auffüllen und 12–15 Minuten sanft simmern lassen, bis die Stücke weich sind.` },
+        { emoji: "🧀", cat: "Comfort", time: 32, kcal: 530, title: (a, b, f) => `Überbackenes ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} 6 Minuten vorgaren, in eine feuerfeste Form geben und bei 190–200 °C ca. 10–12 Minuten goldgelb überbacken.` },
+        { emoji: "⚡", cat: "Quick & easy", time: 15, kcal: 375, title: (a, b, f) => `Schnelle Wok-Idee: ${a} & ${b}`, cook: (a, b, f) => `Wok oder breite Pfanne kräftig erhitzen und ${a} sowie ${b} unter ständigem Schwenken 4–6 Minuten garen, damit sie saftig und bissfest bleiben.` },
+        { emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 410, title: (a, b, f) => `Sanft geschmortes ${a} mit ${b}`, cook: (a, b, f) => `${a} und ${b} mit einem Schuss Flüssigkeit und geschlossenem Deckel bei mittlerer Hitze 8–10 Minuten sanft schmoren lassen.` },
+        { emoji: "🌿", cat: "Quick & easy", time: 20, kcal: 365, title: (a, b, f) => `Kräuter-gebratenes ${a} mit ${b}`, cook: (a, b, f) => `${a} und ${b} in der Pfanne bei mittelhoher Hitze 6–8 Minuten anbraten, bis leichte Röstaromen entstehen, ohne dass die Zutaten austrocknen.` },
+        { emoji: "🥘", cat: "Comfort", time: 28, kcal: 455, title: (a, b, f) => `Pfannengericht: ${a}, ${b} & ${f}`, cook: (a, b, f) => `Festere Stücke zuerst 4 Minuten anbraten, dann die restlichen Stücke hinzufügen und weitere 5–6 Minuten gemeinsam gar ziehen lassen.` },
+        { emoji: "✨", cat: "Quick & easy", time: 20, kcal: 405, title: (a, b, f) => `Fein gewürztes ${a} mit ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} schonend bei mittlerer Hitze 6–8 Minuten garen und zwischendurch leicht schwenken, damit die Aromen gleichmäßig haften.` }
       ]
     : [
-        { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390, title: (a, b, f) => `Skillet ${a} & ${b} with ${f}`, cookEn: (a, b, f) => `Heat 1–2 tbsp oil in a wide skillet over medium-high heat and sear ${a} and ${b} for 6–8 minutes until lightly browned.` },
-        { emoji: "🔥", cat: "Comfort", time: 30, kcal: 440, title: (a, b, f) => `Roasted ${a} with ${b} & ${f}`, cookEn: (a, b, f) => `Preheat your oven to 200 °C (400 °F). Spread ${a} and ${b} on a baking sheet with a light drizzle of oil and roast for 18–22 minutes until golden at the edges.` },
-        { emoji: "🍲", cat: "Comfort", time: 35, kcal: 470, title: (a, b, f) => `Simmered ${a} Stew with ${b}`, cookEn: (a, b, f) => `Sauté ${a} and ${b} briefly in a pot, pour in about 1 cup (250 ml) broth, and simmer gently for 12–15 minutes until tender.` },
-        { emoji: "🥗", cat: "Quick & easy", time: 15, kcal: 310, title: (a, b, f) => `Fresh ${a} & ${b} Bowl (${f})`, cookEn: (a, b, f) => `Warm ${a} and ${b} in a skillet with a little oil for just 3–5 minutes so they stay crisp, vibrant, and tender.` },
-        { emoji: "🍝", cat: "Comfort", time: 24, kcal: 510, title: (a, b, f) => `Savory ${a} Toss with ${b} & ${f}`, cookEn: (a, b, f) => `Cook ${a} and ${b} in a pan for 7–9 minutes, adding 2–3 tbsp broth or warm water if needed to create a light pan glaze.` },
-        { emoji: "🥣", cat: "Comfort", time: 28, kcal: 340, title: (a, b, f) => `Warm ${a} Soup with ${b}`, cookEn: (a, b, f) => `Soften ${a} and ${b} in a pot with a touch of oil, add stock, and simmer gently for 12–15 minutes until fork-tender.` },
-        { emoji: "🧀", cat: "Comfort", time: 32, kcal: 530, title: (a, b, f) => `Baked ${a} & ${b} Gratin (${f})`, cookEn: (a, b, f) => `Pre-cook ${a} and ${b} for 6 minutes, transfer to an ovenproof dish, and bake at 190–200 °C (375–400 °F) for 10–12 minutes until bubbling.` },
-        { emoji: "⚡", cat: "Quick & easy", time: 15, kcal: 375, title: (a, b, f) => `Quick Wok ${a} & ${b} with ${f}`, cookEn: (a, b, f) => `Bring a wok or large skillet to brisk heat and toss ${a} and ${b} continuously for 4–6 minutes so they stay juicy with crisp texture.` },
-        { emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 410, title: (a, b, f) => `Gentle Braised ${a} & ${b} (${f})`, cookEn: (a, b, f) => `Add ${a} and ${b} to a covered pan with a splash of liquid over medium-low heat and braise for 8–10 minutes until tender.` },
-        { emoji: "🌿", cat: "Quick & easy", time: 20, kcal: 365, title: (a, b, f) => `Herb-Seared ${a} with ${b}`, cookEn: (a, b, f) => `Pan-sear ${a} and ${b} over medium-high heat for 6–8 minutes, turning occasionally to build light roasted color without drying out.` },
-        { emoji: "🥘", cat: "Comfort", time: 28, kcal: 455, title: (a, b, f) => `One-Pan ${a}, ${b} & ${f}`, cookEn: (a, b, f) => `Start the denser pieces for 4 minutes in the pan, then add the remaining pieces and cook together for another 5–6 minutes.` },
-        { emoji: "✨", cat: "Quick & easy", time: 20, kcal: 405, title: (a, b, f) => `Spiced ${a} & ${b} with ${f}`, cookEn: (a, b, f) => `Cook ${a} and ${b} gently over medium heat for 6–8 minutes, tossing periodically so seasonings coat every piece evenly.` }
+        { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390, title: (a, b, f) => `Skillet ${a} & ${b} with ${f}`, cook: (a, b, f) => `Heat 1–2 tbsp oil in a wide skillet over medium-high heat and sear ${a} and ${b} for 6–8 minutes until lightly browned.` },
+        { emoji: "🔥", cat: "Comfort", time: 30, kcal: 440, title: (a, b, f) => `Roasted ${a} with ${b} & ${f}`, cook: (a, b, f) => `Preheat your oven to 200 °C (400 °F). Spread ${a} and ${b} on a baking sheet with a light drizzle of oil and roast for 18–22 minutes until golden at the edges.` },
+        { emoji: "🍲", cat: "Comfort", time: 35, kcal: 470, title: (a, b, f) => `Simmered ${a} Stew with ${b}`, cook: (a, b, f) => `Sauté ${a} and ${b} briefly in a pot, pour in about 1 cup (250 ml) broth, and simmer gently for 12–15 minutes until tender.` },
+        { emoji: "🥗", cat: "Quick & easy", time: 15, kcal: 310, title: (a, b, f) => `Fresh ${a} & ${b} Bowl (${f})`, cook: (a, b, f) => `Warm ${a} and ${b} in a skillet with a little oil for just 3–5 minutes so they stay crisp, vibrant, and tender.` },
+        { emoji: "🍝", cat: "Comfort", time: 24, kcal: 510, title: (a, b, f) => `Savory ${a} Toss with ${b} & ${f}`, cook: (a, b, f) => `Cook ${a} and ${b} in a pan for 7–9 minutes, adding 2–3 tbsp broth or warm water if needed to create a light pan glaze.` },
+        { emoji: "🥣", cat: "Comfort", time: 28, kcal: 340, title: (a, b, f) => `Warm ${a} Soup with ${b}`, cook: (a, b, f) => `Soften ${a} and ${b} in a pot with a touch of oil, add stock, and simmer gently for 12–15 minutes until fork-tender.` },
+        { emoji: "🧀", cat: "Comfort", time: 32, kcal: 530, title: (a, b, f) => `Baked ${a} & ${b} Gratin (${f})`, cook: (a, b, f) => `Pre-cook ${a} and ${b} for 6 minutes, transfer to an ovenproof dish, and bake at 190–200 °C (375–400 °F) for 10–12 minutes until bubbling.` },
+        { emoji: "⚡", cat: "Quick & easy", time: 15, kcal: 375, title: (a, b, f) => `Quick Wok ${a} & ${b} with ${f}`, cook: (a, b, f) => `Bring a wok or large skillet to brisk heat and toss ${a} and ${b} continuously for 4–6 minutes so they stay juicy with crisp texture.` },
+        { emoji: "🧅", cat: "Quick & easy", time: 22, kcal: 410, title: (a, b, f) => `Gentle Braised ${a} & ${b} (${f})`, cook: (a, b, f) => `Add ${a} and ${b} to a covered pan with a splash of liquid over medium-low heat and braise for 8–10 minutes until tender.` },
+        { emoji: "🌿", cat: "Quick & easy", time: 20, kcal: 365, title: (a, b, f) => `Herb-Seared ${a} with ${b}`, cook: (a, b, f) => `Pan-sear ${a} and ${b} over medium-high heat for 6–8 minutes, turning occasionally to build light roasted color without drying out.` },
+        { emoji: "🥘", cat: "Comfort", time: 28, kcal: 455, title: (a, b, f) => `One-Pan ${a}, ${b} & ${f}`, cook: (a, b, f) => `Start the denser pieces for 4 minutes in the pan, then add the remaining pieces and cook together for another 5–6 minutes.` },
+        { emoji: "✨", cat: "Quick & easy", time: 20, kcal: 405, title: (a, b, f) => `Spiced ${a} & ${b} with ${f}`, cook: (a, b, f) => `Cook ${a} and ${b} gently over medium heat for 6–8 minutes, tossing periodically so seasonings coat every piece evenly.` }
       ];
 
   const getFinishes = outLang => outLang === "de"
@@ -988,9 +1226,9 @@
 
     const langLabel = outLang === "de" ? "German" : "English";
     const avoidStr = avoidTitles.length
-      ? `Generate completely fresh, distinct recipes using different cooking techniques and ingredient highlights rather than repeating: ${avoidTitles.slice(-18).join(" | ")}.`
+      ? `Generate completely fresh, distinct traditional dishes rather than repeating: ${avoidTitles.slice(-18).join(" | ")}.`
       : "";
-    const prompt = `Create ${count} distinct, realistic recipes strictly in ${langLabel} using ingredients from: "${promptText}". Every title, ingredient, and preparation step MUST be written in ${langLabel}, with 5 detailed, practical cooking steps per recipe (including prep, heat/timing, seasoning, and serving/storage). ${avoidStr} Return valid JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":25,"kcal":450,"cat":"Quick & easy","ingredients":["..."],"steps":["...","...","...","...","..."]}]}`;
+    const prompt = `Create ${count} distinct, authentic recipes strictly in ${langLabel} matching: "${promptText}". If a country, nationality, or regional cuisine is named, generate genuine traditional dishes from that exact country/cuisine. Every title, ingredient, and preparation step MUST be written in ${langLabel}, with 5 detailed, practical cooking steps per recipe (including prep, heat/timing, seasoning, and serving/storage). ${avoidStr} Return valid JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":25,"kcal":450,"cat":"Quick & easy","ingredients":["..."],"steps":["...","...","...","...","..."]}]}`;
 
     try {
       const res = await fetch(
@@ -1048,6 +1286,42 @@
   };
 
   const composeDiverseRecipes = (sourceText, outLang, batchSize = 3, startSeed = 0) => {
+    const detected = detectCuisinePack(sourceText);
+    const cuisinePack = detected
+      ? (detected.type === "pack"
+          ? CUISINE_PACKS[detected.key]?.[outLang]
+          : buildDynamicNationalityPack(detected.label, outLang))
+      : null;
+
+    if (cuisinePack) {
+      const packId = detected.type === "pack" ? detected.key : detected.label.toLowerCase();
+      const styles = cuisinePack.styles.map((s, idx) => ({ ...s, _idx: idx }));
+      const mains = cuisinePack.mains;
+      const sides = cuisinePack.sides;
+      const finishes = cuisinePack.finishes;
+      const out = [];
+      let cursor = startSeed;
+      let safety = 0;
+
+      while (out.length < batchSize && safety < 300) {
+        safety++;
+        const st = styles[(cursor + safety) % styles.length];
+        const ingA = mains[(cursor * 3 + safety) % mains.length];
+        const ingB = sides[(cursor * 5 + safety * 2) % sides.length];
+        const fin = finishes[(cursor * 7 + safety * 3) % finishes.length];
+        const title = st.title(ingA, ingB, fin);
+        const uniqueKey = `${outLang}||${packId}||${title.toLowerCase()}||${ingA.toLowerCase()}||${ingB.toLowerCase()}||${fin.toLowerCase()}`;
+
+        cursor++;
+        if (state.seenKeys.has(uniqueKey)) continue;
+        state.seenKeys.add(uniqueKey);
+        out.push(buildRecipeFromParts(st, ingA, ingB, fin, outLang, cursor));
+      }
+
+      store.set(SEEN_KEYS_STORE_KEY, [...state.seenKeys].slice(-800));
+      return { batch: out, nextSeed: cursor };
+    }
+
     const items = parseIngredients(sourceText, outLang);
     const fallbackWord = outLang === "de" ? "Gemüse" : "Vegetables";
     const list = items.length ? items : [fallbackWord];
@@ -1135,7 +1409,7 @@
     if ($("recipeCount")) $("recipeCount").textContent = String(list.length);
 
     if (!list.length) {
-      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Gib oben Zutaten oder eine Kochbeschreibung ein und klicke auf „Rezeptvorschläge anzeigen“." : "Enter ingredients or a cooking description above and click Show recipe suggestions."}</div></div>`;
+      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Gib oben Zutaten oder eine Landesküche ein und klicke auf „Rezeptvorschläge anzeigen“." : "Enter ingredients or a national cuisine above and click Show recipe suggestions."}</div></div>`;
       return;
     }
 
@@ -1181,22 +1455,27 @@
 
   const generateRecipesForText = async (source, append = false) => {
     const outLang = resolveOutputLang();
+    const effectiveSource = String(source || "").trim() || state.lastQuery;
+    if (!effectiveSource) return;
+
     if (!append) {
       state.seenKeys.clear();
       state.seed = 0;
+      state.lastQuery = effectiveSource;
+      store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
     }
 
     const avoidTitles = state.recipes.map(r => r.title).filter(Boolean);
     toast(outLang === "de" ? "Neue Rezepte werden erstellt…" : "Generating recipes…");
 
-    const ai = await callGeminiRecipes(source, outLang, 3, avoidTitles);
+    const ai = await callGeminiRecipes(effectiveSource, outLang, 3, avoidTitles);
     let batch = [];
 
     if (ai && ai.length >= 3) {
       batch = ai.slice(0, 3);
       state.seed += batch.length;
     } else {
-      const composed = composeDiverseRecipes(source, outLang, 3, state.seed);
+      const composed = composeDiverseRecipes(effectiveSource, outLang, 3, state.seed);
       batch = composed.batch;
       state.seed = composed.nextSeed;
     }
@@ -1235,8 +1514,8 @@
         </div>
 
         <label class="scan-field-label">
-          <span>${lang === "de" ? "Zutaten oder Kochbeschreibung (optional)" : "Ingredients or cooking description (optional)"}</span>
-          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Tomaten, Knoblauch, Basilikum" : "e.g. tomatoes, garlic, basil"}">
+          <span>${lang === "de" ? "Zutaten oder Landesküche (optional)" : "Ingredients or national cuisine (optional)"}</span>
+          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Nigerianisch, Italienisch, Thai" : "e.g. Nigerian, Italian, Thai"}">
         </label>
 
         <label class="scan-field-label">
@@ -1330,6 +1609,11 @@
       if (!source && !pickedFile && !capturedDataUrl) {
         if (msgEl) msgEl.textContent = outLang === "de" ? "Bitte Bild wählen/aufnehmen oder Zutaten eingeben." : "Choose/capture an image or enter ingredients.";
         return;
+      }
+
+      if (source) {
+        state.lastQuery = source;
+        store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
       }
 
       const b64 = capturedDataUrl
@@ -1647,19 +1931,19 @@
     $("btnGenerate")?.addEventListener("click", () => {
       const src = String($("ingredientInput")?.value || "").trim();
       if (!src) {
-        toast(currentLang() === "de" ? "Bitte zuerst Zutaten oder eine Beschreibung eingeben." : "Please enter ingredients or a description first.");
+        toast(currentLang() === "de" ? "Bitte zuerst Zutaten oder eine Landesküche eingeben." : "Please enter ingredients or a national cuisine first.");
         return;
       }
       generateRecipesForText(src, false);
     });
     $("btnGenerateMore")?.addEventListener("click", () => {
-      const src = String($("ingredientInput")?.value || "").trim();
+      const src = String($("ingredientInput")?.value || "").trim() || state.lastQuery;
       if (!src) return;
       generateRecipesForText(src, true);
     });
 
     $("btnAskAi")?.addEventListener("click", () => {
-      const q = window.prompt(currentLang() === "de" ? "Zutaten oder Kochbeschreibung eingeben:" : "Enter ingredients or cooking description:");
+      const q = window.prompt(currentLang() === "de" ? "Zutaten oder Landesküche eingeben:" : "Enter ingredients or national cuisine:");
       if (q && q.trim()) {
         if ($("ingredientInput")) $("ingredientInput").value = q.trim();
         updateCount();
