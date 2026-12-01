@@ -54,7 +54,7 @@
     document.body?.classList?.toggle("dark", isDark);
     document.body?.classList?.toggle("light", !isDark);
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
-    const themeBtn = $("btnTheme") || $("themeToggle") || $("[data-theme-toggle]");
+    const themeBtn = $("btnTheme") || $("themeToggle") || document.querySelector("[data-theme-toggle]");
     if (themeBtn) {
       themeBtn.setAttribute("aria-pressed", String(!isDark));
     }
@@ -2054,25 +2054,37 @@
     });
   };
 
-  const refreshAll = () => {
-    injectVibrantStyles();
-    applyTranslations();
-    populateFilters();
-    mountDashboardScanBanner();
-    convertStoredRecipesToLanguage(resolveOutputLang());
-    updateCount();
-    renderRecipes();
-    renderBottomNav();
-    renderPlannerTab();
-    renderShoppingTab();
-    renderPantryTab();
-    renderTipsTab();
+  const runSafe = fn => {
+    try {
+      fn();
+    } catch {}
   };
 
-  document.addEventListener("DOMContentLoaded", () => {
-    applyThemeClass(getSavedTheme());
-    injectVibrantStyles();
-    bindEvents();
+  const refreshAll = () => {
+    runSafe(injectVibrantStyles);
+    runSafe(applyTranslations);
+    runSafe(populateFilters);
+    runSafe(mountDashboardScanBanner);
+    runSafe(() => convertStoredRecipesToLanguage(resolveOutputLang()));
+    runSafe(updateCount);
+    runSafe(renderRecipes);
+    runSafe(renderBottomNav);
+    runSafe(renderPlannerTab);
+    runSafe(renderShoppingTab);
+    runSafe(renderPantryTab);
+    runSafe(renderTipsTab);
+  };
+
+  const init = () => {
+    runSafe(() => applyThemeClass(getSavedTheme()));
+    runSafe(injectVibrantStyles);
+    runSafe(bindEvents);
     refreshAll();
-  });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
