@@ -3,10 +3,10 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v8";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v8";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v8";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v8";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v9";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v9";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v9";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v9";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
   const SCAN_BANNER_ID = "mpd_dashboard_scan_banner";
@@ -753,11 +753,18 @@
     : ["Garlic butter", "Fresh herbs", "Cracked pepper", "Lemon zest", "Mild curry", "Toasted sesame", "Olive oil & thyme", "Fresh parsley", "Smoked paprika", "Balsamic glaze"];
 
   const buildCombinedRecipe = (style, ingA, ingB, fin, allEntered, outLang, cursor, forcedCat = null) => {
-    const combinedIngredients = allEntered.includes(fin) ? [...allEntered] : [...allEntered, fin];
+    const combinedIngredients = [...allEntered];
+    const ingC = allEntered[cursor % allEntered.length] || ingA;
     const togetherStep = outLang === "de"
-      ? `Gemeinsames Verarbeiten: Alle ausgewählten Zutaten (${allEntered.join(", ")}) im Rezept zusammenführen, damit jede Zutat im Gericht vorkommt.`
-      : `Bringing all ingredients together: Combine all selected ingredients (${allEntered.join(", ")}) in the dish so every ingredient you entered is included.`;
+      ? `Gemeinsames Verarbeiten: Alle eingegebenen Zutaten (${allEntered.join(", ")}) im Rezept zusammenführen, damit genau deine Auswahl verarbeitet wird.`
+      : `Bringing all ingredients together: Combine all entered ingredients (${allEntered.join(", ")}) in the dish so your exact selection is used.`;
     const steps = buildDetailedSteps(style, ingA, ingB, fin, combinedIngredients, outLang);
+
+    const dynamicTitle = allEntered.length >= 3 && cursor % 2 === 0
+      ? (outLang === "de"
+          ? `${style.title(ingA, ingB, fin)} & ${ingC}`
+          : `${style.title(ingA, ingB, fin)} with ${ingC}`)
+      : style.title(ingA, ingB, fin);
 
     return {
       id: `rec_${Date.now()}_${cursor}_${Math.floor(Math.random() * 999999)}`,
@@ -766,7 +773,7 @@
       ingA,
       ingB,
       fin,
-      title: style.title(ingA, ingB, fin),
+      title: dynamicTitle,
       emoji: style.emoji,
       time: style.time + ((cursor * 2) % 10),
       kcal: style.kcal + ((cursor * 13) % 75),
