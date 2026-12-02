@@ -3,13 +3,14 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v16";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v16";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v16";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v16";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v17";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v17";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v17";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v17";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
   const SCAN_BANNER_ID = "mpd_dashboard_scan_banner";
+  const VISION_MODEL = "gemini-2.5-flash";
 
   let activeCameraStream = null;
   const stopCameraStream = () => {
@@ -274,6 +275,16 @@
         }
         .scan-footer { display: flex !important; align-items: center !important; gap: 10px !important; margin-top: 4px !important; }
         .scan-status { font-size: 12px !important; color: #c4badb !important; min-height: 16px !important; }
+        .mpd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+        .mpd-chip {
+          background: rgba(255, 183, 3, 0.16);
+          color: #ffd166;
+          border: 1px solid rgba(255, 183, 3, 0.45);
+          border-radius: 999px;
+          padding: 3px 10px;
+          font-size: 12px;
+          font-weight: 600;
+        }
         .mpd-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .mpd-list { display: flex; flex-direction: column; gap: 10px; }
         .mpd-item-card {
@@ -504,6 +515,16 @@
         }
         .scan-footer { display: flex !important; align-items: center !important; gap: 10px !important; margin-top: 4px !important; }
         .scan-status { font-size: 12px !important; opacity: 0.78 !important; min-height: 16px !important; }
+        .mpd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+        .mpd-chip {
+          background: #fef3c7;
+          color: #92400e;
+          border: 1px solid #f59e0b;
+          border-radius: 999px;
+          padding: 3px 10px;
+          font-size: 12px;
+          font-weight: 600;
+        }
         .mpd-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .mpd-list { display: flex; flex-direction: column; gap: 10px; }
         .mpd-item-card {
@@ -596,7 +617,7 @@
     navPantry: ["Pantry", "Vorrat", "Stock", "Dispensa", "Kiler", "المخزون"],
     navTips: ["Tips", "Tipps", "Astuces", "Consigli", "İpuçları", "نصائح"],
     geminiKeyLbl: ["Gemini API Key (saved locally)", "Gemini API-Key (lokal gespeichert)", "Clé API Gemini", "Chiave API Gemini", "Gemini API Anahtarı", "مفتاح Gemini API"],
-    geminiKeyPh: ["AIzaSy... (optional)", "AIzaSy... (optional)", "AIzaSy...", "AIzaSy...", "AIzaSy...", "AIzaSy..."]
+    geminiKeyPh: ["AIzaSy... (recommended for camera vision)", "AIzaSy... (empfohlen für Kamera-Erkennung)", "AIzaSy...", "AIzaSy...", "AIzaSy...", "AIzaSy..."]
   };
 
   const DESSERT_MATCH = /\b(dessert|desserts|nachtisch|süß|suess|sweet|sweets|cake|kuchen|torte|tart|pie|pudding|brownie|brownies|cookie|cookies|keks|kekse|tiramisu|baklava|pancake|pancakes|pfannkuchen|crepe|crepes|crêpe|mousse|pastry|gebäck|ice cream|eis|parfait|cheesecake|käsekuchen|churros|flan|gelato|sorbet)\b/i;
@@ -727,7 +748,7 @@
     el.textContent = String(msg || "");
     el.style.display = "block";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+    toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
   };
 
   const openModal = (title, html) => {
@@ -980,7 +1001,7 @@
     if (countEl) countEl.textContent = String(list.length);
 
     if (!list.length) {
-      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Gib oben alle Zutaten ein und klicke auf „Rezeptvorschläge anzeigen“." : "Enter all ingredients above and click Show recipe suggestions."}</div></div>`;
+      grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Gib oben alle Zutaten ein oder nutze den KI-Scan 📷, um Rezepte zu erstellen." : "Enter all ingredients above or use AI Scan 📷 to create recipes."}</div></div>`;
       return;
     }
 
@@ -1030,6 +1051,24 @@
     });
   };
 
+  const applyGeneratedBatch = (effectiveSource, batch, append = false) => {
+    state.lastQuery = effectiveSource;
+    store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
+    state.seed += batch.length;
+    store.set(SEED_STORE_KEY, state.seed);
+    state.recipes = append ? [...state.recipes, ...batch] : batch;
+    store.set(RECIPES_STORE_KEY, state.recipes);
+
+    const mainInput = getIngredientInput();
+    if (mainInput && effectiveSource) {
+      mainInput.value = effectiveSource;
+      updateCount();
+    }
+
+    renderRecipes();
+    renderPlannerTab();
+  };
+
   const generateRecipesForText = async (source, append = false) => {
     const outLang = resolveOutputLang();
     const wantDessert = isDessertSelected();
@@ -1049,17 +1088,116 @@
       state.seed = 0;
     }
 
-    state.lastQuery = effectiveSource;
-    store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
-
     const composed = composeDiverseRecipes(effectiveSource, outLang, 3, state.seed);
-    state.seed = composed.nextSeed;
-    store.set(SEED_STORE_KEY, state.seed);
-    state.recipes = append ? [...state.recipes, ...composed.batch] : composed.batch;
-    store.set(RECIPES_STORE_KEY, state.recipes);
+    state.seed = composed.nextSeed - composed.batch.length;
+    applyGeneratedBatch(effectiveSource, composed.batch, append);
+  };
 
-    renderRecipes();
-    renderPlannerTab();
+  const compressImageToBase64 = async (file, capturedDataUrl, maxSide = 1024) => {
+    const loadImage = src => new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+
+    let srcUrl = capturedDataUrl;
+    if (!srcUrl && file) {
+      srcUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+    if (!srcUrl) return null;
+
+    const img = await loadImage(srcUrl);
+    const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+    const width = Math.max(1, Math.round((img.width || 640) * scale));
+    const height = Math.max(1, Math.round((img.height || 480) * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+    const base64 = dataUrl.split(",")[1] || "";
+    return base64 ? { mimeType: "image/jpeg", data: base64 } : null;
+  };
+
+  const analyzePhotoWithGemini = async ({ apiKey, imagePart, manualHint, outLang }) => {
+    const langLabel = outLang === "de" ? "German" : "English";
+    const hintClause = manualHint ? ` Additional user note/ingredients: "${manualHint}".` : "";
+
+    const prompt = [
+      `Inspect this food/grocery/kitchen photo carefully and identify all visible edible products, ingredients, produce, pantry items, or prepared foods.${hintClause}`,
+      `Return ONLY valid JSON matching this exact structure (no markdown fences):`,
+      `{"detectedIngredients":["item1","item2"],"recipes":[{"title":"...","emoji":"🍽️","time":20,"kcal":420,"cat":"Quick & easy","ingredients":["item1","item2"],"steps":["1. ...","2. ...","3. ...","4. ..."]}]}`,
+      `Write all detectedIngredients, recipe titles, ingredients, and steps in ${langLabel}.`,
+      `Create 3 distinct recipes that use the recognized ingredients together.`
+    ].join("\n");
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${VISION_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const body = {
+      contents: [
+        {
+          role: "user",
+          parts: [
+            ...(imagePart ? [{ inline_data: { mime_type: imagePart.mimeType, data: imagePart.data } }] : []),
+            { text: prompt }
+          ]
+        }
+      ],
+      generationConfig: {
+        temperature: 0.4,
+        responseMimeType: "application/json"
+      }
+    };
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`Gemini API (${res.status}): ${errText.slice(0, 140)}`);
+    }
+
+    const json = await res.json();
+    const rawText = json?.candidates?.[0]?.content?.parts?.map(p => p?.text || "").join("") || "";
+    const cleanedJson = rawText.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/i, "").trim();
+    const parsed = JSON.parse(cleanedJson);
+
+    const detected = Array.isArray(parsed?.detectedIngredients)
+      ? parsed.detectedIngredients.map(x => String(x || "").trim()).filter(Boolean)
+      : [];
+
+    const validRecipes = Array.isArray(parsed?.recipes)
+      ? parsed.recipes
+          .filter(r => r && typeof r === "object" && (r.title || Array.isArray(r.ingredients)))
+          .map((r, idx) => ({
+            id: `rec_ai_${Date.now()}_${idx}_${Math.floor(Math.random() * 999999)}`,
+            lang: outLang,
+            title: String(r.title || (outLang === "de" ? "KI-Rezept" : "AI Recipe")).trim(),
+            emoji: String(r.emoji || "📷").trim(),
+            time: Number(r.time) || 22,
+            kcal: Number(r.kcal) || 430,
+            cat: String(r.cat || (isDessertSelected() ? "Dessert" : "Quick & easy")).trim(),
+            ingredients: Array.isArray(r.ingredients) && r.ingredients.length
+              ? r.ingredients.map(i => String(i || "").trim()).filter(Boolean)
+              : detected,
+            steps: Array.isArray(r.steps) && r.steps.length
+              ? r.steps.map(s => String(s || "").trim()).filter(Boolean)
+              : []
+          }))
+      : [];
+
+    return { detected, recipes: validRecipes };
   };
 
   const formatTimerSec = sec => {
@@ -1266,8 +1404,10 @@
   const openScanModal = () => {
     const savedKey = store.get("mpd_gemini_key") || "";
     const lang = currentLang();
+    const isDe = lang === "de";
     let pickedFile = null;
     let capturedDataUrl = "";
+    let busy = false;
 
     openModal(
       t("scanTitle"),
@@ -1275,22 +1415,26 @@
       <div class="scan-stack">
         <div class="scan-section">
           <div class="scan-toolbar">
-            <button type="button" class="scan-btn-secondary" id="btnToggleCam">${lang === "de" ? "Kamera starten" : "Start Camera"}</button>
-            <button type="button" class="scan-btn-secondary" id="btnSnapCam" style="display:none;">${lang === "de" ? "Foto aufnehmen" : "Capture Photo"}</button>
-            <button type="button" class="scan-btn-secondary" id="btnPickFile">${lang === "de" ? "Bilddatei wählen" : "Choose Image"}</button>
+            <button type="button" class="scan-btn-secondary" id="btnToggleCam">${isDe ? "Kamera starten" : "Start Camera"}</button>
+            <button type="button" class="scan-btn-secondary" id="btnSnapCam" style="display:none;">${isDe ? "Foto aufnehmen" : "Capture Photo"}</button>
+            <button type="button" class="scan-btn-secondary" id="btnPickFile">${isDe ? "Bilddatei wählen" : "Choose Image"}</button>
             <input id="scanFileInput" type="file" accept="image/*" style="display:none;">
           </div>
           <div id="scanFileName" class="scan-status"></div>
-          <video id="scanVideo" autoplay playsinline muted style="display:none; width:100%; max-height:190px; border-radius:10px; background:#050509; object-fit:cover;"></video>
+          <video id="scanVideo" autoplay playsinline muted style="display:none; width:100%; max-height:200px; border-radius:10px; background:#050509; object-fit:cover;"></video>
           <canvas id="scanCanvas" style="display:none;"></canvas>
           <div id="scanPreviewWrap" style="display:none;">
-            <img id="scanPreviewImg" alt="Preview" style="width:100%; max-height:170px; border-radius:10px; object-fit:cover; display:block;">
+            <img id="scanPreviewImg" alt="Preview" style="width:100%; max-height:180px; border-radius:10px; object-fit:cover; display:block;">
+          </div>
+          <div id="scanDetectedWrap" style="display:none;">
+            <div class="scan-status" style="font-weight:700;">${isDe ? "Erkannte Produkte:" : "Recognized items:"}</div>
+            <div id="scanDetectedChips" class="mpd-chips"></div>
           </div>
         </div>
 
         <label class="scan-field-label">
-          <span>${lang === "de" ? "Zutaten (optional)" : "Ingredients (optional)"}</span>
-          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Kürbis, Lauch, Möhren" : "e.g. pumpkin, leek, carrots"}">
+          <span>${isDe ? "Zusätzliche Zutaten / Hinweis (optional)" : "Extra ingredients / note (optional)"}</span>
+          <input id="scanManualIngs" type="text" placeholder="${isDe ? "z. B. Kürbis, Lauch, Möhren" : "e.g. pumpkin, leek, carrots"}">
         </label>
 
         <label class="scan-field-label">
@@ -1301,8 +1445,8 @@
         <div id="scanMsg" class="scan-status"></div>
 
         <div class="scan-footer">
-          <button type="button" class="scan-btn-primary" id="btnRunScan">${lang === "de" ? "3 Rezepte erstellen" : "Create 3 Recipes"}</button>
-          <button type="button" class="scan-btn-ghost" id="btnCancelScan">${lang === "de" ? "Abbrechen" : "Cancel"}</button>
+          <button type="button" class="scan-btn-primary" id="btnRunScan">${isDe ? "Foto scannen & Rezepte erstellen" : "Scan Photo & Create Recipes"}</button>
+          <button type="button" class="scan-btn-ghost" id="btnCancelScan">${isDe ? "Abbrechen" : "Cancel"}</button>
         </div>
       </div>
       `
@@ -1313,53 +1457,86 @@
     const fileInputEl = $("scanFileInput");
     const toggleCamBtn = $("btnToggleCam");
     const snapCamBtn = $("btnSnapCam");
+    const runScanBtn = $("btnRunScan");
     const wrapEl = $("scanPreviewWrap");
     const imgEl = $("scanPreviewImg");
     const vidEl = $("scanVideo");
     const canEl = $("scanCanvas");
+    const detectedWrap = $("scanDetectedWrap");
+    const detectedChips = $("scanDetectedChips");
+
+    const renderDetectedChips = items => {
+      if (!detectedWrap || !detectedChips) return;
+      if (!items.length) {
+        detectedWrap.style.display = "none";
+        detectedChips.innerHTML = "";
+        return;
+      }
+      detectedWrap.style.display = "block";
+      detectedChips.innerHTML = items.map(item => `<span class="mpd-chip">${item}</span>`).join("");
+    };
 
     const setCamActive = active => {
-      if (toggleCamBtn) toggleCamBtn.textContent = active ? (lang === "de" ? "Kamera stoppen" : "Stop Camera") : (lang === "de" ? "Kamera starten" : "Start Camera");
+      if (toggleCamBtn) toggleCamBtn.textContent = active ? (isDe ? "Kamera stoppen" : "Stop Camera") : (isDe ? "Kamera starten" : "Start Camera");
       if (snapCamBtn) snapCamBtn.style.display = active ? "inline-flex" : "none";
       if (vidEl) vidEl.style.display = active ? "block" : "none";
     };
 
+    const startCamera = async () => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (msgEl) msgEl.textContent = isDe ? "Kamera nicht verfügbar; wähle eine Bilddatei." : "Camera unavailable; choose an image file.";
+        return;
+      }
+      try {
+        activeCameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+      } catch {
+        try {
+          activeCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } catch {
+          stopCameraStream();
+          setCamActive(false);
+          if (msgEl) msgEl.textContent = isDe ? "Kamerazugriff blockiert oder fehlend." : "Camera access blocked or unavailable.";
+          return;
+        }
+      }
+      if (vidEl) vidEl.srcObject = activeCameraStream;
+      setCamActive(true);
+      if (msgEl) msgEl.textContent = isDe ? "Kamera aktiv – tippe auf „Foto aufnehmen“." : "Camera live — tap Capture Photo.";
+    };
+
     toggleCamBtn?.addEventListener("click", async () => {
+      if (busy) return;
       if (activeCameraStream) {
         stopCameraStream();
         setCamActive(false);
         return;
       }
-      if (!navigator.mediaDevices?.getUserMedia) {
-        if (msgEl) msgEl.textContent = lang === "de" ? "Keine Kamera verfügbar; wähle eine Bilddatei." : "No camera available; choose an image file.";
-        return;
-      }
-      try {
-        activeCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        if (vidEl) vidEl.srcObject = activeCameraStream;
-        setCamActive(true);
-      } catch {
-        stopCameraStream();
-        setCamActive(false);
-        if (msgEl) msgEl.textContent = lang === "de" ? "Kamera blockiert oder nicht vorhanden." : "Camera blocked or unavailable.";
-      }
+      await startCamera();
     });
 
     snapCamBtn?.addEventListener("click", () => {
-      if (!vidEl || !canEl || !activeCameraStream) return;
+      if (!vidEl || !canEl || !activeCameraStream || busy) return;
       canEl.width = vidEl.videoWidth || 640;
       canEl.height = vidEl.videoHeight || 480;
       canEl.getContext("2d")?.drawImage(vidEl, 0, 0, canEl.width, canEl.height);
       capturedDataUrl = canEl.toDataURL("image/jpeg", 0.85);
       pickedFile = null;
-      if (fileNameEl) fileNameEl.textContent = lang === "de" ? "Foto aufgenommen" : "Photo captured";
+      if (fileNameEl) fileNameEl.textContent = isDe ? "Foto aufgenommen" : "Photo captured";
       if (imgEl && wrapEl) { imgEl.src = capturedDataUrl; wrapEl.style.display = "block"; }
       stopCameraStream();
       setCamActive(false);
+      if (msgEl) msgEl.textContent = isDe ? "Foto bereit – klicke auf „Foto scannen & Rezepte erstellen“." : "Photo ready — tap Scan Photo & Create Recipes.";
     });
 
-    $("btnPickFile")?.addEventListener("click", () => fileInputEl?.click());
-    $("btnCancelScan")?.addEventListener("click", closeModal);
+    $("btnPickFile")?.addEventListener("click", () => {
+      if (!busy) fileInputEl?.click();
+    });
+    $("btnCancelScan")?.addEventListener("click", () => {
+      if (!busy) closeModal();
+    });
 
     fileInputEl?.addEventListener("change", ev => {
       pickedFile = ev.target?.files?.[0] || null;
@@ -1369,9 +1546,11 @@
       setCamActive(false);
       if (fileNameEl) fileNameEl.textContent = pickedFile.name;
       if (wrapEl && imgEl) { imgEl.src = URL.createObjectURL(pickedFile); wrapEl.style.display = "block"; }
+      if (msgEl) msgEl.textContent = isDe ? "Bild ausgewählt – bereit zum Scannen." : "Image selected — ready to scan.";
     });
 
-    $("btnRunScan")?.addEventListener("click", async () => {
+    runScanBtn?.addEventListener("click", async () => {
+      if (busy) return;
       const key = String($("scanKeyInput")?.value || "").trim();
       if (key) store.set("mpd_gemini_key", key);
       else store.del("mpd_gemini_key");
@@ -1379,20 +1558,86 @@
       const outLang = resolveOutputLang();
       const manual = String($("scanManualIngs")?.value || "").trim();
       const fileStem = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "";
-      const source = manual || fileStem || (capturedDataUrl ? (outLang === "de" ? "Zutaten vom Foto" : "Photo ingredients") : "");
+      const hasPhoto = Boolean(pickedFile || capturedDataUrl);
 
-      if (!source && !pickedFile && !capturedDataUrl) {
-        if (msgEl) msgEl.textContent = outLang === "de" ? "Bitte Bild wählen/aufnehmen oder Zutaten eingeben." : "Choose/capture an image or enter ingredients.";
+      if (!hasPhoto && !manual) {
+        if (msgEl) msgEl.textContent = outLang === "de" ? "Bitte ein Foto aufnehmen, ein Bild wählen oder Zutaten eingeben." : "Take a photo, choose an image, or enter ingredients.";
         return;
       }
 
-      if (source) {
-        state.lastQuery = source;
-        store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
+      busy = true;
+      if (runScanBtn) {
+        runScanBtn.disabled = true;
+        runScanBtn.textContent = outLang === "de" ? "Analysiere Foto..." : "Analyzing photo...";
       }
+      if (msgEl) msgEl.textContent = outLang === "de" ? "Produkte werden erkannt und Rezepte erstellt..." : "Recognizing items and building recipes...";
 
-      await generateRecipesForText(source, false);
-      closeModal();
+      try {
+        const imagePart = hasPhoto ? await compressImageToBase64(pickedFile, capturedDataUrl) : null;
+
+        if (key && imagePart) {
+          const aiResult = await analyzePhotoWithGemini({
+            apiKey: key,
+            imagePart,
+            manualHint: manual,
+            outLang
+          });
+
+          const combinedItems = [
+            ...new Set([
+              ...parseIngredients(manual, outLang),
+              ...aiResult.detected
+            ])
+          ];
+
+          renderDetectedChips(combinedItems);
+
+          const queryText = combinedItems.join(", ") || manual || (outLang === "de" ? "Erkannte Zutaten" : "Scanned ingredients");
+          state.seenKeys.clear();
+          state.seed = 0;
+
+          if (aiResult.recipes.length) {
+            applyGeneratedBatch(queryText, aiResult.recipes, false);
+          } else {
+            await generateRecipesForText(queryText, false);
+          }
+
+          toast(
+            combinedItems.length
+              ? (outLang === "de" ? `Erkannt: ${combinedItems.join(", ")}` : `Recognized: ${combinedItems.join(", ")}`)
+              : (outLang === "de" ? "Rezepte aus Foto erstellt." : "Recipes created from photo.")
+          );
+          closeModal();
+          return;
+        }
+
+        const fallbackSource = manual || fileStem || (outLang === "de" ? "Gemüse, Kräuter, Knoblauch" : "Vegetables, Herbs, Garlic");
+        const parsedFallback = parseIngredients(fallbackSource, outLang);
+        renderDetectedChips(parsedFallback);
+
+        if (!key && hasPhoto && msgEl) {
+          msgEl.textContent = outLang === "de"
+            ? "Kein Gemini API-Key hinterlegt – erstelle Rezepte aus Text/Dateinamen."
+            : "No Gemini API key saved — generating recipes from text/filename.";
+        }
+
+        await generateRecipesForText(fallbackSource, false);
+        toast(outLang === "de" ? "Rezepte erstellt." : "Recipes created.");
+        closeModal();
+      } catch (err) {
+        const fallbackSource = manual || fileStem || (outLang === "de" ? "Gemüse, Kräuter, Knoblauch" : "Vegetables, Herbs, Garlic");
+        await generateRecipesForText(fallbackSource, false);
+        if (msgEl) {
+          msgEl.textContent = `${outLang === "de" ? "KI-Vision nicht erreichbar, Fallback genutzt:" : "Vision fallback used:"} ${err?.message || "Error"}`;
+        }
+        toast(outLang === "de" ? "Fallback-Rezepte erstellt." : "Fallback recipes generated.");
+      } finally {
+        busy = false;
+        if (runScanBtn) {
+          runScanBtn.disabled = false;
+          runScanBtn.textContent = outLang === "de" ? "Foto scannen & Rezepte erstellen" : "Scan Photo & Create Recipes";
+        }
+      }
     });
   };
 
