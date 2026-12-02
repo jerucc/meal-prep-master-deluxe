@@ -3,10 +3,10 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v14";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v14";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v14";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v14";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v15";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v15";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v15";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v15";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
   const SCAN_BANNER_ID = "mpd_dashboard_scan_banner";
@@ -58,7 +58,7 @@
     document.body?.classList?.toggle("dark", isDark);
     document.body?.classList?.toggle("light", !isDark);
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
-    const themeBtn = $("btnTheme") \vert{}\vert{} $("themeToggle") || document.querySelector("[data-theme-toggle]");
+    const themeBtn = $("btnTheme") || $("themeToggle") || document.querySelector("[data-theme-toggle]");
     if (themeBtn) {
       themeBtn.setAttribute("aria-pressed", String(!isDark));
     }
@@ -531,7 +531,33 @@
   const DESSERT_MATCH = /\b(dessert|desserts|nachtisch|süß|suess|sweet|sweets|cake|kuchen|torte|tart|pie|pudding|brownie|brownies|cookie|cookies|keks|kekse|tiramisu|baklava|pancake|pancakes|pfannkuchen|crepe|crepes|crêpe|mousse|pastry|gebäck|ice cream|eis|parfait|cheesecake|käsekuchen|churros|flan|gelato|sorbet)\b/i;
   const SAUCE_MATCH = /\b(sauce|sauces|soße|soßen|sos|soslar|dip|dips|dressing|dressings|gravy|bratensoße|salsa|pesto|marinade|aioli|vinaigrette|bechamel|béchamel)\b/i;
 
-  const isDessertSelected = () => ($("cuisine")?.value || "") === "Dessert";
+  const getIngredientInput = () =>
+    $("ingredientInput") ||
+    document.querySelector('input[type="text"], textarea') ||
+    null;
+
+  const getGenerateBtn = () =>
+    $("btnGenerate") ||
+    document.querySelector(".suggest-btn, .primary-btn") ||
+    null;
+
+  const getRecipeCountEl = () =>
+    $("recipeCount") ||
+    document.querySelector("[data-recipe-count]") ||
+    null;
+
+  const getRecipesGrid = () =>
+    $("recipes") ||
+    document.querySelector(".recipes-grid") ||
+    null;
+
+  const getCategorySelect = () =>
+    $("cuisine") ||
+    document.querySelectorAll("select")[3] ||
+    document.querySelector("select") ||
+    null;
+
+  const isDessertSelected = () => (getCategorySelect()?.value || "") === "Dessert";
   const isDessertRequest = text => isDessertSelected() || DESSERT_MATCH.test(String(text || ""));
   const isSauceRequest = text => !isDessertSelected() && SAUCE_MATCH.test(String(text || ""));
 
@@ -659,7 +685,7 @@
   };
 
   const allRecipes = () => {
-    const selectedCat = $("cuisine")?.value || "all";
+    const selectedCat = getCategorySelect()?.value || "all";
     if (selectedCat === "all") return state.recipes;
     if (selectedCat === "Dessert") {
       return state.recipes.filter(r => r.cat === "Dessert" || DESSERT_MATCH.test(`${r.title || ""} ${(r.ingredients || []).join(" ")}`));
@@ -698,11 +724,11 @@
 
   const updateCount = () => {
     const el = $("selectedCount");
-    const raw = String($("ingredientInput")?.value || "").trim();
+    const raw = String(getIngredientInput()?.value || "").trim();
     const count = raw ? parseIngredients(raw).length : 0;
     if (el) el.textContent = String(count);
 
-    const genBtn = $("btnGenerate");
+    const genBtn = getGenerateBtn();
     if (genBtn) {
       genBtn.textContent = `${t("suggestBtn")} ( ${count} )`;
     }
@@ -819,10 +845,11 @@
   };
 
   const renderRecipes = () => {
-    const grid = $("recipes");
+    const grid = getRecipesGrid();
     if (!grid) return;
     const list = allRecipes();
-    if ($("recipeCount")) $("recipeCount").textContent = String(list.length);
+    const countEl = getRecipeCountEl();
+    if (countEl) countEl.textContent = String(list.length);
 
     if (!list.length) {
       grid.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Gib oben Zutaten ein und klicke auf „Rezeptvorschläge anzeigen“." : "Enter ingredients above and click Show recipe suggestions."}</div></div>`;
@@ -901,4 +928,561 @@
     state.seed = composed.nextSeed;
     store.set(SEED_STORE_KEY, state.seed);
     state.recipes = append ? [...state.recipes, ...composed.batch] : composed.batch;
-    store.set(RECIPES_STORE_KEY, state
+    store.set(RECIPES_STORE_KEY, state.recipes);
+
+    renderRecipes();
+    renderPlannerTab();
+  };
+
+  const formatTimerSec = sec => {
+    const safe = Math.max(0, Number(sec) || 0);
+    const mm = String(Math.floor(safe / 60)).padStart(2, "0");
+    const ss = String(safe % 60).padStart(2, "0");
+    return `${mm}:${ss}`;
+  };
+
+  const openTimerModal = () => {
+    const lang = currentLang();
+    const initialMin = Math.max(1, Math.round(timerRemainingSec / 60) || 10);
+
+    openModal(
+      t("timerTitle"),
+      `
+      <div class="scan-stack">
+        <div class="scan-section" style="align-items:center; text-align:center;">
+          <div id="mpdTimerClock" style="font-size:38px; font-weight:800; letter-spacing:2px; padding:8px 0;">${formatTimerSec(timerRemainingSec)}</div>
+          <label class="scan-field-label" style="width:100%; max-width:200px;">
+            <span>${lang === "de" ? "Minuten" : "Minutes"}</span>
+            <input id="mpdTimerMinInput" type="number" min="1" max="180" value="${initialMin}" style="text-align:center;">
+          </label>
+        </div>
+        <div class="mpd-row" style="justify-content:center;">
+          <button type="button" class="primary-btn" id="mpdTimerStart">${lang === "de" ? "Start" : "Start"}</button>
+          <button type="button" class="scan-btn-secondary" id="mpdTimerPause">${lang === "de" ? "Pause" : "Pause"}</button>
+          <button type="button" class="scan-btn-ghost" id="mpdTimerReset">${lang === "de" ? "Reset" : "Reset"}</button>
+        </div>
+      </div>
+      `
+    );
+
+    const syncClock = () => {
+      const el = $("mpdTimerClock");
+      if (el) el.textContent = formatTimerSec(timerRemainingSec);
+    };
+
+    const startTick = () => {
+      if (timerInterval) clearInterval(timerInterval);
+      timerRunning = true;
+      timerInterval = setInterval(() => {
+        if (timerRemainingSec > 0) {
+          timerRemainingSec -= 1;
+          syncClock();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerRunning = false;
+          syncClock();
+          toast(lang === "de" ? "Timer abgelaufen!" : "Timer finished!");
+        }
+      }, 1000);
+    };
+
+    $("mpdTimerStart")?.addEventListener("click", () => {
+      if (!timerRunning) {
+        const mins = Math.max(1, Math.min(180, Number($("mpdTimerMinInput")?.value) || 10));
+        if (timerRemainingSec <= 0) timerRemainingSec = mins * 60;
+        startTick();
+      }
+    });
+
+    $("mpdTimerPause")?.addEventListener("click", () => {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      timerRunning = false;
+    });
+
+    $("mpdTimerReset")?.addEventListener("click", () => {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      timerRunning = false;
+      const mins = Math.max(1, Math.min(180, Number($("mpdTimerMinInput")?.value) || 10));
+      timerRemainingSec = mins * 60;
+      syncClock();
+    });
+  };
+
+  const openScanModal = () => {
+    const savedKey = store.get("mpd_gemini_key") || "";
+    const lang = currentLang();
+    let pickedFile = null;
+    let capturedDataUrl = "";
+
+    openModal(
+      t("scanTitle"),
+      `
+      <div class="scan-stack">
+        <div class="scan-section">
+          <div class="scan-toolbar">
+            <button type="button" class="scan-btn-secondary" id="btnToggleCam">${lang === "de" ? "Kamera starten" : "Start Camera"}</button>
+            <button type="button" class="scan-btn-secondary" id="btnSnapCam" style="display:none;">${lang === "de" ? "Foto aufnehmen" : "Capture Photo"}</button>
+            <button type="button" class="scan-btn-secondary" id="btnPickFile">${lang === "de" ? "Bilddatei wählen" : "Choose Image"}</button>
+            <input id="scanFileInput" type="file" accept="image/*" style="display:none;">
+          </div>
+          <div id="scanFileName" class="scan-status"></div>
+          <video id="scanVideo" autoplay playsinline muted style="display:none; width:100%; max-height:190px; border-radius:10px; background:#050509; object-fit:cover;"></video>
+          <canvas id="scanCanvas" style="display:none;"></canvas>
+          <div id="scanPreviewWrap" style="display:none;">
+            <img id="scanPreviewImg" alt="Preview" style="width:100%; max-height:170px; border-radius:10px; object-fit:cover; display:block;">
+          </div>
+        </div>
+
+        <label class="scan-field-label">
+          <span>${lang === "de" ? "Zutaten (optional)" : "Ingredients (optional)"}</span>
+          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Kürbis, Lauch, Möhren" : "e.g. pumpkin, leek, carrots"}">
+        </label>
+
+        <label class="scan-field-label">
+          <span>${t("geminiKeyLbl")}</span>
+          <input id="scanKeyInput" type="password" value="${savedKey}" placeholder="${t("geminiKeyPh")}">
+        </label>
+
+        <div id="scanMsg" class="scan-status"></div>
+
+        <div class="scan-footer">
+          <button type="button" class="scan-btn-primary" id="btnRunScan">${lang === "de" ? "3 Rezepte erstellen" : "Create 3 Recipes"}</button>
+          <button type="button" class="scan-btn-ghost" id="btnCancelScan">${lang === "de" ? "Abbrechen" : "Cancel"}</button>
+        </div>
+      </div>
+      `
+    );
+
+    const msgEl = $("scanMsg");
+    const fileNameEl = $("scanFileName");
+    const fileInputEl = $("scanFileInput");
+    const toggleCamBtn = $("btnToggleCam");
+    const snapCamBtn = $("btnSnapCam");
+    const wrapEl = $("scanPreviewWrap");
+    const imgEl = $("scanPreviewImg");
+    const vidEl = $("scanVideo");
+    const canEl = $("scanCanvas");
+
+    const setCamActive = active => {
+      if (toggleCamBtn) toggleCamBtn.textContent = active ? (lang === "de" ? "Kamera stoppen" : "Stop Camera") : (lang === "de" ? "Kamera starten" : "Start Camera");
+      if (snapCamBtn) snapCamBtn.style.display = active ? "inline-flex" : "none";
+      if (vidEl) vidEl.style.display = active ? "block" : "none";
+    };
+
+    toggleCamBtn?.addEventListener("click", async () => {
+      if (activeCameraStream) {
+        stopCameraStream();
+        setCamActive(false);
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (msgEl) msgEl.textContent = lang === "de" ? "Keine Kamera verfügbar; wähle eine Bilddatei." : "No camera available; choose an image file.";
+        return;
+      }
+      try {
+        activeCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (vidEl) vidEl.srcObject = activeCameraStream;
+        setCamActive(true);
+      } catch {
+        stopCameraStream();
+        setCamActive(false);
+        if (msgEl) msgEl.textContent = lang === "de" ? "Kamera blockiert oder nicht vorhanden." : "Camera blocked or unavailable.";
+      }
+    });
+
+    snapCamBtn?.addEventListener("click", () => {
+      if (!vidEl || !canEl || !activeCameraStream) return;
+      canEl.width = vidEl.videoWidth || 640;
+      canEl.height = vidEl.videoHeight || 480;
+      canEl.getContext("2d")?.drawImage(vidEl, 0, 0, canEl.width, canEl.height);
+      capturedDataUrl = canEl.toDataURL("image/jpeg", 0.85);
+      pickedFile = null;
+      if (fileNameEl) fileNameEl.textContent = lang === "de" ? "Foto aufgenommen" : "Photo captured";
+      if (imgEl && wrapEl) { imgEl.src = capturedDataUrl; wrapEl.style.display = "block"; }
+      stopCameraStream();
+      setCamActive(false);
+    });
+
+    $("btnPickFile")?.addEventListener("click", () => fileInputEl?.click());
+    $("btnCancelScan")?.addEventListener("click", closeModal);
+
+    fileInputEl?.addEventListener("change", ev => {
+      pickedFile = ev.target?.files?.[0] || null;
+      capturedDataUrl = "";
+      if (!pickedFile) return;
+      stopCameraStream();
+      setCamActive(false);
+      if (fileNameEl) fileNameEl.textContent = pickedFile.name;
+      if (wrapEl && imgEl) { imgEl.src = URL.createObjectURL(pickedFile); wrapEl.style.display = "block"; }
+    });
+
+    $("btnRunScan")?.addEventListener("click", async () => {
+      const key = String($("scanKeyInput")?.value || "").trim();
+      if (key) store.set("mpd_gemini_key", key);
+      else store.del("mpd_gemini_key");
+
+      const outLang = resolveOutputLang();
+      const manual = String($("scanManualIngs")?.value || "").trim();
+      const fileStem = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "";
+      const source = manual || fileStem || (capturedDataUrl ? (outLang === "de" ? "Zutaten vom Foto" : "Photo ingredients") : "");
+
+      if (!source && !pickedFile && !capturedDataUrl) {
+        if (msgEl) msgEl.textContent = outLang === "de" ? "Bitte Bild wählen/aufnehmen oder Zutaten eingeben." : "Choose/capture an image or enter ingredients.";
+        return;
+      }
+
+      if (source) {
+        state.lastQuery = source;
+        store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
+      }
+
+      await generateRecipesForText(source, false);
+      closeModal();
+    });
+  };
+
+  const mountDashboardScanBanner = () => {
+    const hero = document.querySelector("#tab-recipes .hero, #tab-recipes .hero-card, #tab-recipes .search-hero, #tab-recipes .card, .hero, .hero-card, .search-hero");
+    if (!hero) return;
+    document.getElementById(SCAN_BANNER_ID)?.remove();
+    const banner = document.createElement("div");
+    banner.id = SCAN_BANNER_ID;
+    banner.innerHTML = `
+      <div style="flex:1; min-width:210px;">
+        <div style="font-weight:800; font-size:14.5px;">${t("scanBannerTitle")}</div>
+        <div style="font-size:12.5px; margin-top:3px;">${t("scanBannerSub")}</div>
+      </div>
+      <button type="button" class="mpd-scan-cta" id="btnDashboardScan">${t("scanBannerBtn")}</button>
+    `;
+    hero.appendChild(banner);
+    $("btnDashboardScan")?.addEventListener("click", openScanModal);
+  };
+
+  const renderPlannerTab = () => {
+    const grid = $("week");
+    if (!grid) return;
+    const lang = currentLang();
+    const days = lang === "de"
+      ? ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+      : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const recs = allRecipes();
+    const opts = `<option value="">${lang === "de" ? "— Rezept wählen —" : "— Select recipe —"}</option>` +
+      recs.map(r => `<option value="${r.id}">${r.title}</option>`).join("");
+
+    grid.innerHTML = days.map(day => {
+      const entry = state.plan?.[day];
+      const custom = typeof entry === "string" && !recs.some(r => r.id === entry) ? entry : (entry?.customMeal || "");
+      const rec = typeof entry === "string" ? recs.find(r => r.id === entry) : recs.find(r => r.id === entry?.recipeId);
+      const shown = custom || (rec ? `${rec.emoji || "🍽️"} ${rec.title}` : "");
+      return `
+        <div class="card" style="margin-bottom:10px;">
+          <div class="mpd-row" style="justify-content:space-between;">
+            <b>${day}</b>
+            ${shown ? `<button type="button" class="mpd-cancel-btn" data-pdel="${day}">${lang === "de" ? "Abbrechen" : "Cancel"}</button>` : ""}
+          </div>
+          <div class="mpd-row" style="margin-top:8px;">
+            <input type="text" data-pinp="${day}" value="${custom}" placeholder="${lang === "de" ? "Eigenes Gericht..." : "Custom meal..."}" style="flex:1;">
+            <button type="button" class="primary-btn" data-psave="${day}">${lang === "de" ? "Speichern" : "Save"}</button>
+          </div>
+          <div class="mpd-row" style="margin-top:8px;">
+            <select data-psel="${day}" style="flex:1;">${opts}</select>
+          </div>
+          ${shown ? `<div class="hint" style="margin-top:6px;">${shown}</div>` : ""}
+        </div>
+      `;
+    }).join("");
+
+    grid.querySelectorAll("[data-psave]").forEach(btn => btn.addEventListener("click", () => {
+      const day = btn.getAttribute("data-psave");
+      const val = String(grid.querySelector(`[data-pinp="${day}"]`)?.value || "").trim();
+      if (!val) return;
+      state.plan[day] = { customMeal: val, recipeId: "" };
+      store.set("mpd_plan", state.plan);
+      renderPlannerTab();
+    }));
+
+    grid.querySelectorAll("[data-psel]").forEach(sel => {
+      const day = sel.getAttribute("data-psel");
+      const entry = state.plan?.[day];
+      sel.value = typeof entry === "string" ? entry : (entry?.recipeId || "");
+      sel.addEventListener("change", () => {
+        if (sel.value) state.plan[day] = { customMeal: "", recipeId: sel.value };
+        else delete state.plan[day];
+        store.set("mpd_plan", state.plan);
+        renderPlannerTab();
+      });
+    });
+
+    grid.querySelectorAll("[data-pdel]").forEach(btn => btn.addEventListener("click", () => {
+      delete state.plan[btn.getAttribute("data-pdel")];
+      store.set("mpd_plan", state.plan);
+      renderPlannerTab();
+    }));
+  };
+
+  const renderShoppingTab = () => {
+    const el = $("shoppingList");
+    if (!el) return;
+    el.className = "mpd-list";
+    if (!state.shopping.length) {
+      el.innerHTML = `<div class="hint">${currentLang() === "de" ? "Noch keine Einträge." : "No items yet."}</div>`;
+      return;
+    }
+    el.innerHTML = state.shopping.map(x => `
+      <div class="mpd-item-card">
+        <label style="display:flex; gap:8px; align-items:center; flex:1;">
+          <input type="checkbox" data-stog="${x.id}" ${x.done ? "checked" : ""}>
+          <span style="${x.done ? "text-decoration:line-through; opacity:0.65;" : ""}"><b>${x.name}</b> <small>[${x.cat}]</small></span>
+        </label>
+        <button type="button" class="mpd-cancel-btn" data-sdel="${x.id}">${currentLang() === "de" ? "Löschen" : "Cancel"}</button>
+      </div>
+    `).join("");
+    el.querySelectorAll("[data-stog]").forEach(cb => cb.addEventListener("change", () => {
+      state.shopping = state.shopping.map(i => i.id === cb.getAttribute("data-stog") ? { ...i, done: cb.checked } : i);
+      store.set("mpd_shopping", state.shopping);
+      renderShoppingTab();
+    }));
+    el.querySelectorAll("[data-sdel]").forEach(btn => btn.addEventListener("click", () => {
+      state.shopping = state.shopping.filter(i => i.id !== btn.getAttribute("data-sdel"));
+      store.set("mpd_shopping", state.shopping);
+      renderShoppingTab();
+    }));
+  };
+
+  const renderPantryTab = () => {
+    const tb = $("pantryList");
+    if (!tb) return;
+    if (!state.pantry.length) {
+      tb.innerHTML = `<tr><td colspan="4" class="hint">${currentLang() === "de" ? "Noch keine Vorräte." : "No pantry items."}</td></tr>`;
+      return;
+    }
+    tb.innerHTML = state.pantry.map(p => `
+      <tr>
+        <td><b>${p.name}</b></td>
+        <td>${p.qty}</td>
+        <td>${p.cat}</td>
+        <td><button type="button" class="mpd-cancel-btn" data-ndel="${p.id}">${currentLang() === "de" ? "Löschen" : "Cancel"}</button></td>
+      </tr>
+    `).join("");
+    tb.querySelectorAll("[data-ndel]").forEach(btn => btn.addEventListener("click", () => {
+      state.pantry = state.pantry.filter(i => i.id !== btn.getAttribute("data-ndel"));
+      store.set("mpd_pantry", state.pantry);
+      renderPantryTab();
+    }));
+  };
+
+  const renderTipsTab = () => {
+    const box = $("posts");
+    if (!box) return;
+    if (!state.posts.length) {
+      box.innerHTML = `<div class="card"><div class="hint">${currentLang() === "de" ? "Noch keine Notizen." : "No notes yet."}</div></div>`;
+      return;
+    }
+    box.innerHTML = state.posts.map(n => `
+      <div class="mpd-item-card">
+        <span>${n.text}</span>
+        <button type="button" class="mpd-cancel-btn" data-tdel="${n.id}">${currentLang() === "de" ? "Löschen" : "Cancel"}</button>
+      </div>
+    `).join("");
+    box.querySelectorAll("[data-tdel]").forEach(btn => btn.addEventListener("click", () => {
+      state.posts = state.posts.filter(i => i.id !== btn.getAttribute("data-tdel"));
+      store.set("mpd_posts", state.posts);
+      renderTipsTab();
+    }));
+  };
+
+  const hydrateMissingLabels = () => {
+    const heroHeading = document.querySelector("#tab-recipes h1, #tab-recipes h2, .hero h1, .hero h2, .hero-card h1, .hero-card h2");
+    if (heroHeading) heroHeading.textContent = t("heroTitle");
+
+    const inp = getIngredientInput();
+    if (inp) inp.setAttribute("placeholder", t("ingPh"));
+
+    const shopInp = $("shopInput");
+    if (shopInp) shopInp.setAttribute("placeholder", t("shopPh"));
+
+    const genMore = $("btnGenerateMore");
+    if (genMore) genMore.textContent = t("generateMore");
+
+    const askAi = $("btnAskAi");
+    if (askAi) askAi.textContent = t("askAiBtn");
+
+    const addCustom = $("btnAddRecipe");
+    if (addCustom) addCustom.textContent = t("addCustomRecipe");
+  };
+
+  const applyTranslations = () => {
+    const lang = currentLang();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-t]").forEach(el => {
+      const k = el.getAttribute("data-t");
+      if (k && TEXTS[k]) el.textContent = t(k);
+    });
+    document.querySelectorAll("[data-t-ph]").forEach(el => {
+      const k = el.getAttribute("data-t-ph");
+      if (k && TEXTS[k]) el.setAttribute("placeholder", t(k));
+    });
+    hydrateMissingLabels();
+  };
+
+  const populateFilters = () => {
+    const lang = currentLang();
+    const selects = [...document.querySelectorAll("select")].filter(s => s.id !== "langSelect");
+    const fill = (sel, items) => {
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = items.map(o => `<option value="${o.v}">${o.l}</option>`).join("");
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    };
+    fill($("diet") || selects[0], [
+      { v: "all", l: lang === "de" ? "Alle" : "All diets" },
+      { v: "Vegetarian", l: lang === "de" ? "Vegetarisch" : "Vegetarian" },
+      { v: "Vegan", l: "Vegan" }
+    ]);
+    fill($("time") || selects[1], [
+      { v: "all", l: lang === "de" ? "Beliebig" : "Any time" },
+      { v: "15", l: "≤ 15 min" },
+      { v: "30", l: "≤ 30 min" }
+    ]);
+    fill(getCategorySelect(), [
+      { v: "all", l: lang === "de" ? "Alle" : "All categories" },
+      { v: "Quick & easy", l: lang === "de" ? "Schnell" : "Quick & easy" },
+      { v: "Comfort", l: "Comfort" },
+      { v: "Dessert", l: "Dessert" }
+    ]);
+  };
+
+  const switchTab = tab => {
+    document.body.setAttribute("data-tab", tab);
+    document.querySelectorAll(".tab").forEach(sec => sec.classList.toggle("active", sec.id === `tab-${tab}`));
+    renderBottomNav();
+    renderPlannerTab();
+    renderShoppingTab();
+    renderPantryTab();
+    renderTipsTab();
+  };
+
+  const renderBottomNav = () => {
+    const nav = $("bottomNav");
+    if (!nav) return;
+    const active = document.body.getAttribute("data-tab") || "recipes";
+    const tabs = [
+      ["recipes", "🍽️", t("navRecipes")],
+      ["weekly", "📅", t("navPlan")],
+      ["shopping", "🛒", t("navShop")],
+      ["pantry", "🥫", t("navPantry")],
+      ["community", "💡", t("navTips")]
+    ];
+    nav.innerHTML = tabs.map(([id, icon, lbl]) => `
+      <button type="button" class="bottom-btn ${id === active ? "active" : ""}" data-nav="${id}">
+        <span>${icon}</span>
+        <span>${lbl}</span>
+      </button>
+    `).join("");
+    nav.querySelectorAll("[data-nav]").forEach(btn => btn.addEventListener("click", () => switchTab(btn.getAttribute("data-nav"))));
+  };
+
+  const bindEvents = () => {
+    $("langSelect")?.addEventListener("change", () => {
+      store.set("mpd_lang", $("langSelect").value);
+      refreshAll();
+    });
+    getCategorySelect()?.addEventListener("change", () => renderRecipes());
+    const themeBtn = $("btnTheme") || $("themeToggle") || document.querySelector("[data-theme-toggle]");
+    themeBtn?.addEventListener("click", () => toggleTheme());
+    $("btnTimer")?.addEventListener("click", openTimerModal);
+    $("btnCloseModal")?.addEventListener("click", closeModal);
+    $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
+
+    const ingInput = getIngredientInput();
+    ingInput?.addEventListener("input", () => updateCount());
+    ingInput?.addEventListener("keydown", ev => {
+      if (ev.key === "Enter" && !ev.isComposing) {
+        ev.preventDefault();
+        const src = String(getIngredientInput()?.value || "").trim();
+        if (src) generateRecipesForText(src, false);
+      }
+    });
+
+    getGenerateBtn()?.addEventListener("click", () => {
+      const src = String(getIngredientInput()?.value || "").trim();
+      if (!src && !isDessertSelected()) {
+        toast(currentLang() === "de" ? "Bitte zuerst Zutaten eingeben." : "Please enter ingredients first.");
+        return;
+      }
+      generateRecipesForText(src, false);
+    });
+
+    $("btnGenerateMore")?.addEventListener("click", () => {
+      const src = String(getIngredientInput()?.value || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "") || (isDessertSelected() ? "Dessert" : "");
+      if (!src) {
+        toast(currentLang() === "de" ? "Bitte zuerst Zutaten eingeben." : "Enter ingredients first.");
+        return;
+      }
+      generateRecipesForText(src, true);
+    });
+
+    $("btnScan")?.addEventListener("click", openScanModal);
+    $("btnCameraInline")?.addEventListener("click", openScanModal);
+
+    $("btnAddShop")?.addEventListener("click", () => {
+      const name = String($("shopInput")?.value || "").trim();
+      if (!name) return;
+      state.shopping.unshift({ id: `s_${Date.now()}`, name, cat: $("shopCat")?.value || "General", done: false });
+      store.set("mpd_shopping", state.shopping);
+      if ($("shopInput")) $("shopInput").value = "";
+      renderShoppingTab();
+    });
+
+    $("btnAddPantry")?.addEventListener("click", () => {
+      const name = window.prompt(currentLang() === "de" ? "Artikelname:" : "Item name:");
+      if (!name || !name.trim()) return;
+      state.pantry.unshift({ id: `p_${Date.now()}`, name: name.trim(), qty: "1", cat: "Pantry" });
+      store.set("mpd_pantry", state.pantry);
+      renderPantryTab();
+    });
+
+    $("btnAddPost")?.addEventListener("click", () => {
+      const text = window.prompt(currentLang() === "de" ? "Kochtipp oder Notiz:" : "Cooking tip or note:");
+      if (!text || !text.trim()) return;
+      state.posts.unshift({ id: `t_${Date.now()}`, text: text.trim() });
+      store.set("mpd_posts", state.posts);
+      renderTipsTab();
+    });
+  };
+
+  const runSafe = fn => {
+    try { fn(); } catch {}
+  };
+
+  const refreshAll = () => {
+    runSafe(injectVibrantStyles);
+    runSafe(applyTranslations);
+    runSafe(populateFilters);
+    runSafe(mountDashboardScanBanner);
+    runSafe(updateCount);
+    runSafe(renderRecipes);
+    runSafe(renderBottomNav);
+    runSafe(renderPlannerTab);
+    runSafe(renderShoppingTab);
+    runSafe(renderPantryTab);
+    runSafe(renderTipsTab);
+  };
+
+  const init = () => {
+    runSafe(() => applyThemeClass(getSavedTheme()));
+    runSafe(injectVibrantStyles);
+    runSafe(bindEvents);
+    refreshAll();
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
