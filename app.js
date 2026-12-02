@@ -286,6 +286,16 @@
           background: rgba(15, 14, 28, 0.9);
           border: 1px solid rgba(255, 92, 147, 0.25);
         }
+        .mpd-badge {
+          display: inline-block;
+          padding: 2px 8px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 700;
+          background: rgba(157, 78, 221, 0.22);
+          color: #e4ccff;
+          border: 1px solid rgba(199, 125, 255, 0.35);
+        }
         .mpd-cancel-btn {
           background: rgba(255, 59, 92, 0.2) !important;
           color: #ff94a8 !important;
@@ -460,6 +470,67 @@
           padding-bottom: 10px !important;
           margin-bottom: 14px !important;
           border-bottom: 1px solid rgba(24, 24, 36, 0.1) !important;
+        }
+        .scan-stack { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+        .scan-field-label {
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 6px !important;
+          font-size: 12.5px !important;
+          font-weight: 600 !important;
+        }
+        .scan-btn-secondary {
+          background: #f1f2f8 !important;
+          color: #181824 !important;
+          border: 1px solid rgba(24, 24, 36, 0.18) !important;
+          padding: 8px 12px !important;
+          font-size: 12.5px !important;
+        }
+        .scan-btn-primary {
+          background: linear-gradient(95deg, #ff3b7f 0%, #ffb703 100%) !important;
+          color: #ffffff !important;
+          border: none !important;
+          padding: 9px 14px !important;
+          font-size: 13px !important;
+          font-weight: 800 !important;
+          flex: 1 !important;
+        }
+        .scan-btn-ghost {
+          background: transparent !important;
+          color: #52526b !important;
+          border: 1px solid rgba(24, 24, 36, 0.2) !important;
+          padding: 9px 12px !important;
+          font-size: 12.5px !important;
+        }
+        .scan-footer { display: flex !important; align-items: center !important; gap: 10px !important; margin-top: 4px !important; }
+        .scan-status { font-size: 12px !important; opacity: 0.78 !important; min-height: 16px !important; }
+        .mpd-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .mpd-list { display: flex; flex-direction: column; gap: 10px; }
+        .mpd-item-card {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 10px 12px;
+          border-radius: 12px;
+          background: #f8f9fc;
+          border: 1px solid rgba(24, 24, 36, 0.1);
+        }
+        .mpd-badge {
+          display: inline-block;
+          padding: 2px 8px;
+          border-radius: 999px;
+          font-size: 11px;
+          font-weight: 700;
+          background: #ede9fe;
+          color: #5b21b6;
+        }
+        .mpd-cancel-btn {
+          background: rgba(239, 68, 68, 0.12) !important;
+          color: #dc2626 !important;
+          border: 1px solid rgba(220, 38, 38, 0.3) !important;
+          padding: 6px 10px !important;
+          font-size: 12px !important;
         }
         #bottomNav {
           position: fixed !important;
@@ -1068,6 +1139,130 @@
     });
   };
 
+  const openPantryModal = () => {
+    const lang = currentLang();
+    const isDe = lang === "de";
+    const modalTitle = isDe ? "Vorrat hinzufügen" : "Add Pantry Item";
+    const nameLbl = isDe ? "Zutat / Artikelname" : "Item name";
+    const namePh = isDe ? "z. B. Lauch, Kürbis, Olivenöl" : "e.g. Leek, Pumpkin, Olive oil";
+    const qtyLbl = isDe ? "Menge" : "Quantity";
+    const qtyPh = isDe ? "z. B. 2 Stück, 500 g" : "e.g. 2 pcs, 500 g";
+    const catLbl = isDe ? "Kategorie" : "Category";
+    const saveTxt = isDe ? "Zum Vorrat hinzufügen" : "Add to Pantry";
+    const cancelTxt = isDe ? "Abbrechen" : "Cancel";
+    const categories = isDe
+      ? ["Vorrat", "Gemüse", "Kühlung", "Gewürze", "Trockenware"]
+      : ["Pantry", "Produce", "Chilled", "Spices", "Dry Goods"];
+
+    openModal(
+      modalTitle,
+      `
+      <div class="scan-stack">
+        <label class="scan-field-label">
+          <span>${nameLbl}</span>
+          <input id="mpdPantryNameInput" type="text" placeholder="${namePh}" autocomplete="off">
+        </label>
+        <div class="mpd-row">
+          <label class="scan-field-label" style="flex:1; min-width:120px;">
+            <span>${qtyLbl}</span>
+            <input id="mpdPantryQtyInput" type="text" value="1" placeholder="${qtyPh}">
+          </label>
+          <label class="scan-field-label" style="flex:1; min-width:140px;">
+            <span>${catLbl}</span>
+            <select id="mpdPantryCatInput">
+              ${categories.map(c => `<option value="${c}">${c}</option>`).join("")}
+            </select>
+          </label>
+        </div>
+        <div id="mpdPantryMsg" class="scan-status"></div>
+        <div class="scan-footer">
+          <button type="button" class="scan-btn-primary" id="mpdPantrySaveBtn">${saveTxt}</button>
+          <button type="button" class="scan-btn-ghost" id="mpdPantryCancelBtn">${cancelTxt}</button>
+        </div>
+      </div>
+      `
+    );
+
+    const nameInput = $("mpdPantryNameInput");
+    const qtyInput = $("mpdPantryQtyInput");
+    const catInput = $("mpdPantryCatInput");
+    const msgEl = $("mpdPantryMsg");
+
+    setTimeout(() => nameInput?.focus(), 30);
+
+    const submitPantryItem = () => {
+      const name = String(nameInput?.value || "").trim();
+      const qty = String(qtyInput?.value || "").trim() || "1";
+      const cat = String(catInput?.value || (isDe ? "Vorrat" : "Pantry")).trim();
+      if (!name) {
+        if (msgEl) msgEl.textContent = isDe ? "Bitte einen Artikelnamen eingeben." : "Please enter an item name.";
+        nameInput?.focus();
+        return;
+      }
+      state.pantry.unshift({ id: `p_${Date.now()}`, name, qty, cat });
+      store.set("mpd_pantry", state.pantry);
+      renderPantryTab();
+      closeModal();
+      toast(isDe ? `${name} zum Vorrat hinzugefügt.` : `${name} added to pantry.`);
+    };
+
+    $("mpdPantrySaveBtn")?.addEventListener("click", submitPantryItem);
+    $("mpdPantryCancelBtn")?.addEventListener("click", closeModal);
+    nameInput?.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        submitPantryItem();
+      }
+    });
+    qtyInput?.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        submitPantryItem();
+      }
+    });
+  };
+
+  const openTipModal = () => {
+    const isDe = currentLang() === "de";
+    openModal(
+      isDe ? "Kochtipp hinzufügen" : "Add Kitchen Tip",
+      `
+      <div class="scan-stack">
+        <label class="scan-field-label">
+          <span>${isDe ? "Kochtipp oder Notiz" : "Cooking tip or note"}</span>
+          <textarea id="mpdTipTextInput" rows="3" placeholder="${isDe ? "z. B. Lauch vor dem Braten gut waschen..." : "e.g. Rinse leeks thoroughly before searing..."}"></textarea>
+        </label>
+        <div id="mpdTipMsg" class="scan-status"></div>
+        <div class="scan-footer">
+          <button type="button" class="scan-btn-primary" id="mpdTipSaveBtn">${isDe ? "Speichern" : "Save Tip"}</button>
+          <button type="button" class="scan-btn-ghost" id="mpdTipCancelBtn">${isDe ? "Abbrechen" : "Cancel"}</button>
+        </div>
+      </div>
+      `
+    );
+
+    const tipInput = $("mpdTipTextInput");
+    const msgEl = $("mpdTipMsg");
+    setTimeout(() => tipInput?.focus(), 30);
+
+    const saveTip = () => {
+      const text = String(tipInput?.value || "").trim();
+      if (!text) {
+        if (msgEl) msgEl.textContent = isDe ? "Bitte einen Tipp eingeben." : "Please enter a tip first.";
+        tipInput?.focus();
+        return;
+      }
+      state.posts.unshift({ id: `t_${Date.now()}`, text });
+      store.set("mpd_posts", state.posts);
+      renderTipsTab();
+      closeModal();
+      toast(isDe ? "Notiz gespeichert." : "Tip saved.");
+    };
+
+    $("mpdTipSaveBtn")?.addEventListener("click", saveTip);
+    $("mpdTipCancelBtn")?.addEventListener("click", closeModal);
+  };
+
   const openScanModal = () => {
     const savedKey = store.get("mpd_gemini_key") || "";
     const lang = currentLang();
@@ -1312,16 +1507,17 @@
   const renderPantryTab = () => {
     const tb = $("pantryList");
     if (!tb) return;
+    const isDe = currentLang() === "de";
     if (!state.pantry.length) {
-      tb.innerHTML = `<tr><td colspan="4" class="hint">${currentLang() === "de" ? "Noch keine Vorräte." : "No pantry items."}</td></tr>`;
+      tb.innerHTML = `<tr><td colspan="4" class="hint">${isDe ? "Noch keine Vorräte. Klicke oben auf Hinzufügen." : "No pantry items yet. Tap Add to stock up."}</td></tr>`;
       return;
     }
     tb.innerHTML = state.pantry.map(p => `
       <tr>
         <td><b>${p.name}</b></td>
         <td>${p.qty}</td>
-        <td>${p.cat}</td>
-        <td><button type="button" class="mpd-cancel-btn" data-ndel="${p.id}">${currentLang() === "de" ? "Löschen" : "Cancel"}</button></td>
+        <td><span class="mpd-badge">${p.cat}</span></td>
+        <td><button type="button" class="mpd-cancel-btn" data-ndel="${p.id}">${isDe ? "Entfernen" : "Remove"}</button></td>
       </tr>
     `).join("");
     tb.querySelectorAll("[data-ndel]").forEach(btn => btn.addEventListener("click", () => {
@@ -1495,21 +1691,8 @@
       renderShoppingTab();
     });
 
-    $("btnAddPantry")?.addEventListener("click", () => {
-      const name = window.prompt(currentLang() === "de" ? "Artikelname:" : "Item name:");
-      if (!name || !name.trim()) return;
-      state.pantry.unshift({ id: `p_${Date.now()}`, name: name.trim(), qty: "1", cat: "Pantry" });
-      store.set("mpd_pantry", state.pantry);
-      renderPantryTab();
-    });
-
-    $("btnAddPost")?.addEventListener("click", () => {
-      const text = window.prompt(currentLang() === "de" ? "Kochtipp oder Notiz:" : "Cooking tip or note:");
-      if (!text || !text.trim()) return;
-      state.posts.unshift({ id: `t_${Date.now()}`, text: text.trim() });
-      store.set("mpd_posts", state.posts);
-      renderTipsTab();
-    });
+    $("btnAddPantry")?.addEventListener("click", openPantryModal);
+    $("btnAddPost")?.addEventListener("click", openTipModal);
   };
 
   const runSafe = fn => {
