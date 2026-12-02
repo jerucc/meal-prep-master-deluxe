@@ -3,10 +3,10 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v6";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v6";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v6";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v6";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v7";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v7";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v7";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v7";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
   const SCAN_BANNER_ID = "mpd_dashboard_scan_banner";
@@ -20,6 +20,10 @@
       activeCameraStream = null;
     }
   };
+
+  let timerInterval = null;
+  let timerRemainingSec = 10 * 60;
+  let timerRunning = false;
 
   const store = {
     get(key, fallback = null) {
@@ -180,6 +184,9 @@
           flex-direction: column !important;
           gap: 8px !important;
         }
+        .recipe-card:nth-child(3n + 1) { border-top: 3px solid #ff4d8d !important; }
+        .recipe-card:nth-child(3n + 2) { border-top: 3px solid #ffb703 !important; }
+        .recipe-card:nth-child(3n) { border-top: 3px solid #9d4edd !important; }
         .recipe-del-btn {
           position: absolute !important;
           top: 10px !important;
@@ -208,7 +215,7 @@
           border: 1px solid rgba(255, 77, 136, 0.5) !important;
           border-radius: 18px !important;
           padding: 18px !important;
-          max-width: 490px !important;
+          max-width: 520px !important;
           width: 100% !important;
           max-height: 88vh !important;
           overflow-y: auto !important;
@@ -222,6 +229,50 @@
           margin-bottom: 14px !important;
           border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
         }
+        .scan-stack { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+        .scan-section {
+          background: rgba(255, 255, 255, 0.04) !important;
+          border: 1px solid rgba(255, 255, 255, 0.12) !important;
+          border-radius: 12px !important;
+          padding: 12px !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 8px !important;
+        }
+        .scan-field-label {
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 6px !important;
+          font-size: 12.5px !important;
+          font-weight: 600 !important;
+          color: #e4def2 !important;
+        }
+        .scan-toolbar { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important; }
+        .scan-btn-secondary {
+          background: rgba(255, 255, 255, 0.08) !important;
+          color: #ffffff !important;
+          border: 1px solid rgba(255, 77, 136, 0.45) !important;
+          padding: 8px 12px !important;
+          font-size: 12.5px !important;
+        }
+        .scan-btn-primary {
+          background: linear-gradient(95deg, #ff3b7f 0%, #ffb703 100%) !important;
+          color: #0b0704 !important;
+          border: none !important;
+          padding: 9px 14px !important;
+          font-size: 13px !important;
+          font-weight: 800 !important;
+          flex: 1 !important;
+        }
+        .scan-btn-ghost {
+          background: transparent !important;
+          color: #d2cae6 !important;
+          border: 1px solid rgba(255, 255, 255, 0.2) !important;
+          padding: 9px 12px !important;
+          font-size: 12.5px !important;
+        }
+        .scan-footer { display: flex !important; align-items: center !important; gap: 10px !important; margin-top: 4px !important; }
+        .scan-status { font-size: 12px !important; color: #c4badb !important; min-height: 16px !important; }
         .mpd-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .mpd-list { display: flex; flex-direction: column; gap: 10px; }
         .mpd-item-card {
@@ -383,7 +434,7 @@
           color: #181824 !important;
           border-radius: 18px !important;
           padding: 18px !important;
-          max-width: 490px !important;
+          max-width: 520px !important;
           width: 100% !important;
           max-height: 88vh !important;
           overflow-y: auto !important;
@@ -471,62 +522,220 @@
     navPlan: ["Plan", "Plan", "Plan", "Piano", "Plan", "الخطة"],
     navShop: ["Shop", "Einkauf", "Courses", "Spesa", "Market", "التسوق"],
     navPantry: ["Pantry", "Vorrat", "Stock", "Dispensa", "Kiler", "المخزون"],
-    navTips: ["Tips", "Tipps", "Astuces", "Consigli", "İpuçları", "نصائح"]
+    navTips: ["Tips", "Tipps", "Astuces", "Consigli", "İpuçları", "نصائح"],
+    geminiKeyLbl: ["Gemini API Key (saved locally)", "Gemini API-Key (lokal gespeichert)", "Clé API Gemini", "Chiave API Gemini", "Gemini API Anahtarı", "مفتاح Gemini API"],
+    geminiKeyPh: ["AIzaSy... (optional)", "AIzaSy... (optional)", "AIzaSy...", "AIzaSy...", "AIzaSy...", "AIzaSy..."]
   };
 
   const DESSERT_MATCH = /\b(dessert|desserts|nachtisch|süß|suess|sweet|sweets|cake|kuchen|torte|tart|pie|pudding|brownie|brownies|cookie|cookies|keks|kekse|tiramisu|baklava|pancake|pancakes|pfannkuchen|crepe|crepes|crêpe|mousse|pastry|gebäck|ice cream|eis|parfait|cheesecake|käsekuchen|churros|flan|gelato|sorbet)\b/i;
   const SAUCE_MATCH = /\b(sauce|sauces|soße|soßen|sos|soslar|dip|dips|dressing|dressings|gravy|bratensoße|salsa|pesto|marinade|aioli|vinaigrette|bechamel|béchamel)\b/i;
 
-  const isDessertRequest = text => {
-    const selectedCat = $("cuisine")?.value || "";
-    if (selectedCat === "Dessert") return true;
-    return DESSERT_MATCH.test(String(text || ""));
-  };
-
-  const isSauceRequest = text => SAUCE_MATCH.test(String(text || ""));
+  const isDessertSelected = () => ($("cuisine")?.value || "") === "Dessert";
+  const isDessertRequest = text => isDessertSelected() || DESSERT_MATCH.test(String(text || ""));
+  const isSauceRequest = text => !isDessertSelected() && SAUCE_MATCH.test(String(text || ""));
 
   const DESSERT_PACK = {
     en: {
-      mains: ["Dark Chocolate Fondant", "Warm Apple Cinnamon Crumble", "Berry Mascarpone Parfait", "Vanilla Bean Panna Cotta", "Caramelized Banana Crepes", "Honey Almond Tart"],
-      sides: ["Sweet Berries & Cream", "Warm Honey & Vanilla", "Caramelized Fruit & Nuts", "Cocoa & Whipped Cream"],
-      finishes: ["Vanilla & Cinnamon", "Powdered Sugar & Mint", "Warm Honey", "Dark Cocoa"],
+      mains: [
+        "Dark Chocolate Fondant",
+        "Warm Apple Cinnamon Crumble",
+        "Berry Mascarpone Parfait",
+        "Vanilla Bean Panna Cotta",
+        "Caramelized Banana Crepes",
+        "Honey Almond Tart",
+        "Lemon Ricotta Cake",
+        "Spiced Pear Cobbler"
+      ],
+      sides: [
+        "Fresh Strawberries & Cream",
+        "Warm Honey & Vanilla",
+        "Caramelized Fruit & Nuts",
+        "Cocoa & Whipped Cream",
+        "Sweet Berries & Oats"
+      ],
+      finishes: [
+        "Vanilla Bean & Cinnamon",
+        "Powdered Sugar & Mint",
+        "Warm Honey Drizzle",
+        "Dark Cocoa & Sea Salt",
+        "Lemon Zest & Berry Compote"
+      ],
       styles: [
-        { emoji: "🍰", cat: "Dessert", time: 25, kcal: 420, title: (a, b, f) => `${a} with ${b} & ${f}`, cook: (a, b, f) => `Bake or prepare ${a} until golden and tender, then layer with ${b} and finish with ${f}.` },
-        { emoji: "🍨", cat: "Dessert", time: 15, kcal: 360, title: (a, b, f) => `Chilled ${a} & ${b} (${f})`, cook: (a, b, f) => `Fold ${a} and ${b} together gently, chill briefly, and top with ${f}.` },
-        { emoji: "🍫", cat: "Dessert", time: 20, kcal: 445, title: (a, b, f) => `Warm ${a} Dessert with ${f}`, cook: (a, b, f) => `Warm ${a} and ${b} gently until glossy and fragrant, then serve with ${f}.` }
+        {
+          emoji: "🍰",
+          cat: "Dessert",
+          time: 25,
+          kcal: 420,
+          title: (a, b, f) => `${a} with ${b} & ${f}`,
+          cook: (a, b, f) => `Preheat your oven to 180 °C (350 °F). Prepare ${a} smoothly, bake for 15–18 minutes until set on the edges yet tender inside, then spoon ${b} alongside and dust with ${f}.`
+        },
+        {
+          emoji: "🍨",
+          cat: "Dessert",
+          time: 15,
+          kcal: 360,
+          title: (a, b, f) => `Chilled ${a} & ${b} (${f})`,
+          cook: (a, b, f) => `Gently whip or fold ${a} together with ${b} in a chilled bowl so it stays airy and creamy, divide into dessert glasses, and finish with ${f}.`
+        },
+        {
+          emoji: "🍫",
+          cat: "Dessert",
+          time: 20,
+          kcal: 445,
+          title: (a, b, f) => `Warm ${a} Dessert with ${f}`,
+          cook: (a, b, f) => `Warm ${a} and ${b} over gentle low heat for 6–8 minutes, stirring constantly so sugars dissolve without scorching, then serve warm topped with ${f}.`
+        }
       ]
     },
     de: {
-      mains: ["Schokoladen-Küchlein", "Warmer Apfel-Zimt-Crumble", "Beeren-Mascarpone-Dessert", "Vanille-Panna-Cotta", "Karamellisierte Bananen-Crêpes", "Honig-Mandel-Tarte"],
-      sides: ["Süße Beeren & Creme", "Warmer Honig & Vanille", "Karamellisiertes Obst & Nüsse", "Kakao & Schlagsahne"],
-      finishes: ["Vanille & Zimt", "Puderzucker & Minze", "Warmem Honig", "Dunklem Kakao"],
+      mains: [
+        "Schokoladen-Küchlein",
+        "Warmer Apfel-Zimt-Crumble",
+        "Beeren-Mascarpone-Dessert",
+        "Vanille-Panna-Cotta",
+        "Karamellisierte Bananen-Crêpes",
+        "Honig-Mandel-Tarte",
+        "Zitronen-Ricotta-Kuchen",
+        "Gewürzter Birnen-Crumble"
+      ],
+      sides: [
+        "Frischen Erdbeeren & Sahne",
+        "Warmem Honig & Vanille",
+        "Karamellisiertem Obst & Nüssen",
+        "Kakao & Schlagsahne",
+        "Süßen Beeren & Hafer"
+      ],
+      finishes: [
+        "Vanille & Zimt",
+        "Puderzucker & Minze",
+        "Warmem Blütenhonig",
+        "Dunklem Kakao",
+        "Zitronenschale & Beeren"
+      ],
       styles: [
-        { emoji: "🍰", cat: "Dessert", time: 25, kcal: 420, title: (a, b, f) => `${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} goldbraun backen oder zubereiten, mit ${b} anrichten und mit ${f} verfeinern.` },
-        { emoji: "🍨", cat: "Dessert", time: 15, kcal: 360, title: (a, b, f) => `Cremiges ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} und ${b} locker verrühren, kurz kühlen und mit ${f} garnieren.` },
-        { emoji: "🍫", cat: "Dessert", time: 20, kcal: 445, title: (a, b, f) => `Warmes ${a}-Dessert mit ${f}`, cook: (a, b, f) => `${a} und ${b} sanft erwärmen, bis alles aromatisch ist, und mit ${f} servieren.` }
+        {
+          emoji: "🍰",
+          cat: "Dessert",
+          time: 25,
+          kcal: 420,
+          title: (a, b, f) => `${a} mit ${b} & ${f}`,
+          cook: (a, b, f) => `Den Backofen auf 180 °C vorheizen. ${a} glatt anrühren, 15–18 Minuten backen, bis der Rand fest und das Innere zart ist, und mit ${b} sowie ${f} anrichten.`
+        },
+        {
+          emoji: "🍨",
+          cat: "Dessert",
+          time: 15,
+          kcal: 360,
+          title: (a, b, f) => `Cremiges ${a} & ${b} (${f})`,
+          cook: (a, b, f) => `${a} und ${b} vorsichtig unterheben, damit die Creme locker bleibt, in Dessertgläser füllen, kurz kühlen und mit ${f} verfeinern.`
+        },
+        {
+          emoji: "🍫",
+          cat: "Dessert",
+          time: 20,
+          kcal: 445,
+          title: (a, b, f) => `Warmes ${a}-Dessert mit ${f}`,
+          cook: (a, b, f) => `${a} und ${b} bei niedriger Hitze 6–8 Minuten unter Rühren sanft erwärmen, bis alles glänzt und nichts ansetzt, und mit ${f} servieren.`
+        }
       ]
     }
   };
 
   const SAUCE_PACK = {
     en: {
-      mains: ["Roasted Garlic & Herb Sauce", "Creamy Lemon Tahini Sauce", "Smoky Tomato & Pepper Sauce", "Ginger Soy Glaze Sauce", "Herb Yogurt Dip", "Charred Onion Pan Sauce"],
-      sides: ["Olive Oil & Broth Base", "Savory Herb Base", "Creamy Yogurt Base", "Roasted Tomato Base"],
-      finishes: ["Fresh Herbs & Lemon", "Cracked Pepper & Garlic", "Smoked Paprika", "Fresh Ginger & Herbs"],
+      mains: [
+        "Roasted Garlic & Herb Sauce",
+        "Creamy Lemon Tahini Sauce",
+        "Smoky Tomato & Pepper Sauce",
+        "Ginger Soy Glaze Sauce",
+        "Herb Yogurt Dip",
+        "Charred Onion Pan Sauce"
+      ],
+      sides: [
+        "Olive Oil & Broth Base",
+        "Savory Herb Base",
+        "Creamy Yogurt Base",
+        "Roasted Tomato Base"
+      ],
+      finishes: [
+        "Fresh Herbs & Lemon",
+        "Cracked Pepper & Garlic",
+        "Smoked Paprika",
+        "Fresh Ginger & Herbs"
+      ],
       styles: [
-        { emoji: "🫙", cat: "Quick & easy", time: 12, kcal: 160, title: (a, b, f) => `${a} with ${b} & ${f}`, cook: (a, b, f) => `Simmer ${a} and ${b} gently over low-medium heat for 6–8 minutes until smooth, then stir in ${f}.` },
-        { emoji: "🥄", cat: "Quick & easy", time: 10, kcal: 140, title: (a, b, f) => `Velvety ${a} & ${b} (${f})`, cook: (a, b, f) => `Warm ${a} with ${b} for 5 minutes until glossy, adjust consistency if needed, and finish with ${f}.` },
-        { emoji: "🍋", cat: "Quick & easy", time: 12, kcal: 155, title: (a, b, f) => `Zesty ${a} Sauce with ${f}`, cook: (a, b, f) => `Whisk or blend ${a} and ${b} briefly over gentle heat for 4–6 minutes, then fold in ${f}.` }
+        {
+          emoji: "🫙",
+          cat: "Quick & easy",
+          time: 12,
+          kcal: 160,
+          title: (a, b, f) => `${a} with ${b} & ${f}`,
+          cook: (a, b, f) => `Simmer ${a} and ${b} gently over low-medium heat for 6–8 minutes, stirring frequently so the sauce thickens evenly without separating, then stir in ${f}.`
+        },
+        {
+          emoji: "🥄",
+          cat: "Quick & easy",
+          time: 10,
+          kcal: 140,
+          title: (a, b, f) => `Velvety ${a} & ${b} (${f})`,
+          cook: (a, b, f) => `Warm ${a} with ${b} for 5 minutes until glossy, add 1–2 tbsp warm water or broth if too thick, taste for balance, and finish with ${f}.`
+        },
+        {
+          emoji: "🍋",
+          cat: "Quick & easy",
+          time: 12,
+          kcal: 155,
+          title: (a, b, f) => `Zesty ${a} Sauce with ${f}`,
+          cook: (a, b, f) => `Whisk or blend ${a} and ${b} over gentle heat for 4–6 minutes until smooth and cohesive, then fold in ${f} off the highest heat so fresh notes stay bright.`
+        }
       ]
     },
     de: {
-      mains: ["Knoblauch-Kräuter-Soße", "Cremige Zitronen-Tahini-Soße", "Rauchige Tomaten-Paprika-Soße", "Ingwer-Soja-Soße", "Kräuter-Joghurt-Dip", "Geschmorte Zwiebel-Bratensoße"],
-      sides: ["Olivenöl- & Brühe-Basis", "Kräuter-Basis", "Cremige Joghurt-Basis", "Tomaten-Knoblauch-Basis"],
-      finishes: ["Frischen Kräutern & Zitrone", "Schwarzem Pfeffer & Knoblauch", "Geräuchertem Paprika", "Frischem Ingwer & Kräutern"],
+      mains: [
+        "Knoblauch-Kräuter-Soße",
+        "Cremige Zitronen-Tahini-Soße",
+        "Rauchige Tomaten-Paprika-Soße",
+        "Ingwer-Soja-Soße",
+        "Kräuter-Joghurt-Dip",
+        "Geschmorte Zwiebel-Bratensoße"
+      ],
+      sides: [
+        "Olivenöl- & Brühe-Basis",
+        "Kräuter-Basis",
+        "Cremige Joghurt-Basis",
+        "Tomaten-Knoblauch-Basis"
+      ],
+      finishes: [
+        "Frischen Kräutern & Zitrone",
+        "Schwarzem Pfeffer & Knoblauch",
+        "Geräuchertem Paprika",
+        "Frischem Ingwer & Kräutern"
+      ],
       styles: [
-        { emoji: "🫙", cat: "Quick & easy", time: 12, kcal: 160, title: (a, b, f) => `${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} bei niedriger bis mittlerer Hitze 6–8 Minuten sanft einkochen lassen und ${f} unterrühren.` },
-        { emoji: "🥄", cat: "Quick & easy", time: 10, kcal: 140, title: (a, b, f) => `Sämige ${a} & ${b} (${f})`, cook: (a, b, f) => `${a} mit ${b} 5 Minuten sanft erwärmen, bei Bedarf etwas verdünnen und mit ${f} abschmecken.` },
-        { emoji: "🍋", cat: "Quick & easy", time: 12, kcal: 155, title: (a, b, f) => `Frische ${a}-Soße mit ${f}`, cook: (a, b, f) => `${a} und ${b} 4–6 Minuten behutsam verrühren und erwärmen und mit ${f} verfeinern.` }
+        {
+          emoji: "🫙",
+          cat: "Quick & easy",
+          time: 12,
+          kcal: 160,
+          title: (a, b, f) => `${a} mit ${b} & ${f}`,
+          cook: (a, b, f) => `${a} und ${b} bei niedriger bis mittlerer Hitze 6–8 Minuten sanft einkochen lassen und regelmäßig rühren, bis die Soße sämig bindet, dann ${f} unterrühren.`
+        },
+        {
+          emoji: "🥄",
+          cat: "Quick & easy",
+          time: 10,
+          kcal: 140,
+          title: (a, b, f) => `Sämige ${a} & ${b} (${f})`,
+          cook: (a, b, f) => `${a} mit ${b} 5 Minuten sanft erwärmen, bei Bedarf 1–2 EL warme Brühe oder Wasser einrühren und mit ${f} abschmecken.`
+        },
+        {
+          emoji: "🍋",
+          cat: "Quick & easy",
+          time: 12,
+          kcal: 155,
+          title: (a, b, f) => `Frische ${a}-Soße mit ${f}`,
+          cook: (a, b, f) => `${a} und ${b} 4–6 Minuten behutsam verrühren und erwärmen, bis eine glatte Soße entsteht, und ${f} zum Schluss unterheben.`
+        }
       ]
     }
   };
@@ -545,7 +754,10 @@
     linsen: "Lentils", bohnen: "Beans", kraeuter: "Herbs", kräuter: "Herbs",
     kaese: "Cheese", kase: "Cheese", käse: "Cheese", milch: "Milk",
     eier: "Eggs", butter: "Butter", gemüse: "Vegetables", gemuese: "Vegetables",
-    soße: "Sauce", sosse: "Sauce", dessert: "Dessert"
+    soße: "Sauce", sosse: "Sauce", dessert: "Dessert",
+    schokolade: "Chocolate", äpfel: "Apples", apfel: "Apple",
+    banane: "Banana", bananen: "Bananas", erdbeeren: "Strawberries",
+    zimt: "Cinnamon", honig: "Honey", vanille: "Vanilla"
   };
 
   const EN_TO_DE = {
@@ -557,7 +769,10 @@
     beef: "Rindfleisch", rice: "Reis", spinach: "Spinat", cucumber: "Gurke",
     broccoli: "Brokkoli", cauliflower: "Blumenkohl", lentils: "Linsen",
     beans: "Bohnen", herbs: "Kräuter", cheese: "Käse", milk: "Milch",
-    eggs: "Eier", butter: "Butter", vegetables: "Gemüse", sauce: "Soße", dessert: "Dessert"
+    eggs: "Eier", butter: "Butter", vegetables: "Gemüse", sauce: "Soße",
+    dessert: "Dessert", chocolate: "Schokolade", apples: "Äpfel",
+    apple: "Apfel", banana: "Banane", bananas: "Bananen",
+    strawberries: "Erdbeeren", cinnamon: "Zimt", honey: "Honig", vanilla: "Vanilla"
   };
 
   const currentLang = () => {
@@ -611,7 +826,7 @@
     const selectedCat = $("cuisine")?.value || "all";
     if (selectedCat === "all") return state.recipes;
     if (selectedCat === "Dessert") {
-      return state.recipes.filter(r => r.cat === "Dessert" || isDessertRequest(`${r.title || ""} ${(r.ingredients || []).join(" ")}`));
+      return state.recipes.filter(r => r.cat === "Dessert" || DESSERT_MATCH.test(`${r.title || ""} ${(r.ingredients || []).join(" ")}`));
     }
     return state.recipes.filter(r => r.cat === selectedCat);
   };
@@ -654,42 +869,86 @@
 
   const buildDetailedSteps = (style, ingA, ingB, fin, pickedIngredients, outLang) => outLang === "de"
     ? [
-        `1. Vorbereitung: Alle Zutaten (${pickedIngredients.join(", ")}) vorbereiten und griffbereit legen.`,
-        `2. Schneiden & Basis: ${ingA} und ${ingB} gleichmäßig vorbereiten.`,
-        `3. Zubereitung: ${style.cook(ingA, ingB, fin)}`,
-        `4. Verfeinern: ${fin} unterheben und abschmecken.`,
-        `5. Servieren: Frisch servieren und Reste gekühlt innerhalb von 2 Tagen verbrauchen.`
+        `1. Vorbereitung: Alle Zutaten (${pickedIngredients.join(", ")}) abwiegen, waschen oder abmessen und griffbereit auf die Arbeitsfläche stellen.`,
+        `2. Schneiden & Basis: ${ingA} und ${ingB} in gleichmäßige Stücke schneiden oder vorbereiten, damit sie ungefähr gleichzeitig gar werden.`,
+        `3. Zubereitung & Hitze: ${style.cook(ingA, ingB, fin)}`,
+        `4. Abschmecken & Verfeinern: ${fin} unterheben, kurz durchziehen lassen und bei Bedarf mit einer Prise Salz, Pfeffer oder Süße/Säure abrunden.`,
+        `5. Servieren & Aufbewahren: Sofort anrichten, solange Aroma und Konsistenz am besten sind. Reste gut verschlossen im Kühlschrank aufbewahren und innerhalb von 2 Tagen verbrauchen.`
       ]
     : [
-        `1. Prep: Prepare all ingredients (${pickedIngredients.join(", ")}) and keep them ready.`,
-        `2. Base prep: Prep ${ingA} and ${ingB} evenly for consistent cooking.`,
-        `3. Cook: ${style.cook(ingA, ingB, fin)}`,
-        `4. Finish: Fold in ${fin} and adjust seasoning to taste.`,
-        `5. Serve: Serve fresh and refrigerate any leftovers within 2 days.`
+        `1. Prep & mise en place: Measure and prepare all ingredients (${pickedIngredients.join(", ")}) and set them out before turning on the stove or oven.`,
+        `2. Even prep: Cut or prep ${ingA} and ${ingB} into similar-sized pieces so everything cooks evenly without overcooking smaller pieces.`,
+        `3. Step-by-step cooking: ${style.cook(ingA, ingB, fin)}`,
+        `4. Flavor balance & finish: Stir in ${fin}, let flavors meld for 1–2 minutes, and taste to adjust seasoning, warmth, or sweetness.`,
+        `5. Serve & store: Plate while fresh for best texture. Cool any leftovers, store in an airtight container in the fridge, and enjoy within 2 days.`
       ];
 
   const getStyleDefinitions = outLang => outLang === "de"
     ? [
-        { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390, title: (a, b, f) => `${a} & ${b} in der Pfanne (${f})`, cook: (a, b, f) => `${a} und ${b} in einer Pfanne 6–8 Minuten goldbraun anbraten.` },
-        { emoji: "🔥", cat: "Comfort", time: 30, kcal: 440, title: (a, b, f) => `Geröstetes ${a} mit ${b} & ${f}`, cook: (a, b, f) => `${a} und ${b} bei 200 °C im Ofen 18–22 Minuten rösten.` },
-        { emoji: "🍲", cat: "Comfort", time: 35, kcal: 470, title: (a, b, f) => `Sämiger ${a}-Eintopf mit ${b}`, cook: (a, b, f) => `${a} und ${b} mit Brühe 12–15 Minuten sanft köcheln lassen.` }
+        {
+          emoji: "🍳",
+          cat: "Quick & easy",
+          time: 18,
+          kcal: 390,
+          title: (a, b, f) => `${a} & ${b} in der Pfanne (${f})`,
+          cook: (a, b, f) => `1–2 EL Öl in einer großen Pfanne bei mittlerer bis hoher Hitze erhitzen. ${a} und ${b} hineingeben und 6–8 Minuten unter gelegentlichem Wenden anbraten, bis sie zart sind und leichte Röstaromen bekommen.`
+        },
+        {
+          emoji: "🔥",
+          cat: "Comfort",
+          time: 30,
+          kcal: 440,
+          title: (a, b, f) => `Geröstetes ${a} mit ${b} & ${f}`,
+          cook: (a, b, f) => `Den Backofen auf 200 °C Ober-/Unterhitze vorheizen. ${a} und ${b} auf einem Blech verteilen, leicht mit Öl beträufeln und 18–22 Minuten rösten, bis die Ränder goldbraun und weich sind.`
+        },
+        {
+          emoji: "🍲",
+          cat: "Comfort",
+          time: 35,
+          kcal: 470,
+          title: (a, b, f) => `Sämiger ${a}-Eintopf mit ${b}`,
+          cook: (a, b, f) => `${a} und ${b} im Topf 3 Minuten kurz anrösten, ca. 250 ml Brühe oder Wasser angießen und mit leicht aufgelegtem Deckel bei sanfter Hitze 12–15 Minuten köcheln lassen.`
+        }
       ]
     : [
-        { emoji: "🍳", cat: "Quick & easy", time: 18, kcal: 390, title: (a, b, f) => `Skillet ${a} & ${b} with ${f}`, cook: (a, b, f) => `Sear ${a} and ${b} in a skillet over medium-high heat for 6–8 minutes.` },
-        { emoji: "🔥", cat: "Comfort", time: 30, kcal: 440, title: (a, b, f) => `Roasted ${a} with ${b} & ${f}`, cook: (a, b, f) => `Roast ${a} and ${b} at 200 °C (400 °F) for 18–22 minutes until tender.` },
-        { emoji: "🍲", cat: "Comfort", time: 35, kcal: 470, title: (a, b, f) => `Simmered ${a} Stew with ${b}`, cook: (a, b, f) => `Simmer ${a} and ${b} gently in broth for 12–15 minutes until flavorful.` }
+        {
+          emoji: "🍳",
+          cat: "Quick & easy",
+          time: 18,
+          kcal: 390,
+          title: (a, b, f) => `Skillet ${a} & ${b} with ${f}`,
+          cook: (a, b, f) => `Heat 1–2 tbsp oil in a wide skillet over medium-high heat. Add ${a} and ${b} in a single layer and cook for 6–8 minutes, stirring occasionally until tender with light golden browning.`
+        },
+        {
+          emoji: "🔥",
+          cat: "Comfort",
+          time: 30,
+          kcal: 440,
+          title: (a, b, f) => `Roasted ${a} with ${b} & ${f}`,
+          cook: (a, b, f) => `Preheat your oven to 200 °C (400 °F). Toss ${a} and ${b} lightly with oil on a baking sheet and roast for 18–22 minutes until tender inside and golden on the edges.`
+        },
+        {
+          emoji: "🍲",
+          cat: "Comfort",
+          time: 35,
+          kcal: 470,
+          title: (a, b, f) => `Simmered ${a} Stew with ${b}`,
+          cook: (a, b, f) => `Sauté ${a} and ${b} in a pot for 3 minutes, pour in about 1 cup (250 ml) broth or water, and simmer gently with the lid slightly ajar for 12–15 minutes until rich and tender.`
+        }
       ];
 
   const getFinishes = outLang => outLang === "de"
     ? ["Knoblauchbutter", "Frischen Kräutern", "Schwarzem Pfeffer", "Zitronenschale", "Mildem Curry"]
     : ["Garlic butter", "Fresh herbs", "Cracked pepper", "Lemon zest", "Mild curry"];
 
-  const buildCombinedRecipe = (style, ingA, ingB, fin, allEntered, outLang, cursor) => {
+  const buildCombinedRecipe = (style, ingA, ingB, fin, allEntered, outLang, cursor, forcedCat = null) => {
     const combinedIngredients = allEntered.includes(fin) ? [...allEntered] : [...allEntered, fin];
     const togetherStep = outLang === "de"
-      ? `Alle ausgewählten Zutaten (${allEntered.join(", ")}) gemeinsam verarbeiten, damit jede Zutat im Gericht enthalten ist.`
-      : `Combine all selected ingredients (${allEntered.join(", ")}) together so every ingredient you entered is included.`;
+      ? `Gemeinsames Verarbeiten: Alle ausgewählten Zutaten (${allEntered.join(", ")}) im Rezept zusammenführen, damit jede angegebene Zutat sinnvoll im Gericht vorkommt.`
+      : `Bringing all ingredients together: Combine all selected ingredients (${allEntered.join(", ")}) in the dish so every ingredient you entered is part of the meal.`;
     const steps = buildDetailedSteps(style, ingA, ingB, fin, combinedIngredients, outLang);
+    const variantNum = (cursor % 999) + 1;
+
     return {
       id: `rec_${Date.now()}_${cursor}_${Math.floor(Math.random() * 999999)}`,
       lang: outLang,
@@ -697,11 +956,11 @@
       ingA,
       ingB,
       fin,
-      title: style.title(ingA, ingB, fin),
+      title: cursor >= 3 ? `${style.title(ingA, ingB, fin)} #${variantNum}` : style.title(ingA, ingB, fin),
       emoji: style.emoji,
       time: style.time + ((cursor * 2) % 10),
       kcal: style.kcal + ((cursor * 13) % 75),
-      cat: style.cat,
+      cat: forcedCat || style.cat,
       ingredients: combinedIngredients,
       steps: [steps[0], togetherStep, ...steps.slice(1)]
     };
@@ -711,13 +970,13 @@
     const src = String(sourceText || "");
     const wantDessert = isDessertRequest(src);
     const wantSauce = isSauceRequest(src);
-    const items = parseIngredients(src, outLang);
-    const fallback = wantDessert
-      ? (outLang === "de" ? "Vanille & Beeren" : "Vanilla & Berries")
-      : wantSauce
-        ? (outLang === "de" ? "Knoblauch & Kräuter" : "Garlic & Herbs")
-        : (outLang === "de" ? "Gemüse" : "Vegetables");
-    const list = items.length ? items : [fallback];
+
+    const rawParsed = parseIngredients(src, outLang).filter(item => {
+      if (wantDessert) {
+        return !/\b(sauce|soße|sos|dip|dressing|gravy|bratensoße|salsa|pesto)\b/i.test(item);
+      }
+      return true;
+    });
 
     const pack = wantDessert
       ? DESSERT_PACK[outLang]
@@ -725,29 +984,31 @@
         ? SAUCE_PACK[outLang]
         : null;
 
+    const list = rawParsed.length
+      ? rawParsed
+      : (wantDessert
+          ? pack.mains.slice(0, 3)
+          : wantSauce
+            ? pack.mains.slice(0, 3)
+            : [outLang === "de" ? "Gemüse" : "Vegetables"]);
+
     const styles = (pack ? pack.styles : getStyleDefinitions(outLang)).map((s, idx) => ({ ...s, _idx: idx }));
     const finishes = pack ? pack.finishes : getFinishes(outLang);
 
     const out = [];
     let cursor = startSeed;
-    let safety = 0;
 
-    while (out.length < batchSize && safety < 300) {
-      safety++;
-      const st = styles[(cursor + safety) % styles.length];
-      const ingA = list[(cursor * 3 + safety) % list.length];
-      const bOffset = list.length > 1 ? 1 + ((cursor + safety * 2) % (list.length - 1)) : 0;
-      const ingB = list[((cursor * 3 + safety) + bOffset) % list.length];
-      const fin = finishes[(cursor * 5 + safety * 3) % finishes.length];
-      const title = st.title(ingA, ingB, fin);
-      const uniqueKey = `${outLang}||${wantDessert ? "d" : wantSauce ? "s" : "r"}||${title.toLowerCase()}||${list.join(",").toLowerCase()}`;
+    for (let i = 0; i < batchSize; i++) {
       cursor++;
-      if (state.seenKeys.has(uniqueKey)) continue;
-      state.seenKeys.add(uniqueKey);
-      out.push(buildCombinedRecipe(st, ingA, ingB, fin, list, outLang, cursor));
+      const st = styles[(cursor + i) % styles.length];
+      const ingA = list[(cursor * 3 + i) % list.length];
+      const bOffset = list.length > 1 ? 1 + ((cursor + i * 2) % (list.length - 1)) : 0;
+      const ingB = list[((cursor * 3 + i) + bOffset) % list.length];
+      const fin = finishes[(cursor * 5 + i * 3) % finishes.length];
+      const forcedCat = wantDessert ? "Dessert" : null;
+      out.push(buildCombinedRecipe(st, ingA, ingB, fin, list, outLang, cursor, forcedCat));
     }
 
-    store.set(SEEN_KEYS_STORE_KEY, [...state.seenKeys].slice(-800));
     return { batch: out, nextSeed: cursor };
   };
 
@@ -767,7 +1028,7 @@
         <button type="button" class="recipe-del-btn" data-del="${r.id}">✕</button>
         <div style="font-size:28px;">${r.emoji || "🍽️"}</div>
         <h3 style="margin:0;">${r.title}</h3>
-        <div style="font-size:12.5px; opacity:0.8;">⏱ ${r.time || 20} min · 🔥 ~${r.kcal || 450} kcal</div>
+        <div style="font-size:12.5px; opacity:0.8;">⏱ ${r.time || 20} min · 🔥 ~${r.kcal || 450} kcal · ${r.cat || ""}</div>
         <div style="font-size:13px;"><b>${t("ingredientsLbl")}:</b> ${(r.ingredients || []).join(", ")}</div>
         <button type="button" class="primary-btn" data-open="${r.id}">${t("detailsCook")}</button>
       </article>
@@ -787,7 +1048,7 @@
         const rec = allRecipes().find(x => x.id === btn.getAttribute("data-open"));
         if (!rec) return;
         const stepsList = Array.isArray(rec.steps)
-          ? rec.steps.map(s => `<li style="margin-bottom:6px; line-height:1.45;">${s}</li>`).join("")
+          ? rec.steps.map(s => `<li style="margin-bottom:8px; line-height:1.5;">${s}</li>`).join("")
           : "";
         openModal(
           `${rec.emoji || "🍽️"} ${rec.title}`,
@@ -802,22 +1063,75 @@
     });
   };
 
-  const generateRecipesForText = (source, append = false) => {
+  const generateRecipesForText = async (source, append = false) => {
     const outLang = resolveOutputLang();
-    const selectedCat = $("cuisine")?.value || "all";
-    const effectiveSource = String(source || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "") || (selectedCat === "Dessert" ? "Dessert" : "");
+    const wantDessert = isDessertSelected();
+    const effectiveSource =
+      String(source || "").trim() ||
+      state.lastQuery ||
+      store.get(LAST_QUERY_STORE_KEY, "") ||
+      (wantDessert ? (outLang === "de" ? "Schokolade, Äpfel, Vanille" : "Chocolate, Apples, Vanilla") : "");
+
     if (!effectiveSource) {
       toast(outLang === "de" ? "Bitte zuerst Zutaten, Soße oder Dessert eingeben." : "Please enter ingredients, a sauce, or a dessert first.");
       return;
     }
 
     if (!append) {
-      state.seenKeys.clear();
       state.seed = 0;
     }
 
     state.lastQuery = effectiveSource;
     store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
+
+    const apiKey = String(store.get("mpd_gemini_key") || "").trim();
+    if (apiKey && !append) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [{
+                  text: `Create 3 detailed recipes in ${outLang === "de" ? "German" : "English"} for "${effectiveSource}"${wantDessert ? " (all desserts with cat: \"Dessert\")" : ""}. Include 5 clear step-by-step cooking instructions each. Return JSON only: {"recipes":[{"title":"...","emoji":"🍽️","time":20,"kcal":420,"cat":"${wantDessert ? "Dessert" : "Quick & easy"}","ingredients":["..."],"steps":["...","...","...","...","..."]}]}`
+                }]
+              }]
+            })
+          }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const rawTxt = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json|```/gi, "").trim();
+          const i0 = rawTxt.indexOf("{");
+          const i1 = rawTxt.lastIndexOf("}");
+          if (i0 !== -1 && i1 !== -1) {
+            const parsed = JSON.parse(rawTxt.slice(i0, i1 + 1));
+            if (Array.isArray(parsed.recipes) && parsed.recipes.length) {
+              const aiList = parsed.recipes.slice(0, 3).map((item, idx) => ({
+                id: `ai_${Date.now()}_${idx}_${Math.floor(Math.random() * 999999)}`,
+                lang: outLang,
+                title: String(item.title || `${effectiveSource} #${idx + 1}`).trim(),
+                emoji: String(item.emoji || (wantDessert ? "🍰" : "🍽️")).trim(),
+                time: Number(item.time) || 20,
+                kcal: Number(item.kcal) || 420,
+                cat: wantDessert ? "Dessert" : String(item.cat || "Quick & easy").trim(),
+                ingredients: Array.isArray(item.ingredients) && item.ingredients.length ? item.ingredients.map(String) : parseIngredients(effectiveSource, outLang),
+                steps: Array.isArray(item.steps) && item.steps.length ? item.steps.map(String) : []
+              }));
+              state.recipes = aiList;
+              state.seed = aiList.length;
+              store.set(RECIPES_STORE_KEY, state.recipes);
+              store.set(SEED_STORE_KEY, state.seed);
+              renderRecipes();
+              renderPlannerTab();
+              return;
+            }
+          }
+        }
+      } catch {}
+    }
 
     const composed = composeDiverseRecipes(effectiveSource, outLang, 3, state.seed);
     state.seed = composed.nextSeed;
@@ -829,20 +1143,267 @@
     renderPlannerTab();
   };
 
-  const openScanModal = () => {
+  const formatTimerSec = sec => {
+    const safe = Math.max(0, Number(sec) || 0);
+    const mm = String(Math.floor(safe / 60)).padStart(2, "0");
+    const ss = String(safe % 60).padStart(2, "0");
+    return `${mm}:${ss}`;
+  };
+
+  const openTimerModal = () => {
     const lang = currentLang();
+    const initialMin = Math.max(1, Math.round(timerRemainingSec / 60) || 10);
+
     openModal(
-      t("scanTitle"),
+      t("timerTitle"),
       `
-      <div class="mpd-list">
-        <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Zucchini, Soße, Kuchen" : "e.g. zucchini, sauce, cake"}">
-        <button type="button" class="primary-btn" id="btnRunScan">${lang === "de" ? "3 Rezepte erstellen" : "Create 3 Recipes"}</button>
+      <div class="scan-stack">
+        <div class="scan-section" style="align-items:center; text-align:center;">
+          <div id="mpdTimerClock" style="font-size:38px; font-weight:800; letter-spacing:2px; padding:8px 0;">${formatTimerSec(timerRemainingSec)}</div>
+          <label class="scan-field-label" style="width:100%; max-width:200px;">
+            <span>${lang === "de" ? "Minuten" : "Minutes"}</span>
+            <input id="mpdTimerMinInput" type="number" min="1" max="180" value="${initialMin}" style="text-align:center;">
+          </label>
+        </div>
+        <div class="mpd-row" style="justify-content:center;">
+          <button type="button" class="primary-btn" id="mpdTimerStart">${lang === "de" ? "Start" : "Start"}</button>
+          <button type="button" class="scan-btn-secondary" id="mpdTimerPause">${lang === "de" ? "Pause" : "Pause"}</button>
+          <button type="button" class="scan-btn-ghost" id="mpdTimerReset">${lang === "de" ? "Reset" : "Reset"}</button>
+        </div>
       </div>
       `
     );
-    $("btnRunScan")?.addEventListener("click", () => {
-      const val = String($("scanManualIngs")?.value || "").trim() || state.lastQuery || "Vegetables";
-      generateRecipesForText(val, false);
+
+    const syncClock = () => {
+      const el = $("mpdTimerClock");
+      if (el) el.textContent = formatTimerSec(timerRemainingSec);
+    };
+
+    const startTick = () => {
+      if (timerInterval) clearInterval(timerInterval);
+      timerRunning = true;
+      timerInterval = setInterval(() => {
+        if (timerRemainingSec > 0) {
+          timerRemainingSec -= 1;
+          syncClock();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerRunning = false;
+          syncClock();
+          toast(lang === "de" ? "Timer abgelaufen!" : "Timer finished!");
+        }
+      }, 1000);
+    };
+
+    $("mpdTimerStart")?.addEventListener("click", () => {
+      if (!timerRunning) {
+        const mins = Math.max(1, Math.min(180, Number($("mpdTimerMinInput")?.value) || 10));
+        if (timerRemainingSec <= 0) timerRemainingSec = mins * 60;
+        startTick();
+      }
+    });
+
+    $("mpdTimerPause")?.addEventListener("click", () => {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      timerRunning = false;
+    });
+
+    $("mpdTimerReset")?.addEventListener("click", () => {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      timerRunning = false;
+      const mins = Math.max(1, Math.min(180, Number($("mpdTimerMinInput")?.value) || 10));
+      timerRemainingSec = mins * 60;
+      syncClock();
+    });
+  };
+
+  const openScanModal = () => {
+    const savedKey = store.get("mpd_gemini_key") || "";
+    const lang = currentLang();
+    let pickedFile = null;
+    let capturedDataUrl = "";
+
+    openModal(
+      t("scanTitle"),
+      `
+      <div class="scan-stack">
+        <div class="scan-section">
+          <div class="scan-toolbar">
+            <button type="button" class="scan-btn-secondary" id="btnToggleCam">${lang === "de" ? "Kamera starten" : "Start Camera"}</button>
+            <button type="button" class="scan-btn-secondary" id="btnSnapCam" style="display:none;">${lang === "de" ? "Foto aufnehmen" : "Capture Photo"}</button>
+            <button type="button" class="scan-btn-secondary" id="btnPickFile">${lang === "de" ? "Bilddatei wählen" : "Choose Image"}</button>
+            <input id="scanFileInput" type="file" accept="image/*" style="display:none;">
+          </div>
+          <div id="scanFileName" class="scan-status"></div>
+          <video id="scanVideo" autoplay playsinline muted style="display:none; width:100%; max-height:190px; border-radius:10px; background:#050509; object-fit:cover;"></video>
+          <canvas id="scanCanvas" style="display:none;"></canvas>
+          <div id="scanPreviewWrap" style="display:none;">
+            <img id="scanPreviewImg" alt="Preview" style="width:100%; max-height:170px; border-radius:10px; object-fit:cover; display:block;">
+          </div>
+        </div>
+
+        <label class="scan-field-label">
+          <span>${lang === "de" ? "Zutaten, Soße oder Dessert (optional)" : "Ingredients, sauce, or dessert (optional)"}</span>
+          <input id="scanManualIngs" type="text" placeholder="${lang === "de" ? "z. B. Zucchini, Soße, Kuchen" : "e.g. zucchini, sauce, cake"}">
+        </label>
+
+        <label class="scan-field-label">
+          <span>${t("geminiKeyLbl")}</span>
+          <input id="scanKeyInput" type="password" value="${savedKey}" placeholder="${t("geminiKeyPh")}">
+        </label>
+
+        <div id="scanMsg" class="scan-status"></div>
+
+        <div class="scan-footer">
+          <button type="button" class="scan-btn-primary" id="btnRunScan">${lang === "de" ? "3 Rezepte erstellen" : "Create 3 Recipes"}</button>
+          <button type="button" class="scan-btn-ghost" id="btnCancelScan">${lang === "de" ? "Abbrechen" : "Cancel"}</button>
+        </div>
+      </div>
+      `
+    );
+
+    const msgEl = $("scanMsg");
+    const fileNameEl = $("scanFileName");
+    const fileInputEl = $("scanFileInput");
+    const toggleCamBtn = $("btnToggleCam");
+    const snapCamBtn = $("btnSnapCam");
+    const wrapEl = $("scanPreviewWrap");
+    const imgEl = $("scanPreviewImg");
+    const vidEl = $("scanVideo");
+    const canEl = $("scanCanvas");
+
+    const setCamActive = active => {
+      if (toggleCamBtn) toggleCamBtn.textContent = active ? (lang === "de" ? "Kamera stoppen" : "Stop Camera") : (lang === "de" ? "Kamera starten" : "Start Camera");
+      if (snapCamBtn) snapCamBtn.style.display = active ? "inline-flex" : "none";
+      if (vidEl) vidEl.style.display = active ? "block" : "none";
+    };
+
+    toggleCamBtn?.addEventListener("click", async () => {
+      if (activeCameraStream) {
+        stopCameraStream();
+        setCamActive(false);
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (msgEl) msgEl.textContent = lang === "de" ? "Keine Kamera verfügbar; wähle eine Bilddatei." : "No camera available; choose an image file.";
+        return;
+      }
+      try {
+        activeCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (vidEl) vidEl.srcObject = activeCameraStream;
+        setCamActive(true);
+      } catch {
+        stopCameraStream();
+        setCamActive(false);
+        if (msgEl) msgEl.textContent = lang === "de" ? "Kamera blockiert oder nicht vorhanden." : "Camera blocked or unavailable.";
+      }
+    });
+
+    snapCamBtn?.addEventListener("click", () => {
+      if (!vidEl || !canEl || !activeCameraStream) return;
+      canEl.width = vidEl.videoWidth || 640;
+      canEl.height = vidEl.videoHeight || 480;
+      canEl.getContext("2d")?.drawImage(vidEl, 0, 0, canEl.width, canEl.height);
+      capturedDataUrl = canEl.toDataURL("image/jpeg", 0.85);
+      pickedFile = null;
+      if (fileNameEl) fileNameEl.textContent = lang === "de" ? "Foto aufgenommen" : "Photo captured";
+      if (imgEl && wrapEl) { imgEl.src = capturedDataUrl; wrapEl.style.display = "block"; }
+      stopCameraStream();
+      setCamActive(false);
+    });
+
+    $("btnPickFile")?.addEventListener("click", () => fileInputEl?.click());
+    $("btnCancelScan")?.addEventListener("click", closeModal);
+
+    fileInputEl?.addEventListener("change", ev => {
+      pickedFile = ev.target?.files?.[0] || null;
+      capturedDataUrl = "";
+      if (!pickedFile) return;
+      stopCameraStream();
+      setCamActive(false);
+      if (fileNameEl) fileNameEl.textContent = pickedFile.name;
+      if (wrapEl && imgEl) { imgEl.src = URL.createObjectURL(pickedFile); wrapEl.style.display = "block"; }
+    });
+
+    $("btnRunScan")?.addEventListener("click", async () => {
+      const key = String($("scanKeyInput")?.value || "").trim();
+      if (key) store.set("mpd_gemini_key", key);
+      else store.del("mpd_gemini_key");
+
+      const outLang = resolveOutputLang();
+      const manual = String($("scanManualIngs")?.value || "").trim();
+      const fileStem = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "";
+      const source = manual || fileStem || (capturedDataUrl ? (outLang === "de" ? "Zutaten vom Foto" : "Photo ingredients") : "");
+
+      if (!source && !pickedFile && !capturedDataUrl) {
+        if (msgEl) msgEl.textContent = outLang === "de" ? "Bitte Bild wählen/aufnehmen oder Zutaten eingeben." : "Choose/capture an image or enter ingredients.";
+        return;
+      }
+
+      if (source) {
+        state.lastQuery = source;
+        store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
+      }
+
+      const b64 = capturedDataUrl
+        ? capturedDataUrl.split(",")[1] || ""
+        : (pickedFile ? await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || "").split(",")[1] || "");
+            r.onerror = reject;
+            r.readAsDataURL(pickedFile);
+          }) : "");
+
+      if (key && b64) {
+        try {
+          if (msgEl) msgEl.textContent = outLang === "de" ? "KI analysiert Foto…" : "AI analyzing photo…";
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { inlineData: { mimeType: capturedDataUrl ? "image/jpeg" : (pickedFile?.type || "image/jpeg"), data: b64 } },
+                    { text: `Identify ingredients in this photo and create 3 detailed recipes strictly in ${outLang === "de" ? "German" : "English"} with 5 clear cooking steps each. Return JSON: {"recipes":[{"title":"...","emoji":"🥗","time":20,"kcal":420,"cat":"Quick & easy","ingredients":["..."],"steps":["...","...","...","...","..."]}]}` }
+                  ]
+                }]
+              })
+            }
+          );
+          const json = await res.json();
+          const txt = String(json?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json|```/gi, "").trim();
+          const i0 = txt.indexOf("{");
+          const i1 = txt.lastIndexOf("}");
+          const parsed = i0 !== -1 && i1 !== -1 ? JSON.parse(txt.slice(i0, i1 + 1)) : {};
+          if (Array.isArray(parsed.recipes) && parsed.recipes.length) {
+            const list = parsed.recipes.slice(0, 3).map((item, idx) => ({
+              id: `ai_${Date.now()}_${idx}`,
+              lang: outLang,
+              title: item.title || `${source} #${idx + 1}`,
+              emoji: item.emoji || "🥗",
+              time: Number(item.time) || 20,
+              kcal: Number(item.kcal) || 420,
+              cat: item.cat || "Quick & easy",
+              ingredients: Array.isArray(item.ingredients) ? item.ingredients.map(x => translateIngredient(x, outLang)) : parseIngredients(source, outLang),
+              steps: Array.isArray(item.steps) ? item.steps.map(String) : []
+            }));
+            state.recipes = list;
+            state.seed = list.length;
+            store.set(RECIPES_STORE_KEY, state.recipes);
+            store.set(SEED_STORE_KEY, state.seed);
+            renderRecipes();
+            closeModal();
+            return;
+          }
+        } catch {}
+      }
+
+      await generateRecipesForText(source, false);
       closeModal();
     });
   };
@@ -1072,9 +1633,12 @@
       store.set("mpd_lang", $("langSelect").value);
       refreshAll();
     });
-    $("cuisine")?.addEventListener("change", () => renderRecipes());
+    $("cuisine")?.addEventListener("change", () => {
+      renderRecipes();
+    });
     const themeBtn = $("btnTheme") || $("themeToggle") || document.querySelector("[data-theme-toggle]");
     themeBtn?.addEventListener("click", () => toggleTheme());
+    $("btnTimer")?.addEventListener("click", openTimerModal);
     $("btnCloseModal")?.addEventListener("click", closeModal);
     $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
 
@@ -1088,15 +1652,14 @@
     });
     $("btnGenerate")?.addEventListener("click", () => {
       const src = String($("ingredientInput")?.value || "").trim();
-      const selectedCat = $("cuisine")?.value || "all";
-      if (!src && selectedCat !== "Dessert") {
+      if (!src && !isDessertSelected()) {
         toast(currentLang() === "de" ? "Bitte zuerst Zutaten, Soße oder Dessert eingeben." : "Please enter ingredients, a sauce, or a dessert first.");
         return;
       }
       generateRecipesForText(src, false);
     });
     $("btnGenerateMore")?.addEventListener("click", () => {
-      const src = String($("ingredientInput")?.value || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "");
+      const src = String($("ingredientInput")?.value || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "") || (isDessertSelected() ? "Dessert" : "");
       if (!src) {
         toast(currentLang() === "de" ? "Bitte zuerst etwas eingeben." : "Enter ingredients, a sauce, or a dessert first.");
         return;
