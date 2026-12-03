@@ -3,10 +3,10 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v18";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v18";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v18";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v18";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v19";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v19";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v19";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v19";
   const LANG_STORE_KEY = "mpd_lang";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
@@ -658,6 +658,28 @@
 
   const DESSERT_MATCH = /\b(dessert|desserts|nachtisch|süß|suess|sweet|sweets|cake|kuchen|torte|tart|pie|pudding|brownie|brownies|cookie|cookies|keks|kekse|tiramisu|baklava|pancake|pancakes|pfannkuchen|crepe|crepes|crêpe|mousse|pastry|gebäck|ice cream|eis|parfait|cheesecake|käsekuchen|churros|flan|gelato|sorbet)\b/i;
   const SAUCE_MATCH = /\b(sauce|sauces|soße|soßen|sos|soslar|dip|dips|dressing|dressings|gravy|bratensoße|salsa|pesto|marinade|aioli|vinaigrette|bechamel|béchamel)\b/i;
+  const WEEKLY_PLAN_MATCH = /\b(weekly\s*(menu|meal)\s*plan|meal\s*plan|menu\s*plan|wochen\s*essens?\s*plan|wochenplan|wochenmenü|wochenmenue|essensplan)\b/i;
+
+  const WEEKLY_PLAN_MEALS = {
+    en: [
+      { day: "Monday", title: "Garlic Herb Chicken & Roasted Broccoli", emoji: "🍗", time: 28, kcal: 460, cat: "Comfort", ingredients: ["Chicken", "Broccoli", "Garlic", "Olive oil & thyme"], steps: ["1. Prep: Gather Chicken, Broccoli, Garlic, and Olive oil & thyme.", "2. Cut evenly: Cut broccoli into florets and chicken into even pieces.", "3. Cook: Sear chicken in olive oil & thyme for 6 minutes, add garlic and broccoli, and roast or sauté 14–16 minutes until tender.", "4. Finish & serve: Season and serve warm."] },
+      { day: "Tuesday", title: "Creamy Tomato Pasta & Spinach", emoji: "🍝", time: 20, kcal: 440, cat: "Quick & easy", ingredients: ["Pasta", "Tomatoes", "Spinach", "Fresh herbs"], steps: ["1. Prep: Gather Pasta, Tomatoes, Spinach, and Fresh herbs.", "2. Cut evenly: Dice tomatoes and coarsely chop spinach.", "3. Cook: Boil pasta until al dente; simmer tomatoes in a pan 8 minutes and fold in spinach until wilted.", "4. Finish & serve: Toss pasta with sauce and top with fresh herbs."] },
+      { day: "Wednesday", title: "Pumpkin, Leek & Potato Skillet", emoji: "🎃", time: 25, kcal: 410, cat: "Comfort", ingredients: ["Pumpkin", "Leek", "Potatoes", "Garlic butter"], steps: ["1. Prep: Gather Pumpkin, Leek, Potatoes, and Garlic butter.", "2. Cut evenly: Slice leek and cube pumpkin and potatoes evenly.", "3. Cook: Pan-sear potatoes and pumpkin 8 minutes, add leek, and cook 10–12 minutes until golden.", "4. Finish & serve: Stir in garlic butter and serve."] },
+      { day: "Thursday", title: "Bell Pepper, Zucchini & Rice Bowl", emoji: "🍚", time: 22, kcal: 430, cat: "Quick & easy", ingredients: ["Rice", "Bell pepper", "Zucchini", "Toasted sesame"], steps: ["1. Prep: Gather Rice, Bell pepper, Zucchini, and Toasted sesame.", "2. Cut evenly: Dice bell pepper and zucchini into bite-sized pieces.", "3. Cook: Cook rice and sauté bell pepper and zucchini in a skillet for 8–10 minutes.", "4. Finish & serve: Spoon over rice and sprinkle with toasted sesame."] },
+      { day: "Friday", title: "Mushroom & Herb Pan Omelette", emoji: "🍳", time: 15, kcal: 370, cat: "Quick & easy", ingredients: ["Eggs", "Mushrooms", "Onions", "Fresh parsley"], steps: ["1. Prep: Gather Eggs, Mushrooms, Onions, and Fresh parsley.", "2. Cut evenly: Slice mushrooms and finely chop onions and parsley.", "3. Cook: Sauté onions and mushrooms 5 minutes, pour beaten eggs over top, and cook gently until set.", "4. Finish & serve: Garnish with fresh parsley and serve."] },
+      { day: "Saturday", title: "Hearty Lentil & Carrot Stew", emoji: "🍲", time: 32, kcal: 450, cat: "Comfort", ingredients: ["Lentils", "Carrots", "Celery", "Mild curry"], steps: ["1. Prep: Gather Lentils, Carrots, Celery, and Mild curry.", "2. Cut evenly: Dice carrots and celery evenly.", "3. Cook: Sauté carrots, celery, and mild curry 4 minutes, add lentils and broth, and simmer 20 minutes.", "4. Finish & serve: Adjust seasoning and serve hot."] },
+      { day: "Sunday", title: "Sheet-Pan Roast Vegetables & Herbs", emoji: "🥗", time: 30, kcal: 390, cat: "Comfort", ingredients: ["Potatoes", "Carrots", "Bell pepper", "Lemon zest"], steps: ["1. Prep: Gather Potatoes, Carrots, Bell pepper, and Lemon zest.", "2. Cut evenly: Cut vegetables into even chunks.", "3. Cook: Toss with oil on a sheet pan and roast at 200 °C for 22–25 minutes.", "4. Finish & serve: Grate fresh lemon zest over the top before serving."] }
+    ],
+    de: [
+      { day: "Montag", title: "Knoblauch-Kräuter-Hähnchen & Brokkoli", emoji: "🍗", time: 28, kcal: 460, cat: "Comfort", ingredients: ["Hähnchen", "Brokkoli", "Knoblauch", "Olivenöl & Thymian"], steps: ["1. Vorbereitung: Hähnchen, Brokkoli, Knoblauch sowie Olivenöl & Thymian bereitlegen.", "2. Zuschnitt: Brokkoli in Röschen teilen und Hähnchen gleichmäßig schneiden.", "3. Zubereitung: Hähnchen in Olivenöl & Thymian 6 Minuten anbraten, Knoblauch und Brokkoli zugeben und 14–16 Minuten garziehen.", "4. Abschmecken & Servieren: Würzen und warm servieren."] },
+      { day: "Dienstag", title: "Tomaten-Nudeln mit Spinat", emoji: "🍝", time: 20, kcal: 440, cat: "Quick & easy", ingredients: ["Nudeln", "Tomaten", "Spinat", "Frischen Kräutern"], steps: ["1. Vorbereitung: Nudeln, Tomaten, Spinat sowie Frischen Kräutern bereitlegen.", "2. Zuschnitt: Tomaten würfeln und Spinat grob schneiden.", "3. Zubereitung: Nudeln bissfest kochen; Tomaten 8 Minuten einkochen und Spinat unterheben, bis er zusammenfällt.", "4. Abschmecken & Servieren: Mit Nudeln mischen und mit frischen Kräutern servieren."] },
+      { day: "Mittwoch", title: "Kürbis-, Lauch- & Kartoffelpfanne", emoji: "🎃", time: 25, kcal: 410, cat: "Comfort", ingredients: ["Kürbis", "Lauch", "Kartoffeln", "Knoblauchbutter"], steps: ["1. Vorbereitung: Kürbis, Lauch, Kartoffeln sowie Knoblauchbutter bereitlegen.", "2. Zuschnitt: Lauch in Ringe schneiden, Kürbis und Kartoffeln in Würfel schneiden.", "3. Zubereitung: Kartoffeln und Kürbis 8 Minuten anbraten, Lauch zugeben und 10–12 Minuten goldbraun garen.", "4. Abschmecken & Servieren: Knoblauchbutter unterrühren und servieren."] },
+      { day: "Donnerstag", title: "Paprika-, Zucchini- & Reis-Bowl", emoji: "🍚", time: 22, kcal: 430, cat: "Quick & easy", ingredients: ["Reis", "Paprika", "Zucchini", "Geröstetem Sesam"], steps: ["1. Vorbereitung: Reis, Paprika, Zucchini sowie Geröstetem Sesam bereitlegen.", "2. Zuschnitt: Paprika und Zucchini in mundgerechte Stücke schneiden.", "3. Zubereitung: Reis garen; Paprika und Zucchini in der Pfanne 8–10 Minuten braten.", "4. Abschmecken & Servieren: Auf Reis anrichten und mit geröstetem Sesam bestreuen."] },
+      { day: "Freitag", title: "Champignon-Kräuter-Omelett", emoji: "🍳", time: 15, kcal: 370, cat: "Quick & easy", ingredients: ["Eier", "Champignons", "Zwiebeln", "Frischer Petersilie"], steps: ["1. Vorbereitung: Eier, Champignons, Zwiebeln sowie Frischer Petersilie bereitlegen.", "2. Zuschnitt: Champignons in Scheiben, Zwiebeln und Petersilie fein schneiden.", "3. Zubereitung: Zwiebeln und Champignons 5 Minuten anbraten, verquirlte Eier angießen und stocken lassen.", "4. Abschmecken & Servieren: Mit frischer Petersilie bestreuen und servieren."] },
+      { day: "Samstag", title: "Herzhafter Linsen-Möhren-Eintopf", emoji: "🍲", time: 32, kcal: 450, cat: "Comfort", ingredients: ["Linsen", "Möhren", "Sellerie", "Mildem Curry"], steps: ["1. Vorbereitung: Linsen, Möhren, Sellerie sowie Mildem Curry bereitlegen.", "2. Zuschnitt: Möhren und Sellerie in kleine Würfel schneiden.", "3. Zubereitung: Möhren, Sellerie und mildes Curry 4 Minuten anrösten, Linsen und Brühe zugeben und 20 Minuten köcheln.", "4. Abschmecken & Servieren: Abschmecken und heiß servieren."] },
+      { day: "Sonntag", title: "Ofengemüse mit Zitronenschale", emoji: "🥗", time: 30, kcal: 390, cat: "Comfort", ingredients: ["Kartoffeln", "Möhren", "Paprika", "Zitronenschale"], steps: ["1. Vorbereitung: Kartoffeln, Möhren, Paprika sowie Zitronenschale bereitlegen.", "2. Zuschnitt: Gemüse in gleichmäßige Stücke schneiden.", "3. Zubereitung: Auf einem Blech mit Öl mischen und bei 200 °C 22–25 Minuten rösten.", "4. Abschmecken & Servieren: Mit frischer Zitronenschale verfeinern und servieren."] }
+    ]
+  };
 
   const getIngredientInput = () =>
     $("ingredientInput") ||
@@ -689,6 +711,7 @@
   const isDessertSelected = () => (getCategorySelect()?.value || "") === "Dessert";
   const isDessertRequest = text => isDessertSelected() || DESSERT_MATCH.test(String(text || ""));
   const isSauceRequest = text => !isDessertSelected() && SAUCE_MATCH.test(String(text || ""));
+  const isWeeklyPlanRequest = text => WEEKLY_PLAN_MATCH.test(String(text || ""));
 
   const DESSERT_PACK = {
     en: {
@@ -848,6 +871,7 @@
   const translateIngredient = (rawItem, outLang = resolveOutputLang()) => {
     const trimmed = String(rawItem || "").trim();
     if (!trimmed) return "";
+    if (WEEKLY_PLAN_MATCH.test(trimmed)) return "";
     const low = trimmed.toLowerCase();
     if (outLang === "de") return EN_TO_DE[low] || (trimmed.charAt(0).toUpperCase() + trimmed.slice(1));
     return DE_TO_EN[low] || (trimmed.charAt(0).toUpperCase() + trimmed.slice(1));
@@ -855,16 +879,17 @@
 
   const parseIngredients = (raw, outLang = resolveOutputLang()) => {
     const cleaned = String(raw || "").trim();
-    if (!cleaned) return [];
+    if (!cleaned || WEEKLY_PLAN_MATCH.test(cleaned)) return [];
     const chunks = cleaned.split(/\s*(?:,|;|\n|\r|\b(?:and|und|with|mit)\b)\s*/gi).map(s => s.trim()).filter(Boolean);
     const expanded = [];
     for (const chunk of chunks) {
+      if (WEEKLY_PLAN_MATCH.test(chunk)) continue;
       const words = chunk.split(/\s+/).filter(Boolean);
       const isNonIngredientPhrase =
         /\b(wie|how|cook|kochen|machen|make|recipe|rezept|soup|suppe|stew|eintopf|pasta|salad|salat|plan|wochen|essens|meal|menu|day|tag)\b/i.test(chunk) ||
         words.length >= 3;
       if (words.length === 2 && !isNonIngredientPhrase) expanded.push(...words);
-      else expanded.push(chunk);
+      else if (!isNonIngredientPhrase) expanded.push(chunk);
     }
     const seen = new Set();
     return expanded.map(item => translateIngredient(item, outLang)).filter(p => {
@@ -1011,16 +1036,44 @@
     };
   };
 
+  const buildWeeklyPlanBatch = (outLang, startSeed = 0) => {
+    const pack = WEEKLY_PLAN_MEALS[outLang] || WEEKLY_PLAN_MEALS.en;
+    const rotated = pack.map((_, i) => pack[(i + startSeed) % pack.length]);
+    const recipes = rotated.map((meal, idx) => ({
+      id: `rec_week_${Date.now()}_${startSeed + idx}_${Math.floor(Math.random() * 999999)}`,
+      lang: outLang,
+      title: `${meal.day}: ${meal.title}`,
+      emoji: meal.emoji,
+      time: meal.time,
+      kcal: meal.kcal,
+      cat: meal.cat,
+      ingredients: meal.ingredients,
+      steps: meal.steps
+    }));
+
+    const nextPlan = { ...state.plan };
+    pack.forEach((meal, idx) => {
+      const targetRec = recipes[idx];
+      if (targetRec) {
+        nextPlan[meal.day] = { customMeal: meal.title, recipeId: targetRec.id };
+      }
+    });
+    state.plan = nextPlan;
+    store.set("mpd_plan", state.plan);
+
+    return recipes.slice(0, 3);
+  };
+
   const localizeStoredRecipe = (rec, outLang) => {
     if (!rec || typeof rec !== "object") return rec;
     const translatedIngredients = Array.isArray(rec.ingredients)
-      ? rec.ingredients.map(i => translateIngredient(i, outLang))
+      ? rec.ingredients.map(i => translateIngredient(i, outLang)).filter(Boolean)
       : [];
     const styles = getStyleDefinitions(outLang);
     const styleByIdx = typeof rec.styleIdx === "number" ? styles[rec.styleIdx] : null;
     const label = styleByIdx?.label || translateIngredient(rec.styleLabelKey || "", outLang) || (outLang === "de" ? "Pfannengericht" : "Skillet");
     const fin = translateIngredient(rec.finishKey || "", outLang) || (outLang === "de" ? "Frischen Kräutern" : "Fresh herbs");
-    const title = `${label} · ${fin}`;
+    const title = rec.title && !rec.styleLabelKey ? rec.title : `${label} · ${fin}`;
     const steps = styleByIdx && translatedIngredients.length
       ? (outLang === "de"
           ? [
@@ -1055,6 +1108,11 @@
 
   const composeDiverseRecipes = (sourceText, outLang, batchSize = 3, startSeed = 0) => {
     const src = String(sourceText || "");
+    if (isWeeklyPlanRequest(src)) {
+      const batch = buildWeeklyPlanBatch(outLang, startSeed);
+      return { batch, nextSeed: startSeed + batch.length };
+    }
+
     const wantDessert = isDessertRequest(src);
     const wantSauce = isSauceRequest(src);
 
@@ -1197,6 +1255,10 @@
     const composed = composeDiverseRecipes(effectiveSource, outLang, 3, state.seed);
     state.seed = composed.nextSeed - composed.batch.length;
     applyGeneratedBatch(effectiveSource, composed.batch, append);
+
+    if (isWeeklyPlanRequest(effectiveSource)) {
+      toast(outLang === "de" ? "Wochenplan erstellt & im Plan-Tab gespeichert." : "Weekly menu plan created & saved to Plan tab.");
+    }
   };
 
   const compressImageToBase64 = async (file, capturedDataUrl, maxSide = 1024) => {
