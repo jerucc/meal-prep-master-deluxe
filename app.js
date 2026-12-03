@@ -3,10 +3,10 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v21";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v21";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v21";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v21";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v24";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v24";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v24";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v24";
   const LANG_STORE_KEY = "mpd_lang";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
@@ -524,6 +524,15 @@
           border-bottom: 1px solid rgba(24, 24, 36, 0.1) !important;
         }
         .scan-stack { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+        .scan-section {
+          background: #f8f9fc !important;
+          border: 1px solid rgba(24, 24, 36, 0.1) !important;
+          border-radius: 12px !important;
+          padding: 12px !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 8px !important;
+        }
         .scan-field-label {
           display: flex !important;
           flex-direction: column !important;
@@ -702,7 +711,7 @@
 
   const WEEKLY_PLAN_MEALS = {
     en: [
-      { day: "Monday", title: "Garlic Herb Chicken & Roasted Broccoli", emoji: "🍗", time: 28, kcal: 460, cat: "Comfort", ingredients: ["Chicken breast", "Broccoli", "Garlic", "Olive oil", "Thyme"], steps: ["1. Prep: Gather chicken breast, broccoli, garlic, olive oil, and thyme.", "2. Cut evenly: Cut broccoli into florets and slice chicken evenly.", "3. Cook: Sear chicken in olive oil and thyme for 6 minutes, add garlic and broccoli, and cook 14–16 minutes until done.", "4. Finish & serve: Season with salt and pepper and serve warm."] },
+      { day: "Monday", title: "Garlic Herb Chicken & Broccoli", emoji: "🍗", time: 28, kcal: 460, cat: "Comfort", ingredients: ["Chicken breast", "Broccoli", "Garlic", "Olive oil", "Thyme"], steps: ["1. Prep: Gather chicken breast, broccoli, garlic, olive oil, and thyme.", "2. Cut evenly: Cut broccoli into florets and slice chicken evenly.", "3. Cook: Sear chicken in olive oil and thyme for 6 minutes, add garlic and broccoli, and cook 14–16 minutes until done.", "4. Finish & serve: Season with salt and pepper and serve warm."] },
       { day: "Tuesday", title: "Tomato Pasta & Baby Spinach", emoji: "🍝", time: 20, kcal: 440, cat: "Quick & easy", ingredients: ["Pasta", "Tomatoes", "Spinach", "Garlic", "Fresh herbs"], steps: ["1. Prep: Gather pasta, tomatoes, spinach, garlic, and fresh herbs.", "2. Cut evenly: Dice tomatoes and mince garlic.", "3. Cook: Boil pasta until al dente; simmer tomatoes and garlic 8 minutes and fold in spinach until wilted.", "4. Finish & serve: Toss pasta with sauce and top with fresh herbs."] },
       { day: "Wednesday", title: "Pumpkin, Leek & Potato Skillet", emoji: "🎃", time: 25, kcal: 410, cat: "Comfort", ingredients: ["Pumpkin", "Leek", "Potatoes", "Butter", "Garlic"], steps: ["1. Prep: Gather pumpkin, leek, potatoes, butter, and garlic.", "2. Cut evenly: Cube pumpkin and potatoes; slice leek into rings.", "3. Cook: Pan-sear potatoes and pumpkin 8 minutes, add leek and garlic, and cook 10–12 minutes until golden.", "4. Finish & serve: Finish with butter and serve warm."] },
       { day: "Thursday", title: "Bell Pepper, Zucchini & Rice Bowl", emoji: "🍚", time: 22, kcal: 430, cat: "Quick & easy", ingredients: ["Rice", "Bell pepper", "Zucchini", "Onions", "Toasted sesame"], steps: ["1. Prep: Gather rice, bell pepper, zucchini, onions, and toasted sesame.", "2. Cut evenly: Dice bell pepper, zucchini, and onions into bite-sized pieces.", "3. Cook: Cook rice and sauté onions, bell pepper, and zucchini in a skillet for 8–10 minutes.", "4. Finish & serve: Spoon over rice and sprinkle with toasted sesame."] },
@@ -758,18 +767,18 @@
       mains: ["Dark Chocolate Fondant", "Warm Apple Cinnamon Crumble", "Berry Mascarpone Parfait", "Vanilla Bean Panna Cotta", "Caramelized Banana Crepes", "Honey Almond Tart"],
       finishes: ["Vanilla Bean & Cinnamon", "Powdered Sugar & Mint", "Warm Honey Drizzle", "Dark Cocoa & Sea Salt", "Lemon Zest & Berry Compote", "Toasted Almonds"],
       styles: [
-        { emoji: "🍰", cat: "Dessert", time: 25, kcal: 420, label: "Baked Dessert", cook: (list, fin) => `Preheat the oven to 180 °C (350 °F). Combine all ingredients (${list.join(", ")}), bake 15–18 minutes until done, and finish with ${fin}.` },
-        { emoji: "🍨", cat: "Dessert", time: 15, kcal: 360, label: "Chilled Parfait", cook: (list, fin) => `Gently layer and fold all ingredients (${list.join(", ")}) in a chilled bowl, portion into glasses, and top with ${fin}.` },
-        { emoji: "🍫", cat: "Dessert", time: 20, kcal: 445, label: "Warm Sweet Skillet", cook: (list, fin) => `Warm all ingredients (${list.join(", ")}) together over low heat for 6–8 minutes and serve warm with ${fin}.` }
+        { emoji: "🍰", cat: "Dessert", time: 25, kcal: 420, cook: (list, fin) => `Preheat the oven to 180 °C (350 °F). Combine ${list.join(", ")}, bake 15–18 minutes until done, and finish with ${fin}.` },
+        { emoji: "🍨", cat: "Dessert", time: 15, kcal: 360, cook: (list, fin) => `Gently fold ${list.join(", ")} in a chilled bowl, portion into glasses, and top with ${fin}.` },
+        { emoji: "🍫", cat: "Dessert", time: 20, kcal: 445, cook: (list, fin) => `Warm ${list.join(", ")} together over low heat for 6–8 minutes and serve warm with ${fin}.` }
       ]
     },
     de: {
       mains: ["Schokoladen-Küchlein", "Warmer Apfel-Zimt-Crumble", "Beeren-Mascarpone-Dessert", "Vanille-Panna-Cotta", "Karamellisierte Bananen-Crêpes", "Honig-Mandel-Tarte"],
       finishes: ["Vanille & Zimt", "Puderzucker & Minze", "Warmem Blütenhonig", "Dunklem Kakao", "Zitronenschale & Beeren", "Gerösteten Mandeln"],
       styles: [
-        { emoji: "🍰", cat: "Dessert", time: 25, kcal: 420, label: "Gebackenes Dessert", cook: (list, fin) => `Backofen auf 180 °C vorheizen. Alle Zutaten (${list.join(", ")}) verrühren, 15–18 Minuten backen und mit ${fin} servieren.` },
-        { emoji: "🍨", cat: "Dessert", time: 15, kcal: 360, label: "Cremiges Schicht-Dessert", cook: (list, fin) => `Alle Zutaten (${list.join(", ")}) locker unterheben, in Gläser schichten, kurz kühlen und mit ${fin} verfeinern.` },
-        { emoji: "🍫", cat: "Dessert", time: 20, kcal: 445, label: "Warmes Dessert", cook: (list, fin) => `Alle Zutaten (${list.join(", ")}) bei niedriger Hitze 6–8 Minuten sanft erwärmen und mit ${fin} anrichten.` }
+        { emoji: "🍰", cat: "Dessert", time: 25, kcal: 420, cook: (list, fin) => `Backofen auf 180 °C vorheizen. ${list.join(", ")} verrühren, 15–18 Minuten backen und mit ${fin} servieren.` },
+        { emoji: "🍨", cat: "Dessert", time: 15, kcal: 360, cook: (list, fin) => `${list.join(", ")} locker unterheben, in Gläser schichten, kurz kühlen und mit ${fin} verfeinern.` },
+        { emoji: "🍫", cat: "Dessert", time: 20, kcal: 445, cook: (list, fin) => `${list.join(", ")} bei niedriger Hitze 6–8 Minuten sanft erwärmen und mit ${fin} anrichten.` }
       ]
     }
   };
@@ -779,16 +788,16 @@
       mains: ["Roasted Garlic & Herb Sauce", "Creamy Lemon Tahini Sauce", "Smoky Tomato & Pepper Sauce", "Ginger Soy Glaze Sauce", "Herb Yogurt Dip", "Charred Onion Pan Sauce"],
       finishes: ["Fresh Herbs & Lemon", "Cracked Pepper & Garlic", "Smoked Paprika", "Fresh Ginger & Herbs", "Toasted Sesame", "Chives & Parsley"],
       styles: [
-        { emoji: "🫙", cat: "Quick & easy", time: 12, kcal: 160, label: "Simmered Sauce", cook: (list, fin) => `Simmer all ingredients (${list.join(", ")}) gently over low-medium heat for 6–8 minutes until smooth, then stir in ${fin}.` },
-        { emoji: "🥄", cat: "Quick & easy", time: 10, kcal: 140, label: "Velvety Pan Sauce", cook: (list, fin) => `Warm all ingredients (${list.join(", ")}) for 5 minutes until glossy and finish with ${fin}.` }
+        { emoji: "🫙", cat: "Quick & easy", time: 12, kcal: 160, cook: (list, fin) => `Simmer ${list.join(", ")} gently over low-medium heat for 6–8 minutes until smooth, then stir in ${fin}.` },
+        { emoji: "🥄", cat: "Quick & easy", time: 10, kcal: 140, cook: (list, fin) => `Warm ${list.join(", ")} for 5 minutes until glossy and finish with ${fin}.` }
       ]
     },
     de: {
       mains: ["Knoblauch-Kräuter-Soße", "Cremige Zitronen-Tahini-Soße", "Rauchige Tomaten-Paprika-Soße", "Ingwer-Soja-Soße", "Kräuter-Joghurt-Dip", "Geschmorte Zwiebel-Bratensoße"],
       finishes: ["Frischen Kräutern & Zitrone", "Schwarzem Pfeffer & Knoblauch", "Geräuchertem Paprika", "Frischem Ingwer & Kräutern", "Geröstetem Sesam", "Schnittlauch & Petersilie"],
       styles: [
-        { emoji: "🫙", cat: "Quick & easy", time: 12, kcal: 160, label: "Eingekochte Soße", cook: (list, fin) => `Alle Zutaten (${list.join(", ")}) bei niedriger bis mittlerer Hitze 6–8 Minuten sanft einkochen lassen und ${fin} unterrühren.` },
-        { emoji: "🥄", cat: "Quick & easy", time: 10, kcal: 140, label: "Sämige Pfannensoße", cook: (list, fin) => `Alle Zutaten (${list.join(", ")}) 5 Minuten sanft erwärmen und mit ${fin} abschmecken.` }
+        { emoji: "🫙", cat: "Quick & easy", time: 12, kcal: 160, cook: (list, fin) => `${list.join(", ")} bei niedriger bis mittlerer Hitze 6–8 Minuten sanft einkochen lassen und ${fin} unterrühren.` },
+        { emoji: "🥄", cat: "Quick & easy", time: 10, kcal: 140, cook: (list, fin) => `${list.join(", ")} 5 Minuten sanft erwärmen und mit ${fin} abschmecken.` }
       ]
     }
   };
@@ -798,7 +807,7 @@
     champignon: "Mushroom", champignons: "Mushrooms", pilze: "Mushrooms",
     paprika: "Bell pepper", tomaten: "Tomatoes", tomate: "Tomato", nudeln: "Pasta",
     kuerbis: "Pumpkin", kurbis: "Pumpkin", kürbis: "Pumpkin",
-    kartoffeln: "Potatoes", kartoffel: "Potato", zucchini: "Zucchini",
+    kartoffeln: "Potatoes", kartoffel: "Potato", zucchini: "Zucchini", zuccini: "Zucchini",
     sellery: "Celery", sellerie: "Celery", karotten: "Carrots", karotte: "Carrot",
     moehren: "Carrots", mohren: "Carrots", möhren: "Carrots",
     haehnchen: "Chicken", hahnchen: "Chicken", hähnchen: "Chicken",
@@ -916,17 +925,30 @@
   const parseIngredients = (raw, outLang = resolveOutputLang()) => {
     const cleaned = String(raw || "").trim();
     if (!cleaned || WEEKLY_PLAN_MATCH.test(cleaned)) return [];
-    const chunks = cleaned.split(/\s*(?:,|;|\n|\r|\b(?:and|und|with|mit)\b)\s*/gi).map(s => s.trim()).filter(Boolean);
+
+    const hasExplicitDelimiters = /[,;\n\r]|\b(?:and|und|with|mit)\b/i.test(cleaned);
+    const primaryParts = hasExplicitDelimiters
+      ? cleaned.split(/\s*(?:,|;|\n|\r|\b(?:and|und|with|mit)\b)\s*/gi)
+      : cleaned.split(/\s+/);
+
     const expanded = [];
-    for (const chunk of chunks) {
+    for (const chunk of primaryParts.map(s => s.trim()).filter(Boolean)) {
       if (WEEKLY_PLAN_MATCH.test(chunk)) continue;
-      const words = chunk.split(/\s+/).filter(Boolean);
-      const isNonIngredientPhrase =
-        /\b(wie|how|cook|kochen|machen|make|recipe|rezept|soup|suppe|stew|eintopf|pasta|salad|salat|plan|wochen|essens|essns|meal|menu|day|tag)\b/i.test(chunk) ||
-        words.length >= 3;
-      if (words.length === 2 && !isNonIngredientPhrase) expanded.push(...words);
-      else if (!isNonIngredientPhrase) expanded.push(chunk);
+      const isNonIngredient = /\b(wie|how|cook|kochen|machen|make|recipe|rezept|soup|suppe|stew|eintopf|pasta|salad|salat|plan|wochen|essens|essns|meal|menu|day|tag|für|fuer|for)\b/i.test(chunk);
+      if (isNonIngredient) continue;
+
+      if (hasExplicitDelimiters) {
+        const words = chunk.split(/\s+/).filter(Boolean);
+        if (words.length === 2 && !/^(bell\s+pepper|fresh\s+herbs|chicken\s+breast|frische\s+kräuter)$/i.test(chunk)) {
+          expanded.push(...words);
+        } else {
+          expanded.push(chunk);
+        }
+      } else {
+        expanded.push(chunk);
+      }
     }
+
     const seen = new Set();
     return expanded.map(item => translateIngredient(item, outLang)).filter(p => {
       if (!p) return false;
@@ -950,6 +972,19 @@
     }
   };
 
+  const pickDistinctSubset = (pool, cursor, safety) => {
+    const clean = [...new Set((pool || []).filter(Boolean))];
+    if (clean.length <= 2) return clean;
+    const subsetSize = clean.length >= 4
+      ? (((cursor + safety) % 2) === 0 ? 3 : 2)
+      : 2;
+    const picked = [];
+    for (let i = 0; i < subsetSize; i++) {
+      picked.push(clean[(cursor + safety + i * 2) % clean.length]);
+    }
+    return [...new Set(picked)];
+  };
+
   const buildNaturalDishTitle = (ingredients, outLang, cursor, wantDessert, wantSauce) => {
     const list = (ingredients || []).filter(Boolean);
     const a = list[0] || (outLang === "de" ? "Gemüse" : "Vegetables");
@@ -960,28 +995,32 @@
       const enPatterns = [
         b ? `Warm ${a} & ${b} Crisp` : `Homemade ${a} Tart`,
         c ? `${a}, ${b} & ${c} Bake` : `Creamy ${a} Dessert`,
-        b ? `Baked ${a} & ${b} Galette` : `Golden ${a} Cobbler`
+        b ? `Baked ${a} & ${b} Galette` : `Golden ${a} Cobbler`,
+        b ? `Spiced ${a} & ${b} Crumble` : `Sweet ${a} Compote`
       ];
       const dePatterns = [
         b ? `Warmer ${a}-&-${b}-Crumble` : `Feiner ${a}-Kuchen`,
         c ? `${a}-, ${b}- & ${c}-Dessert` : `Cremiges ${a}-Dessert`,
-        b ? `Gebackene ${a}-&-${b}-Tarte` : `Goldener ${a}-Auflauf`
+        b ? `Gebackene ${a}-&-${b}-Tarte` : `Goldener ${a}-Auflauf`,
+        b ? `Feiner ${a}-&-${b}-Nachtisch` : `Süße ${a}-Creme`
       ];
       const set = outLang === "de" ? dePatterns : enPatterns;
-      return set[cursor % set.length];
+      return set[Math.abs(cursor) % set.length];
     }
 
     if (wantSauce) {
       const enPatterns = [
         b ? `Roasted ${a} & ${b} Sauce` : `Velvety ${a} Sauce`,
-        c ? `Savory ${a}, ${b} & ${c} Dressing` : `Herb-Infused ${a} Sauce`
+        c ? `Savory ${a}, ${b} & ${c} Dressing` : `Herb-Infused ${a} Sauce`,
+        b ? `Simmered ${a} & ${b} Glaze` : `Smooth ${a} Dip`
       ];
       const dePatterns = [
         b ? `Geröstete ${a}-&-${b}-Soße` : `Sämige ${a}-Soße`,
-        c ? `Würzige ${a}-, ${b}- & ${c}-Soße` : `Kräuter-${a}-Soße`
+        c ? `Würzige ${a}-, ${b}- & ${c}-Soße` : `Kräuter-${a}-Soße`,
+        b ? `Feiner ${a}-&-${b}-Dip` : `Würzige ${a}-Creme`
       ];
       const set = outLang === "de" ? dePatterns : enPatterns;
-      return set[cursor % set.length];
+      return set[Math.abs(cursor) % set.length];
     }
 
     if (outLang === "de") {
@@ -991,7 +1030,7 @@
         b && c ? `Knuspriges ${a}-, ${b}- & ${c}-Ofenblech` : (b ? `Knuspriges ${a}-&-${b}-Ofenblech` : `Knuspriges ${a}-Ofenblech`),
         b && c ? `Frische ${a}-, ${b}- & ${c}-Bowl` : (b ? `Frische ${a}-&-${b}-Bowl` : `Frische ${a}-Bowl`)
       ];
-      return dePatterns[cursor % dePatterns.length];
+      return dePatterns[Math.abs(cursor) % dePatterns.length];
     }
 
     const enPatterns = [
@@ -1000,7 +1039,7 @@
       b && c ? `Roasted ${a}, ${b} & ${c} Sheet-Pan` : (b ? `Roasted ${a} & ${b} Sheet-Pan` : `Roasted ${a} Sheet-Pan`),
       b && c ? `Garden ${a}, ${b} & ${c} Bowl` : (b ? `Garden ${a} & ${b} Bowl` : `Garden ${a} Bowl`)
     ];
-    return enPatterns[cursor % enPatterns.length];
+    return enPatterns[Math.abs(cursor) % enPatterns.length];
   };
 
   const getStyleDefinitions = outLang => outLang === "de"
@@ -1008,74 +1047,60 @@
         {
           emoji: "🍳",
           cat: "Quick & easy",
-          time: 22,
-          kcal: 430,
-          cook: (list, fin) => {
-            const half = Math.max(1, Math.ceil(list.length / 2));
-            const firstHalf = list.slice(0, half);
-            const secondHalf = list.slice(half);
-            return secondHalf.length
-              ? `Festere Zutaten (${firstHalf.join(", ")}) zuerst 5 Minuten anbraten, dann die restlichen Zutaten (${secondHalf.join(", ")}) zugeben, 6–8 Minuten gemeinsam garen und mit ${fin} verfeinern.`
-              : `Alle Zutaten (${firstHalf.join(", ")}) 10–12 Minuten braten und mit ${fin} verfeinern.`;
-          }
+          time: 20,
+          kcal: 380,
+          cook: (list, fin) => `Zutaten (${list.join(", ")}) in gleichmäßige Stücke schneiden, in heißem Öl 8–10 Minuten anbraten und mit ${fin} verfeinern.`
         },
         {
           emoji: "🍲",
           cat: "Comfort",
-          time: 35,
-          kcal: 495,
-          cook: (list, fin) => `Alle Zutaten (${list.join(", ")}) kurz anrösten, mit Brühe oder Wasser knapp bedecken, 15 Minuten köcheln lassen und mit ${fin} abrunden.`
+          time: 32,
+          kcal: 440,
+          cook: (list, fin) => `${list.join(", ")} kurz anrösten, mit Brühe oder Wasser knapp bedecken, 15 Minuten sanft köcheln und mit ${fin} abrunden.`
         },
         {
           emoji: "🔥",
           cat: "Comfort",
-          time: 30,
-          kcal: 470,
-          cook: (list, fin) => `Backofen auf 200 °C vorheizen, alle Zutaten (${list.join(", ")}) auf einem Blech verteilen, leicht ölen, 20 Minuten rösten und mit ${fin} abschmecken.`
+          time: 28,
+          kcal: 420,
+          cook: (list, fin) => `Backofen auf 200 °C vorheizen, ${list.join(", ")} auf ein Blech geben, leicht ölen, 18–20 Minuten rösten und mit ${fin} abschmecken.`
         },
         {
           emoji: "🥗",
           cat: "Quick & easy",
-          time: 20,
-          kcal: 390,
-          cook: (list, fin) => `Alle Zutaten (${list.join(", ")}) bissfest garen, in Schüsseln anrichten und direkt mit ${fin} vermengen.`
+          time: 18,
+          kcal: 345,
+          cook: (list, fin) => `${list.join(", ")} bissfest garen, in einer Schüssel anrichten und mit ${fin} vermengen.`
         }
       ]
     : [
         {
           emoji: "🍳",
           cat: "Quick & easy",
-          time: 22,
-          kcal: 430,
-          cook: (list, fin) => {
-            const half = Math.max(1, Math.ceil(list.length / 2));
-            const firstHalf = list.slice(0, half);
-            const secondHalf = list.slice(half);
-            return secondHalf.length
-              ? `Sear firmer ingredients (${firstHalf.join(", ")}) in hot oil for 5 minutes first, add the remaining ingredients (${secondHalf.join(", ")}) and cook 6–8 minutes together, then finish with ${fin}.`
-              : `Cook all ingredients (${firstHalf.join(", ")}) in hot oil for 10–12 minutes and finish with ${fin}.`;
-          }
+          time: 20,
+          kcal: 380,
+          cook: (list, fin) => `Cut ${list.join(", ")} into even pieces, sauté in hot oil for 8–10 minutes until tender, and finish with ${fin}.`
         },
         {
           emoji: "🍲",
           cat: "Comfort",
-          time: 35,
-          kcal: 495,
-          cook: (list, fin) => `Sauté all ingredients (${list.join(", ")}) briefly, add broth or water to nearly cover, simmer gently for 15 minutes, and stir in ${fin}.`
+          time: 32,
+          kcal: 440,
+          cook: (list, fin) => `Sauté ${list.join(", ")} briefly, add broth or water to nearly cover, simmer gently for 15 minutes, and stir in ${fin}.`
         },
         {
           emoji: "🔥",
           cat: "Comfort",
-          time: 30,
-          kcal: 470,
-          cook: (list, fin) => `Preheat oven to 200 °C (400 °F), spread all ingredients (${list.join(", ")}) across a baking sheet, drizzle lightly with oil, roast 20 minutes, and finish with ${fin}.`
+          time: 28,
+          kcal: 420,
+          cook: (list, fin) => `Preheat oven to 200 °C (400 °F), toss ${list.join(", ")} lightly with oil on a baking sheet, roast 18–20 minutes, and finish with ${fin}.`
         },
         {
           emoji: "🥗",
           cat: "Quick & easy",
-          time: 20,
-          kcal: 390,
-          cook: (list, fin) => `Cook all ingredients (${list.join(", ")}) until crisp-tender, divide into bowls, and toss with ${fin}.`
+          time: 18,
+          kcal: 345,
+          cook: (list, fin) => `Cook ${list.join(", ")} until crisp-tender, spoon into bowls, and toss with ${fin}.`
         }
       ];
 
@@ -1083,23 +1108,23 @@
     ? ["Knoblauchbutter", "frischen Kräutern", "schwarzem Pfeffer", "Zitronenschale", "mildem Curry", "geröstetem Sesam", "Olivenöl & Thymian", "frischer Petersilie"]
     : ["garlic butter", "fresh herbs", "cracked pepper", "lemon zest", "mild curry", "toasted sesame", "olive oil & thyme", "fresh parsley"];
 
-  const buildAllIngredientsRecipe = (style, allIngredients, fin, outLang, cursor, forcedCat = null, wantDessert = false, wantSauce = false) => {
-    const cleanAll = [...new Set(allIngredients.filter(Boolean))];
-    const allListText = cleanAll.join(", ");
-    const title = buildNaturalDishTitle(cleanAll, outLang, cursor, wantDessert, wantSauce);
+  const buildSubsetRecipe = (style, subsetIngredients, fin, outLang, cursor, forcedCat = null, wantDessert = false, wantSauce = false, titleVariantOffset = 0) => {
+    const clean = [...new Set((subsetIngredients || []).filter(Boolean))];
+    const listText = clean.join(", ");
+    const title = buildNaturalDishTitle(clean, outLang, cursor + titleVariantOffset, wantDessert, wantSauce);
 
     const steps = outLang === "de"
       ? [
-          `1. Vorbereitung: Alle ${cleanAll.length} Zutaten (${allListText}) sowie ${fin} bereitlegen, damit alles verwertet wird.`,
-          `2. Zuschnitt: Alle ${cleanAll.length} Zutaten (${allListText}) in gleichmäßige, mundgerechte Stücke schneiden.`,
-          `3. Zubereitung: ${style.cook(cleanAll, fin)}`,
-          `4. Abschmecken & Servieren: Mit ${fin} abrunden, 1–2 Minuten ziehen lassen und warm servieren.`
+          `1. Vorbereitung: ${listText} sowie ${fin} bereitlegen.`,
+          `2. Zuschnitt: ${listText} in gleichmäßige, mundgerechte Stücke schneiden.`,
+          `3. Zubereitung: ${style.cook(clean, fin)}`,
+          `4. Abschmecken & Servieren: Mit ${fin} abrunden und warm servieren.`
         ]
       : [
-          `1. Prep: Gather all ${cleanAll.length} ingredients (${allListText}) plus ${fin} so every ingredient is used.`,
-          `2. Cut evenly: Chop all ${cleanAll.length} ingredients (${allListText}) into even, bite-sized pieces.`,
-          `3. Cook: ${style.cook(cleanAll, fin)}`,
-          `4. Finish & serve: Stir in ${fin}, let flavors meld for 1–2 minutes, and serve warm.`
+          `1. Prep: Gather ${listText} along with ${fin}.`,
+          `2. Cut evenly: Chop ${listText} into even, bite-sized pieces.`,
+          `3. Cook: ${style.cook(clean, fin)}`,
+          `4. Finish & serve: Season with ${fin} and serve warm.`
         ];
 
     return {
@@ -1111,10 +1136,10 @@
       wantSauce,
       title,
       emoji: style.emoji,
-      time: style.time + ((cursor * 3) % 12),
-      kcal: style.kcal + ((cursor * 17) % 95),
+      time: style.time + ((cursor * 3) % 10),
+      kcal: style.kcal + (clean.length * 38) + ((cursor * 11) % 55),
       cat: forcedCat || style.cat,
-      ingredients: cleanAll,
+      ingredients: clean,
       steps
     };
   };
@@ -1177,7 +1202,7 @@
     grid.parentElement.insertBefore(box, grid);
   };
 
-  const localizeStoredRecipe = (rec, outLang) => {
+  const localizeStoredRecipe = (rec, outLang, indexInList = 0) => {
     if (!rec || typeof rec !== "object") return rec;
     if (rec.isWeeklyMenu) {
       const pack = WEEKLY_PLAN_MEALS[outLang] || WEEKLY_PLAN_MEALS.en;
@@ -1203,21 +1228,21 @@
     const styleByIdx = typeof rec.styleIdx === "number" ? styles[rec.styleIdx] : null;
     const fin = translateIngredient(rec.finishKey || "", outLang) || (outLang === "de" ? "frischen Kräutern" : "fresh herbs");
     const title = translatedIngredients.length
-      ? buildNaturalDishTitle(translatedIngredients, outLang, styleByIdx ? (styleByIdx._idx || 0) : 0, Boolean(rec.wantDessert), Boolean(rec.wantSauce))
+      ? buildNaturalDishTitle(translatedIngredients, outLang, (styleByIdx ? (styleByIdx._idx || 0) : 0) + indexInList, Boolean(rec.wantDessert), Boolean(rec.wantSauce))
       : rec.title;
     const steps = styleByIdx && translatedIngredients.length
       ? (outLang === "de"
           ? [
-              `1. Vorbereitung: Alle ${translatedIngredients.length} Zutaten (${translatedIngredients.join(", ")}) sowie ${fin} bereitlegen, damit alles verwertet wird.`,
-              `2. Zuschnitt: Alle ${translatedIngredients.length} Zutaten (${translatedIngredients.join(", ")}) in gleichmäßige, mundgerechte Stücke schneiden.`,
+              `1. Vorbereitung: ${translatedIngredients.join(", ")} sowie ${fin} bereitlegen.`,
+              `2. Zuschnitt: ${translatedIngredients.join(", ")} in gleichmäßige, mundgerechte Stücke schneiden.`,
               `3. Zubereitung: ${styleByIdx.cook(translatedIngredients, fin)}`,
-              `4. Abschmecken & Servieren: Mit ${fin} abrunden, 1–2 Minuten ziehen lassen und warm servieren.`
+              `4. Abschmecken & Servieren: Mit ${fin} abrunden und warm servieren.`
             ]
           : [
-              `1. Prep: Gather all ${translatedIngredients.length} ingredients (${translatedIngredients.join(", ")}) plus ${fin} so every ingredient is used.`,
-              `2. Cut evenly: Chop all ${translatedIngredients.length} ingredients (${translatedIngredients.join(", ")}) into even, bite-sized pieces.`,
+              `1. Prep: Gather ${translatedIngredients.join(", ")} along with ${fin}.`,
+              `2. Cut evenly: Chop ${translatedIngredients.join(", ")} into even, bite-sized pieces.`,
               `3. Cook: ${styleByIdx.cook(translatedIngredients, fin)}`,
-              `4. Finish & serve: Stir in ${fin}, let flavors meld for 1–2 minutes, and serve warm.`
+              `4. Finish & serve: Season with ${fin} and serve warm.`
             ])
       : rec.steps;
 
@@ -1230,10 +1255,34 @@
     };
   };
 
+  const ensureUniqueBatchTitles = (batch, outLang) => {
+    const usedTitles = new Set();
+    return (batch || []).map((rec, idx) => {
+      let candidate = String(rec.title || "").trim();
+      let offset = 0;
+      while ((!candidate || usedTitles.has(candidate.toLowerCase())) && offset < 8) {
+        offset++;
+        candidate = buildNaturalDishTitle(
+          rec.ingredients || [],
+          outLang,
+          (rec.styleIdx || 0) + idx + offset,
+          Boolean(rec.wantDessert),
+          Boolean(rec.wantSauce)
+        );
+      }
+      if (usedTitles.has(candidate.toLowerCase())) {
+        candidate = `${candidate} (${idx + 1})`;
+      }
+      usedTitles.add(candidate.toLowerCase());
+      return { ...rec, title: candidate };
+    });
+  };
+
   const syncStoredRecipesLanguage = () => {
     const outLang = resolveOutputLang();
     if (!state.recipes.length) return;
-    state.recipes = state.recipes.map(r => localizeStoredRecipe(r, outLang));
+    const mapped = state.recipes.map((r, i) => localizeStoredRecipe(r, outLang, i));
+    state.recipes = ensureUniqueBatchTitles(mapped, outLang);
     store.set(RECIPES_STORE_KEY, state.recipes);
   };
 
@@ -1265,6 +1314,7 @@
     const finishes = pack ? pack.finishes : getFinishes(outLang);
 
     const out = [];
+    const batchTitles = new Set();
     let cursor = startSeed;
     let safety = 0;
 
@@ -1272,29 +1322,70 @@
       safety++;
       cursor++;
 
-      const rotated = pool.map((_, i) => pool[(i + cursor + safety) % pool.length]);
-      const st = styles[(cursor * 5 + safety) % styles.length];
-      const fin = finishes[(cursor * 7 + safety * 3) % finishes.length];
+      const subset = pickDistinctSubset(pool, cursor, safety + out.length);
+      const st = styles[(cursor * 5 + safety + out.length) % styles.length];
+      const fin = finishes[(cursor * 7 + safety * 3 + out.length) % finishes.length];
       const forcedCat = wantDessert ? "Dessert" : null;
-      const recipe = buildAllIngredientsRecipe(st, rotated, fin, outLang, cursor, forcedCat, wantDessert, wantSauce);
+      const recipe = buildSubsetRecipe(st, subset, fin, outLang, cursor, forcedCat, wantDessert, wantSauce, out.length);
 
-      const sig = `${outLang}||${recipe.title}||${fin.toLowerCase()}`;
-      if (state.seenKeys.has(sig) && safety < 700) continue;
+      const titleKey = recipe.title.toLowerCase();
+      if (batchTitles.has(titleKey) && safety < 650) continue;
 
+      const ingKey = subset.map(x => x.toLowerCase()).sort().join(",");
+      const sig = `${outLang}||${ingKey}||${titleKey}`;
+      if (state.seenKeys.has(sig) && safety < 550) continue;
+
+      batchTitles.add(titleKey);
       state.seenKeys.add(sig);
-      if (safety >= 700) recipe.title = `${recipe.title} #${cursor}`;
       out.push(recipe);
     }
 
     store.set(SEEN_KEYS_STORE_KEY, [...state.seenKeys].slice(-1500));
-    return { batch: out, nextSeed: cursor };
+    return { batch: ensureUniqueBatchTitles(out, outLang), nextSeed: cursor };
+  };
+
+  const normalizeDomCards = () => {
+    const grid = getRecipesGrid();
+    if (!grid) return;
+    const isDe = currentLang() === "de";
+    const seenCardTitles = new Set();
+
+    grid.querySelectorAll(".recipe-card").forEach((card, idx) => {
+      const h3 = card.querySelector("h3");
+      if (h3) {
+        let txt = String(h3.textContent || "").trim();
+        if (seenCardTitles.has(txt.toLowerCase())) {
+          const suffixes = isDe
+            ? ["– Pfannen-Variante", "– Eintopf-Stil", "– Ofen-Art", "– Frisch serviert"]
+            : ["– Skillet Style", "– Stew Style", "– Oven Style", "– Fresh Bowl"];
+          txt = `${txt} ${suffixes[idx % suffixes.length]}`;
+          h3.textContent = txt;
+        }
+        seenCardTitles.add(txt.toLowerCase());
+      }
+
+      card.querySelectorAll("div").forEach(div => {
+        const raw = String(div.textContent || "").trim();
+        const match = raw.match(/^[✓✔]?\s*\d+\s*(?:Zutaten\s*kombiniert|Zutaten|ingredients\s*combined|ingredients)$/i);
+        if (match) {
+          const ingLine = [...card.querySelectorAll("div")].find(d =>
+            /^(?:Zutaten|Ingredients)\s*:/i.test(String(d.textContent || "").trim())
+          );
+          const ingText = ingLine ? String(ingLine.textContent || "").replace(/^(?:Zutaten|Ingredients)\s*:\s*/i, "").trim() : "";
+          const count = ingText ? ingText.split(",").map(s => s.trim()).filter(Boolean).length : 0;
+          if (count > 0) {
+            div.textContent = `✓ ${count} ${isDe ? (count === 1 ? "Zutat" : "Zutaten") : (count === 1 ? "ingredient" : "ingredients")}`;
+          }
+        }
+      });
+    });
   };
 
   const renderRecipes = () => {
     renderWeeklyMenuOverview();
     const grid = getRecipesGrid();
     if (!grid) return;
-    const list = allRecipes();
+    const list = ensureUniqueBatchTitles(allRecipes(), resolveOutputLang());
     const countEl = getRecipeCountEl();
     if (countEl) countEl.textContent = String(list.length);
 
@@ -1306,7 +1397,9 @@
     const isDe = currentLang() === "de";
     grid.innerHTML = list.map(r => {
       const ings = Array.isArray(r.ingredients) ? r.ingredients : [];
-      const countBadge = isDe ? `${ings.length} Zutaten kombiniert` : `${ings.length} ingredients combined`;
+      const countBadge = isDe
+        ? `${ings.length} ${ings.length === 1 ? "Zutat" : "Zutaten"}`
+        : `${ings.length} ${ings.length === 1 ? "ingredient" : "ingredients"}`;
       return `
       <article class="recipe-card">
         <button type="button" class="recipe-del-btn" data-del="${r.id}">✕</button>
@@ -1319,6 +1412,8 @@
       </article>
     `;
     }).join("");
+
+    normalizeDomCards();
 
     grid.querySelectorAll("[data-del]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1350,11 +1445,12 @@
   };
 
   const applyGeneratedBatch = (effectiveSource, batch, append = false) => {
+    const cleanBatch = ensureUniqueBatchTitles(batch, resolveOutputLang());
     state.lastQuery = effectiveSource;
     store.set(LAST_QUERY_STORE_KEY, state.lastQuery);
-    state.seed += batch.length;
+    state.seed += cleanBatch.length;
     store.set(SEED_STORE_KEY, state.seed);
-    state.recipes = append ? [...state.recipes, ...batch] : batch;
+    state.recipes = ensureUniqueBatchTitles(append ? [...state.recipes, ...cleanBatch] : cleanBatch, resolveOutputLang());
     store.set(RECIPES_STORE_KEY, state.recipes);
 
     const mainInput = getIngredientInput();
@@ -1439,7 +1535,7 @@
       `Return ONLY valid JSON matching this exact structure (no markdown fences):`,
       `{"detectedIngredients":["item1","item2"],"recipes":[{"title":"...","emoji":"🍽️","time":20,"kcal":420,"cat":"Quick & easy","ingredients":["item1","item2"],"steps":["1. ...","2. ...","3. ...","4. ..."]}]}`,
       `Write all detectedIngredients, recipe titles, ingredients, and steps in ${langLabel}.`,
-      `Create 3 distinct recipes with natural culinary dish names that use the recognized ingredients together.`
+      `Create 3 distinct recipes with different titles, different ingredient subsets, and natural culinary dish names.`
     ].join("\n");
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${VISION_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1499,7 +1595,7 @@
           }))
       : [];
 
-    return { detected, recipes: validRecipes };
+    return { detected, recipes: ensureUniqueBatchTitles(validRecipes, outLang) };
   };
 
   const formatTimerSec = sec => {
@@ -2198,6 +2294,22 @@
     refreshAll();
   };
 
+  const observeGridChanges = () => {
+    const grid = getRecipesGrid();
+    if (!grid || typeof MutationObserver === "undefined") return;
+    let guard = false;
+    const obs = new MutationObserver(() => {
+      if (guard) return;
+      guard = true;
+      try {
+        normalizeDomCards();
+      } finally {
+        setTimeout(() => { guard = false; }, 30);
+      }
+    });
+    obs.observe(grid, { childList: true, subtree: true, characterData: true });
+  };
+
   const bindEvents = () => {
     const langSel = getLangSelect();
     langSel?.addEventListener("change", handleLangChange);
@@ -2211,7 +2323,10 @@
     $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
 
     const ingInput = getIngredientInput();
-    ingInput?.addEventListener("input", () => updateCount());
+    const triggerCountSync = () => updateCount();
+    ingInput?.addEventListener("input", triggerCountSync);
+    ingInput?.addEventListener("change", triggerCountSync);
+    ingInput?.addEventListener("keyup", triggerCountSync);
     ingInput?.addEventListener("keydown", ev => {
       if (ev.key === "Enter" && !ev.isComposing) {
         ev.preventDefault();
@@ -2220,16 +2335,26 @@
       }
     });
 
-    getGenerateBtn()?.addEventListener("click", () => {
+    const genBtn = getGenerateBtn();
+    const handleGenerateClick = ev => {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
       const src = String(getIngredientInput()?.value || "").trim();
       if (!src && !isDessertSelected()) {
         toast(currentLang() === "de" ? "Bitte zuerst Zutaten eingeben." : "Please enter ingredients first.");
         return;
       }
       generateRecipesForText(src, false);
-    });
+    };
+    genBtn?.addEventListener("click", handleGenerateClick, true);
 
-    $("btnGenerateMore")?.addEventListener("click", () => {
+    const parentForm = genBtn?.closest("form") || ingInput?.closest("form");
+    parentForm?.addEventListener("submit", handleGenerateClick, true);
+
+    $("btnGenerateMore")?.addEventListener("click", ev => {
+      ev.preventDefault();
       const src = String(getIngredientInput()?.value || "").trim() || state.lastQuery || store.get(LAST_QUERY_STORE_KEY, "") || (isDessertSelected() ? "Dessert" : "");
       if (!src) {
         toast(currentLang() === "de" ? "Bitte zuerst Zutaten eingeben." : "Enter ingredients first.");
@@ -2278,6 +2403,7 @@
     runSafe(bindEvents);
     runSafe(syncStoredRecipesLanguage);
     refreshAll();
+    runSafe(observeGridChanges);
   };
 
   if (document.readyState === "loading") {
