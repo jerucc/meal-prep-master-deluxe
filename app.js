@@ -3,10 +3,10 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v24";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v24";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v24";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v24";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v25";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v25";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v25";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v25";
   const LANG_STORE_KEY = "mpd_lang";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
@@ -974,15 +974,25 @@
 
   const pickDistinctSubset = (pool, cursor, safety) => {
     const clean = [...new Set((pool || []).filter(Boolean))];
-    if (clean.length <= 2) return clean;
-    const subsetSize = clean.length >= 4
-      ? (((cursor + safety) % 2) === 0 ? 3 : 2)
-      : 2;
-    const picked = [];
-    for (let i = 0; i < subsetSize; i++) {
-      picked.push(clean[(cursor + safety + i * 2) % clean.length]);
+    const total = clean.length;
+    if (total <= 4) return clean;
+
+    // Scale subset size dynamically so larger ingredient lists (e.g., 6-12 items) use 5-9+ ingredients per recipe
+    const minCount = Math.max(4, Math.ceil(total * 0.55));
+    const maxCount = Math.max(minCount, Math.min(total, Math.ceil(total * 0.85)));
+    const span = maxCount - minCount + 1;
+    const subsetSize = minCount + (Math.abs(cursor + safety) % span);
+
+    // Deterministic Fisher-Yates shuffle seeded by cursor & safety for rich, non-repetitive combinations
+    const shuffled = [...clean];
+    let s = (Math.abs(cursor * 2654435761 + safety * 1013904223) >>> 0) || 1;
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      const j = s % (i + 1);
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    return [...new Set(picked)];
+
+    return shuffled.slice(0, subsetSize);
   };
 
   const buildNaturalDishTitle = (ingredients, outLang, cursor, wantDessert, wantSauce) => {
@@ -990,6 +1000,7 @@
     const a = list[0] || (outLang === "de" ? "Gemüse" : "Vegetables");
     const b = list[1] || "";
     const c = list[2] || "";
+    const extraCount = Math.max(0, list.length - 3);
 
     if (wantDessert) {
       const enPatterns = [
@@ -1025,19 +1036,19 @@
 
     if (outLang === "de") {
       const dePatterns = [
-        b && c ? `Herzhafte ${a}-, ${b}- & ${c}-Pfanne` : (b ? `Herzhafte ${a}-&-${b}-Pfanne` : `Herzhafte ${a}-Pfanne`),
-        b && c ? `Würziger ${a}-, ${b}- & ${c}-Eintopf` : (b ? `Würziger ${a}-&-${b}-Eintopf` : `Würziger ${a}-Eintopf`),
-        b && c ? `Knuspriges ${a}-, ${b}- & ${c}-Ofenblech` : (b ? `Knuspriges ${a}-&-${b}-Ofenblech` : `Knuspriges ${a}-Ofenblech`),
-        b && c ? `Frische ${a}-, ${b}- & ${c}-Bowl` : (b ? `Frische ${a}-&-${b}-Bowl` : `Frische ${a}-Bowl`)
+        extraCount > 0 ? `Bunte ${a}-, ${b}- & ${c}-Pfanne (+${extraCount})` : (b && c ? `Herzhafte ${a}-, ${b}- & ${c}-Pfanne` : (b ? `Herzhafte ${a}-&-${b}-Pfanne` : `Herzhafte ${a}-Pfanne`)),
+        extraCount > 0 ? `Würziger ${a}-, ${b}- & ${c}-Eintopf (+${extraCount})` : (b && c ? `Würziger ${a}-, ${b}- & ${c}-Eintopf` : (b ? `Würziger ${a}-&-${b}-Eintopf` : `Würziger ${a}-Eintopf`)),
+        extraCount > 0 ? `Knuspriges ${a}-, ${b}- & ${c}-Ofenblech (+${extraCount})` : (b && c ? `Knuspriges ${a}-, ${b}- & ${c}-Ofenblech` : (b ? `Knuspriges ${a}-&-${b}-Ofenblech` : `Knuspriges ${a}-Ofenblech`)),
+        extraCount > 0 ? `Frische ${a}-, ${b}- & ${c}-Bowl (+${extraCount})` : (b && c ? `Frische ${a}-, ${b}- & ${c}-Bowl` : (b ? `Frische ${a}-&-${b}-Bowl` : `Frische ${a}-Bowl`))
       ];
       return dePatterns[Math.abs(cursor) % dePatterns.length];
     }
 
     const enPatterns = [
-      b && c ? `Hearty ${a}, ${b} & ${c} Skillet` : (b ? `Hearty ${a} & ${b} Skillet` : `Hearty ${a} Skillet`),
-      b && c ? `Savory ${a}, ${b} & ${c} Stew` : (b ? `Savory ${a} & ${b} Stew` : `Savory ${a} Stew`),
-      b && c ? `Roasted ${a}, ${b} & ${c} Sheet-Pan` : (b ? `Roasted ${a} & ${b} Sheet-Pan` : `Roasted ${a} Sheet-Pan`),
-      b && c ? `Garden ${a}, ${b} & ${c} Bowl` : (b ? `Garden ${a} & ${b} Bowl` : `Garden ${a} Bowl`)
+      extraCount > 0 ? `Hearty ${a}, ${b} & ${c} Skillet (+${extraCount} more)` : (b && c ? `Hearty ${a}, ${b} & ${c} Skillet` : (b ? `Hearty ${a} & ${b} Skillet` : `Hearty ${a} Skillet`)),
+      extraCount > 0 ? `Savory ${a}, ${b} & ${c} Stew (+${extraCount} more)` : (b && c ? `Savory ${a}, ${b} & ${c} Stew` : (b ? `Savory ${a} & ${b} Stew` : `Savory ${a} Stew`)),
+      extraCount > 0 ? `Roasted ${a}, ${b} & ${c} Sheet-Pan (+${extraCount} more)` : (b && c ? `Roasted ${a}, ${b} & ${c} Sheet-Pan` : (b ? `Roasted ${a} & ${b} Sheet-Pan` : `Roasted ${a} Sheet-Pan`)),
+      extraCount > 0 ? `Garden ${a}, ${b} & ${c} Bowl (+${extraCount} more)` : (b && c ? `Garden ${a}, ${b} & ${c} Bowl` : (b ? `Garden ${a} & ${b} Bowl` : `Garden ${a} Bowl`))
     ];
     return enPatterns[Math.abs(cursor) % enPatterns.length];
   };
@@ -1535,7 +1546,7 @@
       `Return ONLY valid JSON matching this exact structure (no markdown fences):`,
       `{"detectedIngredients":["item1","item2"],"recipes":[{"title":"...","emoji":"🍽️","time":20,"kcal":420,"cat":"Quick & easy","ingredients":["item1","item2"],"steps":["1. ...","2. ...","3. ...","4. ..."]}]}`,
       `Write all detectedIngredients, recipe titles, ingredients, and steps in ${langLabel}.`,
-      `Create 3 distinct recipes with different titles, different ingredient subsets, and natural culinary dish names.`
+      `Create 3 distinct recipes with different titles, combining 5 to 8 detected ingredients per recipe whenever available, using natural culinary dish names.`
     ].join("\n");
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${VISION_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
