@@ -3,10 +3,10 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v25";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v25";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v25";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v25";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v26";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v26";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v26";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v26";
   const LANG_STORE_KEY = "mpd_lang";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
@@ -158,52 +158,6 @@
           border-radius: 12px !important;
           white-space: nowrap !important;
         }
-        #week {
-          display: grid !important;
-          grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important;
-          gap: 14px !important;
-          align-items: stretch !important;
-        }
-        #week .card {
-          min-width: 0 !important;
-          overflow: hidden !important;
-          display: flex !important;
-          flex-direction: column !important;
-          justify-content: space-between !important;
-          gap: 10px !important;
-          margin-bottom: 0 !important;
-        }
-        #week input[type="text"],
-        #week select {
-          width: 100% !important;
-          min-width: 0 !important;
-          max-width: 100% !important;
-          text-overflow: ellipsis !important;
-          overflow: hidden !important;
-          white-space: nowrap !important;
-        }
-        .mpd-plan-form {
-          display: flex !important;
-          gap: 8px !important;
-          align-items: center !important;
-          width: 100% !important;
-        }
-        .mpd-plan-form input {
-          flex: 1 1 auto !important;
-          min-width: 0 !important;
-        }
-        .mpd-plan-form button {
-          flex: 0 0 auto !important;
-          padding: 9px 14px !important;
-        }
-        .mpd-clear-btn {
-          background: rgba(255, 255, 255, 0.08) !important;
-          color: #d8d0ea !important;
-          border: 1px solid rgba(255, 255, 255, 0.2) !important;
-          padding: 4px 10px !important;
-          font-size: 11.5px !important;
-          border-radius: 999px !important;
-        }
         input[type="text"], input[type="number"], input[type="password"], select, textarea {
           background-color: rgba(8, 8, 16, 0.88) !important;
           color: #ffffff !important;
@@ -266,6 +220,52 @@
           background: rgba(255, 59, 92, 0.2) !important;
           color: #ff94a8 !important;
           border: 1px solid rgba(255, 77, 125, 0.5) !important;
+        }
+        #week {
+          display: grid !important;
+          grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important;
+          gap: 14px !important;
+          align-items: stretch !important;
+        }
+        #week .card {
+          min-width: 0 !important;
+          overflow: hidden !important;
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: space-between !important;
+          gap: 10px !important;
+          margin-bottom: 0 !important;
+        }
+        #week input[type="text"],
+        #week select {
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
+          text-overflow: ellipsis !important;
+          overflow: hidden !important;
+          white-space: nowrap !important;
+        }
+        .mpd-plan-form {
+          display: flex !important;
+          gap: 8px !important;
+          align-items: center !important;
+          width: 100% !important;
+        }
+        .mpd-plan-form input {
+          flex: 1 1 auto !important;
+          min-width: 0 !important;
+        }
+        .mpd-plan-form button {
+          flex: 0 0 auto !important;
+          padding: 9px 14px !important;
+        }
+        .mpd-clear-btn {
+          background: rgba(255, 255, 255, 0.08) !important;
+          color: #d8d0ea !important;
+          border: 1px solid rgba(255, 255, 255, 0.2) !important;
+          padding: 4px 10px !important;
+          font-size: 11.5px !important;
+          border-radius: 999px !important;
         }
         .modal {
           display: none !important;
@@ -487,52 +487,6 @@
           font-weight: 700 !important;
           border-radius: 12px !important;
         }
-        #week {
-          display: grid !important;
-          grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important;
-          gap: 14px !important;
-          align-items: stretch !important;
-        }
-        #week .card {
-          min-width: 0 !important;
-          overflow: hidden !important;
-          display: flex !important;
-          flex-direction: column !important;
-          justify-content: space-between !important;
-          gap: 10px !important;
-          margin-bottom: 0 !important;
-        }
-        #week input[type="text"],
-        #week select {
-          width: 100% !important;
-          min-width: 0 !important;
-          max-width: 100% !important;
-          text-overflow: ellipsis !important;
-          overflow: hidden !important;
-          white-space: nowrap !important;
-        }
-        .mpd-plan-form {
-          display: flex !important;
-          gap: 8px !important;
-          align-items: center !important;
-          width: 100% !important;
-        }
-        .mpd-plan-form input {
-          flex: 1 1 auto !important;
-          min-width: 0 !important;
-        }
-        .mpd-plan-form button {
-          flex: 0 0 auto !important;
-          padding: 9px 14px !important;
-        }
-        .mpd-clear-btn {
-          background: rgba(24, 24, 36, 0.06) !important;
-          color: #52526b !important;
-          border: 1px solid rgba(24, 24, 36, 0.18) !important;
-          padding: 4px 10px !important;
-          font-size: 11.5px !important;
-          border-radius: 999px !important;
-        }
         input[type="text"], input[type="number"], input[type="password"], select, textarea {
           background-color: #ffffff !important;
           color: #181824 !important;
@@ -584,6 +538,52 @@
           background: rgba(239, 68, 68, 0.12) !important;
           color: #dc2626 !important;
           border: 1px solid rgba(220, 38, 38, 0.3) !important;
+        }
+        #week {
+          display: grid !important;
+          grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important;
+          gap: 14px !important;
+          align-items: stretch !important;
+        }
+        #week .card {
+          min-width: 0 !important;
+          overflow: hidden !important;
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: space-between !important;
+          gap: 10px !important;
+          margin-bottom: 0 !important;
+        }
+        #week input[type="text"],
+        #week select {
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
+          text-overflow: ellipsis !important;
+          overflow: hidden !important;
+          white-space: nowrap !important;
+        }
+        .mpd-plan-form {
+          display: flex !important;
+          gap: 8px !important;
+          align-items: center !important;
+          width: 100% !important;
+        }
+        .mpd-plan-form input {
+          flex: 1 1 auto !important;
+          min-width: 0 !important;
+        }
+        .mpd-plan-form button {
+          flex: 0 0 auto !important;
+          padding: 9px 14px !important;
+        }
+        .mpd-clear-btn {
+          background: rgba(24, 24, 36, 0.06) !important;
+          color: #52526b !important;
+          border: 1px solid rgba(24, 24, 36, 0.18) !important;
+          padding: 4px 10px !important;
+          font-size: 11.5px !important;
+          border-radius: 999px !important;
         }
         .modal {
           display: none !important;
@@ -1409,7 +1409,7 @@
       ? rawParsed
       : (wantDessert || wantSauce
           ? pack.mains
-          : (outLang === "de" ? ["Kürbis", "Lauch", "Möhren", "Kartoffeln"] : ["Pumpkin", "Leek", "Carrots", "Potatoes"]));
+          : (outLang === "de" ? ["Kürbis", "Kartoffeln"] : ["Pumpkin", "Potatoes"]));
 
     const styles = (pack ? pack.styles : getStyleDefinitions(outLang)).map((s, idx) => ({ ...s, _idx: idx }));
     const finishes = pack ? pack.finishes : getFinishes(outLang);
@@ -1632,11 +1632,11 @@
     const hintClause = manualHint ? ` Additional user note/ingredients: "${manualHint}".` : "";
 
     const prompt = [
-      `Inspect this food/grocery/kitchen photo carefully and identify all visible edible products, ingredients, produce, pantry items, or prepared foods.${hintClause}`,
+      `Inspect this food/grocery/kitchen photo carefully and identify all visible edible products, ingredients, produce, pantry items, or prepared foods (including bagged items like potatoes/Kartoffeln and whole squash/pumpkin/Kürbis).${hintClause}`,
       `Return ONLY valid JSON matching this exact structure (no markdown fences):`,
       `{"detectedIngredients":["item1","item2"],"recipes":[{"title":"...","emoji":"🍽️","time":20,"kcal":420,"cat":"Quick & easy","ingredients":["item1","item2"],"steps":["1. ...","2. ...","3. ...","4. ..."]}]}`,
       `Write all detectedIngredients, recipe titles, ingredients, and steps in ${langLabel}.`,
-      `Create 3 distinct recipes with different titles, combining 5 to 8 detected ingredients per recipe whenever available, using natural culinary dish names.`
+      `Create 3 distinct recipes with different titles, using only the detected ingredients (and optional user note) without inventing extra ingredients.`
     ].join("\n");
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${VISION_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1651,7 +1651,7 @@
         }
       ],
       generationConfig: {
-        temperature: 0.4,
+        temperature: 0.3,
         responseMimeType: "application/json"
       }
     };
@@ -1933,7 +1933,7 @@
 
         <label class="scan-field-label">
           <span>${isDe ? "Zusätzliche Zutaten / Hinweis (optional)" : "Extra ingredients / note (optional)"}</span>
-          <input id="scanManualIngs" type="text" placeholder="${isDe ? "z. B. Kürbis, Lauch, Möhren" : "e.g. pumpkin, leek, carrots"}">
+          <input id="scanManualIngs" type="text" placeholder="${isDe ? "z. B. Kürbis, Kartoffeln" : "e.g. pumpkin, potatoes"}">
         </label>
 
         <label class="scan-field-label">
@@ -2058,6 +2058,7 @@
       const manual = String($("scanManualIngs")?.value || "").trim();
       const fileStem = pickedFile?.name?.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ") || "";
       const hasPhoto = Boolean(pickedFile || capturedDataUrl);
+      const safeDefault = outLang === "de" ? "Kürbis, Kartoffeln" : "Pumpkin, Potatoes";
 
       if (!hasPhoto && !manual) {
         if (msgEl) msgEl.textContent = outLang === "de" ? "Bitte ein Foto aufnehmen, ein Bild wählen oder Zutaten eingeben." : "Take a photo, choose an image, or enter ingredients.";
@@ -2091,7 +2092,7 @@
 
           renderDetectedChips(combinedItems);
 
-          const queryText = combinedItems.join(", ") || manual || (outLang === "de" ? "Erkannte Zutaten" : "Scanned ingredients");
+          const queryText = combinedItems.join(", ") || manual || safeDefault;
           state.seenKeys.clear();
           state.seed = 0;
 
@@ -2110,26 +2111,29 @@
           return;
         }
 
-        const fallbackSource = manual || fileStem || (outLang === "de" ? "Kürbis, Lauch, Möhren" : "Pumpkin, Leek, Carrots");
+        const fallbackSource = manual || fileStem || safeDefault;
         const parsedFallback = parseIngredients(fallbackSource, outLang);
-        renderDetectedChips(parsedFallback);
+        const finalFallback = parsedFallback.length ? parsedFallback.join(", ") : fallbackSource;
+        renderDetectedChips(parseIngredients(finalFallback, outLang));
 
         if (!key && hasPhoto && msgEl) {
           msgEl.textContent = outLang === "de"
-            ? "Kein Gemini API-Key hinterlegt – erstelle Rezepte aus Text/Dateinamen."
-            : "No Gemini API key saved — generating recipes from text/filename.";
+            ? "Kein Gemini API-Key hinterlegt – nutze Standard-Zutaten ohne KI-Bildanalyse."
+            : "No Gemini API key saved — using default ingredients without live image recognition.";
         }
 
-        await generateRecipesForText(fallbackSource, false);
+        await generateRecipesForText(finalFallback, false);
         toast(outLang === "de" ? "Rezepte erstellt." : "Recipes created.");
         closeModal();
       } catch (err) {
-        const fallbackSource = manual || fileStem || (outLang === "de" ? "Kürbis, Lauch, Möhren" : "Pumpkin, Leek, Carrots");
-        await generateRecipesForText(fallbackSource, false);
+        const fallbackSource = manual || fileStem || safeDefault;
+        const parsedFallback = parseIngredients(fallbackSource, outLang);
+        const finalFallback = parsedFallback.length ? parsedFallback.join(", ") : fallbackSource;
+        await generateRecipesForText(finalFallback, false);
         if (msgEl) {
-          msgEl.textContent = `${outLang === "de" ? "KI-Vision nicht erreichbar, Fallback genutzt:" : "Vision fallback used:"} ${err?.message || "Error"}`;
+          msgEl.textContent = `${outLang === "de" ? "KI-Analyse fehlgeschlagen:" : "AI scan failed:"} ${err?.message || "Error"}`;
         }
-        toast(outLang === "de" ? "Fallback-Rezepte erstellt." : "Fallback recipes generated.");
+        toast(outLang === "de" ? "Fallback ohne neue Zutaten genutzt." : "Used fallback without extra ingredients.");
       } finally {
         busy = false;
         if (runScanBtn) {
