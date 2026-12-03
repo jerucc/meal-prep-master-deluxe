@@ -3,10 +3,10 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v20";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v20";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v20";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v20";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v21";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v21";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v21";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v21";
   const LANG_STORE_KEY = "mpd_lang";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
@@ -828,13 +828,7 @@
     cheese: "Käse", milk: "Milch", eggs: "Eier", butter: "Butter", vegetables: "Gemüse",
     sauce: "Soße", dessert: "Dessert", chocolate: "Schokolade", apples: "Äpfel",
     apple: "Apfel", banana: "Banane", bananas: "Bananen",
-    strawberries: "Erdbeeren", cinnamon: "Zimt", honey: "Honig", vanilla: "Vanille",
-    "cracked pepper": "Schwarzem Pfeffer", "garlic butter": "Knoblauchbutter",
-    "fresh herbs": "Frischen Kräutern", "lemon zest": "Zitronenschale",
-    "mild curry": "Mildem Curry", "toasted sesame": "Geröstetem Sesam",
-    "olive oil & thyme": "Olivenöl & Thymian", "fresh parsley": "Frischer Petersilie",
-    "full skillet": "Große Pfanne", "all-in sheet-pan": "Komplettes Ofenblech",
-    "everything pot stew": "Alles-in-einem-Eintopf", "complete harvest bowl": "Voll-Gemüse-Bowl"
+    strawberries: "Erdbeeren", cinnamon: "Zimt", honey: "Honig", vanilla: "Vanille"
   };
 
   const currentLang = () => {
@@ -956,6 +950,59 @@
     }
   };
 
+  const buildNaturalDishTitle = (ingredients, outLang, cursor, wantDessert, wantSauce) => {
+    const list = (ingredients || []).filter(Boolean);
+    const a = list[0] || (outLang === "de" ? "Gemüse" : "Vegetables");
+    const b = list[1] || "";
+    const c = list[2] || "";
+
+    if (wantDessert) {
+      const enPatterns = [
+        b ? `Warm ${a} & ${b} Crisp` : `Homemade ${a} Tart`,
+        c ? `${a}, ${b} & ${c} Bake` : `Creamy ${a} Dessert`,
+        b ? `Baked ${a} & ${b} Galette` : `Golden ${a} Cobbler`
+      ];
+      const dePatterns = [
+        b ? `Warmer ${a}-&-${b}-Crumble` : `Feiner ${a}-Kuchen`,
+        c ? `${a}-, ${b}- & ${c}-Dessert` : `Cremiges ${a}-Dessert`,
+        b ? `Gebackene ${a}-&-${b}-Tarte` : `Goldener ${a}-Auflauf`
+      ];
+      const set = outLang === "de" ? dePatterns : enPatterns;
+      return set[cursor % set.length];
+    }
+
+    if (wantSauce) {
+      const enPatterns = [
+        b ? `Roasted ${a} & ${b} Sauce` : `Velvety ${a} Sauce`,
+        c ? `Savory ${a}, ${b} & ${c} Dressing` : `Herb-Infused ${a} Sauce`
+      ];
+      const dePatterns = [
+        b ? `Geröstete ${a}-&-${b}-Soße` : `Sämige ${a}-Soße`,
+        c ? `Würzige ${a}-, ${b}- & ${c}-Soße` : `Kräuter-${a}-Soße`
+      ];
+      const set = outLang === "de" ? dePatterns : enPatterns;
+      return set[cursor % set.length];
+    }
+
+    if (outLang === "de") {
+      const dePatterns = [
+        b && c ? `Herzhafte ${a}-, ${b}- & ${c}-Pfanne` : (b ? `Herzhafte ${a}-&-${b}-Pfanne` : `Herzhafte ${a}-Pfanne`),
+        b && c ? `Würziger ${a}-, ${b}- & ${c}-Eintopf` : (b ? `Würziger ${a}-&-${b}-Eintopf` : `Würziger ${a}-Eintopf`),
+        b && c ? `Knuspriges ${a}-, ${b}- & ${c}-Ofenblech` : (b ? `Knuspriges ${a}-&-${b}-Ofenblech` : `Knuspriges ${a}-Ofenblech`),
+        b && c ? `Frische ${a}-, ${b}- & ${c}-Bowl` : (b ? `Frische ${a}-&-${b}-Bowl` : `Frische ${a}-Bowl`)
+      ];
+      return dePatterns[cursor % dePatterns.length];
+    }
+
+    const enPatterns = [
+      b && c ? `Hearty ${a}, ${b} & ${c} Skillet` : (b ? `Hearty ${a} & ${b} Skillet` : `Hearty ${a} Skillet`),
+      b && c ? `Savory ${a}, ${b} & ${c} Stew` : (b ? `Savory ${a} & ${b} Stew` : `Savory ${a} Stew`),
+      b && c ? `Roasted ${a}, ${b} & ${c} Sheet-Pan` : (b ? `Roasted ${a} & ${b} Sheet-Pan` : `Roasted ${a} Sheet-Pan`),
+      b && c ? `Garden ${a}, ${b} & ${c} Bowl` : (b ? `Garden ${a} & ${b} Bowl` : `Garden ${a} Bowl`)
+    ];
+    return enPatterns[cursor % enPatterns.length];
+  };
+
   const getStyleDefinitions = outLang => outLang === "de"
     ? [
         {
@@ -963,7 +1010,6 @@
           cat: "Quick & easy",
           time: 22,
           kcal: 430,
-          label: "Große Pfanne",
           cook: (list, fin) => {
             const half = Math.max(1, Math.ceil(list.length / 2));
             const firstHalf = list.slice(0, half);
@@ -974,27 +1020,24 @@
           }
         },
         {
-          emoji: "🔥",
-          cat: "Comfort",
-          time: 30,
-          kcal: 470,
-          label: "Komplettes Ofenblech",
-          cook: (list, fin) => `Backofen auf 200 °C vorheizen, alle Zutaten (${list.join(", ")}) auf einem Blech verteilen, leicht ölen, 20 Minuten rösten und mit ${fin} abschmecken.`
-        },
-        {
           emoji: "🍲",
           cat: "Comfort",
           time: 35,
           kcal: 495,
-          label: "Alles-in-einem-Eintopf",
           cook: (list, fin) => `Alle Zutaten (${list.join(", ")}) kurz anrösten, mit Brühe oder Wasser knapp bedecken, 15 Minuten köcheln lassen und mit ${fin} abrunden.`
+        },
+        {
+          emoji: "🔥",
+          cat: "Comfort",
+          time: 30,
+          kcal: 470,
+          cook: (list, fin) => `Backofen auf 200 °C vorheizen, alle Zutaten (${list.join(", ")}) auf einem Blech verteilen, leicht ölen, 20 Minuten rösten und mit ${fin} abschmecken.`
         },
         {
           emoji: "🥗",
           cat: "Quick & easy",
           time: 20,
           kcal: 390,
-          label: "Voll-Gemüse-Bowl",
           cook: (list, fin) => `Alle Zutaten (${list.join(", ")}) bissfest garen, in Schüsseln anrichten und direkt mit ${fin} vermengen.`
         }
       ]
@@ -1004,7 +1047,6 @@
           cat: "Quick & easy",
           time: 22,
           kcal: 430,
-          label: "Full Skillet",
           cook: (list, fin) => {
             const half = Math.max(1, Math.ceil(list.length / 2));
             const firstHalf = list.slice(0, half);
@@ -1015,39 +1057,36 @@
           }
         },
         {
-          emoji: "🔥",
-          cat: "Comfort",
-          time: 30,
-          kcal: 470,
-          label: "All-In Sheet-Pan",
-          cook: (list, fin) => `Preheat oven to 200 °C (400 °F), spread all ingredients (${list.join(", ")}) across a baking sheet, drizzle lightly with oil, roast 20 minutes, and finish with ${fin}.`
-        },
-        {
           emoji: "🍲",
           cat: "Comfort",
           time: 35,
           kcal: 495,
-          label: "Everything Pot Stew",
           cook: (list, fin) => `Sauté all ingredients (${list.join(", ")}) briefly, add broth or water to nearly cover, simmer gently for 15 minutes, and stir in ${fin}.`
+        },
+        {
+          emoji: "🔥",
+          cat: "Comfort",
+          time: 30,
+          kcal: 470,
+          cook: (list, fin) => `Preheat oven to 200 °C (400 °F), spread all ingredients (${list.join(", ")}) across a baking sheet, drizzle lightly with oil, roast 20 minutes, and finish with ${fin}.`
         },
         {
           emoji: "🥗",
           cat: "Quick & easy",
           time: 20,
           kcal: 390,
-          label: "Complete Harvest Bowl",
           cook: (list, fin) => `Cook all ingredients (${list.join(", ")}) until crisp-tender, divide into bowls, and toss with ${fin}.`
         }
       ];
 
   const getFinishes = outLang => outLang === "de"
-    ? ["Knoblauchbutter", "Frischen Kräutern", "Schwarzem Pfeffer", "Zitronenschale", "Mildem Curry", "Geröstetem Sesam", "Olivenöl & Thymian", "Frischer Petersilie"]
-    : ["Garlic butter", "Fresh herbs", "Cracked pepper", "Lemon zest", "Mild curry", "Toasted sesame", "Olive oil & thyme", "Fresh parsley"];
+    ? ["Knoblauchbutter", "frischen Kräutern", "schwarzem Pfeffer", "Zitronenschale", "mildem Curry", "geröstetem Sesam", "Olivenöl & Thymian", "frischer Petersilie"]
+    : ["garlic butter", "fresh herbs", "cracked pepper", "lemon zest", "mild curry", "toasted sesame", "olive oil & thyme", "fresh parsley"];
 
-  const buildAllIngredientsRecipe = (style, allIngredients, fin, outLang, cursor, forcedCat = null) => {
+  const buildAllIngredientsRecipe = (style, allIngredients, fin, outLang, cursor, forcedCat = null, wantDessert = false, wantSauce = false) => {
     const cleanAll = [...new Set(allIngredients.filter(Boolean))];
     const allListText = cleanAll.join(", ");
-    const title = `${style.label} · ${fin}`;
+    const title = buildNaturalDishTitle(cleanAll, outLang, cursor, wantDessert, wantSauce);
 
     const steps = outLang === "de"
       ? [
@@ -1067,8 +1106,9 @@
       id: `rec_${Date.now()}_${cursor}_${Math.floor(Math.random() * 999999)}`,
       lang: outLang,
       styleIdx: style._idx,
-      styleLabelKey: style.label,
       finishKey: fin,
+      wantDessert,
+      wantSauce,
       title,
       emoji: style.emoji,
       time: style.time + ((cursor * 3) % 12),
@@ -1161,9 +1201,10 @@
       : [];
     const styles = getStyleDefinitions(outLang);
     const styleByIdx = typeof rec.styleIdx === "number" ? styles[rec.styleIdx] : null;
-    const label = styleByIdx?.label || translateIngredient(rec.styleLabelKey || "", outLang) || (outLang === "de" ? "Pfannengericht" : "Skillet");
-    const fin = translateIngredient(rec.finishKey || "", outLang) || (outLang === "de" ? "Frischen Kräutern" : "Fresh herbs");
-    const title = rec.styleLabelKey ? `${label} · ${fin}` : rec.title;
+    const fin = translateIngredient(rec.finishKey || "", outLang) || (outLang === "de" ? "frischen Kräutern" : "fresh herbs");
+    const title = translatedIngredients.length
+      ? buildNaturalDishTitle(translatedIngredients, outLang, styleByIdx ? (styleByIdx._idx || 0) : 0, Boolean(rec.wantDessert), Boolean(rec.wantSauce))
+      : rec.title;
     const steps = styleByIdx && translatedIngredients.length
       ? (outLang === "de"
           ? [
@@ -1235,9 +1276,9 @@
       const st = styles[(cursor * 5 + safety) % styles.length];
       const fin = finishes[(cursor * 7 + safety * 3) % finishes.length];
       const forcedCat = wantDessert ? "Dessert" : null;
-      const recipe = buildAllIngredientsRecipe(st, rotated, fin, outLang, cursor, forcedCat);
+      const recipe = buildAllIngredientsRecipe(st, rotated, fin, outLang, cursor, forcedCat, wantDessert, wantSauce);
 
-      const sig = `${outLang}||${st.label}||${fin.toLowerCase()}`;
+      const sig = `${outLang}||${recipe.title}||${fin.toLowerCase()}`;
       if (state.seenKeys.has(sig) && safety < 700) continue;
 
       state.seenKeys.add(sig);
@@ -1398,7 +1439,7 @@
       `Return ONLY valid JSON matching this exact structure (no markdown fences):`,
       `{"detectedIngredients":["item1","item2"],"recipes":[{"title":"...","emoji":"🍽️","time":20,"kcal":420,"cat":"Quick & easy","ingredients":["item1","item2"],"steps":["1. ...","2. ...","3. ...","4. ..."]}]}`,
       `Write all detectedIngredients, recipe titles, ingredients, and steps in ${langLabel}.`,
-      `Create 3 distinct recipes that use the recognized ingredients together.`
+      `Create 3 distinct recipes with natural culinary dish names that use the recognized ingredients together.`
     ].join("\n");
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${VISION_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
