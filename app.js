@@ -3,10 +3,11 @@
 
   const $ = id => document.getElementById(id);
 
-  const RECIPES_STORE_KEY = "mpd_all_recipes_v17";
-  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v17";
-  const SEED_STORE_KEY = "mpd_recipe_seed_v17";
-  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v17";
+  const RECIPES_STORE_KEY = "mpd_all_recipes_v18";
+  const SEEN_KEYS_STORE_KEY = "mpd_seen_recipe_keys_v18";
+  const SEED_STORE_KEY = "mpd_recipe_seed_v18";
+  const LAST_QUERY_STORE_KEY = "mpd_last_recipe_query_v18";
+  const LANG_STORE_KEY = "mpd_lang";
   const THEME_STORE_KEY = "mpd_theme";
   const STYLE_ID = "mpd_vibrant_glass_theme";
   const SCAN_BANNER_ID = "mpd_dashboard_scan_banner";
@@ -577,6 +578,18 @@
           padding: 4px 8px !important;
         }
         .bottom-btn.active { color: #db2777 !important; }
+        #toast {
+          position: fixed !important;
+          bottom: 72px !important;
+          left: 50% !important;
+          transform: translateX(-50%) !important;
+          background: #1a1228 !important;
+          color: #fff !important;
+          border: 1px solid #ff4d8d !important;
+          padding: 8px 16px !important;
+          border-radius: 12px !important;
+          z-index: 1000 !important;
+        }
       `;
       (document.head || document.documentElement).appendChild(style);
     } catch {}
@@ -585,6 +598,29 @@
   injectVibrantStyles();
 
   const LANGS = ["en", "de", "fr", "it", "tr", "ar"];
+
+  const normalizeLangCode = raw => {
+    const v = String(raw || "").trim().toLowerCase();
+    if (!v) return "";
+    if (v === "de" || v.startsWith("de-") || v.includes("deutsch") || v.includes("german")) return "de";
+    if (v === "en" || v.startsWith("en-") || v.includes("english") || v.includes("englisch")) return "en";
+    if (v === "fr" || v.startsWith("fr-") || v.includes("french") || v.includes("franz")) return "fr";
+    if (v === "it" || v.startsWith("it-") || v.includes("italian") || v.includes("ital")) return "it";
+    if (v === "tr" || v.startsWith("tr-") || v.includes("turkish") || v.includes("türk")) return "tr";
+    if (v === "ar" || v.startsWith("ar-") || v.includes("arabic") || v.includes("arab")) return "ar";
+    return LANGS.includes(v) ? v : "";
+  };
+
+  const getLangSelect = () => {
+    if ($("langSelect")) return $("langSelect");
+    const selects = [...document.querySelectorAll("select")];
+    return selects.find(s => {
+      const idOrName = `${s.id || ""} ${s.name || ""} ${s.getAttribute("aria-label") || ""}`.toLowerCase();
+      if (idOrName.includes("lang") || idOrName.includes("sprache")) return true;
+      const texts = [...s.options].map(o => `${o.value} ${o.textContent}`).join(" ").toLowerCase();
+      return texts.includes("deutsch") || texts.includes("english");
+    }) || null;
+  };
 
   const TEXTS = {
     subtitle: ["YOUR INTELLIGENT KITCHEN ASSISTANT", "DEIN INTELLIGENTER KÜCHENASSISTENT", "ASSISTANT CUISINE INTELLIGENT", "ASSISTENTE CUCINA", "AKILLI MUTFAK ASİSTANI", "مساعد الطبخ الذكي"],
@@ -643,11 +679,12 @@
     document.querySelector(".recipes-grid") ||
     null;
 
-  const getCategorySelect = () =>
-    $("cuisine") ||
-    document.querySelectorAll("select")[3] ||
-    document.querySelector("select") ||
-    null;
+  const getCategorySelect = () => {
+    if ($("cuisine")) return $("cuisine");
+    const langSel = getLangSelect();
+    const selects = [...document.querySelectorAll("select")].filter(s => s !== langSel);
+    return selects[2] || selects[0] || null;
+  };
 
   const isDessertSelected = () => (getCategorySelect()?.value || "") === "Dessert";
   const isDessertRequest = text => isDessertSelected() || DESSERT_MATCH.test(String(text || ""));
@@ -726,12 +763,35 @@
     milk: "Milch", eggs: "Eier", butter: "Butter", vegetables: "Gemüse",
     sauce: "Soße", dessert: "Dessert", chocolate: "Schokolade", apples: "Äpfel",
     apple: "Apfel", banana: "Banane", bananas: "Bananen",
-    strawberries: "Erdbeeren", cinnamon: "Zimt", honey: "Honig", vanilla: "Vanille"
+    strawberries: "Erdbeeren", cinnamon: "Zimt", honey: "Honig", vanilla: "Vanille",
+    "cracked pepper": "Schwarzem Pfeffer", "garlic butter": "Knoblauchbutter",
+    "fresh herbs": "Frischen Kräutern", "lemon zest": "Zitronenschale",
+    "mild curry": "Mildem Curry", "toasted sesame": "Geröstetem Sesam",
+    "olive oil & thyme": "Olivenöl & Thymian", "fresh parsley": "Frischer Petersilie",
+    "full skillet": "Große Pfanne", "all-in sheet-pan": "Komplettes Ofenblech",
+    "everything pot stew": "Alles-in-einem-Eintopf", "complete harvest bowl": "Voll-Gemüse-Bowl"
   };
 
   const currentLang = () => {
-    const val = $("langSelect")?.value || store.get("mpd_lang") || "en";
-    return LANGS.includes(val) ? val : "en";
+    const sel = getLangSelect();
+    const rawSel = sel ? (normalizeLangCode(sel.value) || normalizeLangCode(sel.options?.[sel.selectedIndex]?.textContent)) : "";
+    if (rawSel) return rawSel;
+    const saved = normalizeLangCode(store.get(LANG_STORE_KEY));
+    return saved || "en";
+  };
+
+  const syncLangSelectToCurrent = () => {
+    const sel = getLangSelect();
+    const active = currentLang();
+    if (!sel) return;
+    const matchedOption = [...sel.options].find(opt => {
+      const code = normalizeLangCode(opt.value) || normalizeLangCode(opt.textContent);
+      return code === active;
+    });
+    if (matchedOption && sel.value !== matchedOption.value) {
+      sel.value = matchedOption.value;
+    }
+    store.set(LANG_STORE_KEY, active);
   };
 
   const langIdx = () => Math.max(0, LANGS.indexOf(currentLang()));
@@ -800,8 +860,10 @@
     const expanded = [];
     for (const chunk of chunks) {
       const words = chunk.split(/\s+/).filter(Boolean);
-      const isDishPhrase = /\b(wie|how|cook|kochen|machen|make|recipe|rezept|soup|suppe|stew|eintopf|pasta|salad|salat)\b/i.test(chunk);
-      if (words.length >= 2 && !isDishPhrase) expanded.push(...words);
+      const isNonIngredientPhrase =
+        /\b(wie|how|cook|kochen|machen|make|recipe|rezept|soup|suppe|stew|eintopf|pasta|salad|salat|plan|wochen|essens|meal|menu|day|tag)\b/i.test(chunk) ||
+        words.length >= 3;
+      if (words.length === 2 && !isNonIngredientPhrase) expanded.push(...words);
       else expanded.push(chunk);
     }
     const seen = new Set();
@@ -937,6 +999,8 @@
       id: `rec_${Date.now()}_${cursor}_${Math.floor(Math.random() * 999999)}`,
       lang: outLang,
       styleIdx: style._idx,
+      styleLabelKey: style.label,
+      finishKey: fin,
       title,
       emoji: style.emoji,
       time: style.time + ((cursor * 3) % 12),
@@ -945,6 +1009,48 @@
       ingredients: cleanAll,
       steps
     };
+  };
+
+  const localizeStoredRecipe = (rec, outLang) => {
+    if (!rec || typeof rec !== "object") return rec;
+    const translatedIngredients = Array.isArray(rec.ingredients)
+      ? rec.ingredients.map(i => translateIngredient(i, outLang))
+      : [];
+    const styles = getStyleDefinitions(outLang);
+    const styleByIdx = typeof rec.styleIdx === "number" ? styles[rec.styleIdx] : null;
+    const label = styleByIdx?.label || translateIngredient(rec.styleLabelKey || "", outLang) || (outLang === "de" ? "Pfannengericht" : "Skillet");
+    const fin = translateIngredient(rec.finishKey || "", outLang) || (outLang === "de" ? "Frischen Kräutern" : "Fresh herbs");
+    const title = `${label} · ${fin}`;
+    const steps = styleByIdx && translatedIngredients.length
+      ? (outLang === "de"
+          ? [
+              `1. Vorbereitung: Alle ${translatedIngredients.length} Zutaten (${translatedIngredients.join(", ")}) sowie ${fin} bereitlegen, damit alles verwertet wird.`,
+              `2. Zuschnitt: Alle ${translatedIngredients.length} Zutaten (${translatedIngredients.join(", ")}) in gleichmäßige, mundgerechte Stücke schneiden.`,
+              `3. Zubereitung: ${styleByIdx.cook(translatedIngredients, fin)}`,
+              `4. Abschmecken & Servieren: Mit ${fin} abrunden, 1–2 Minuten ziehen lassen und warm servieren.`
+            ]
+          : [
+              `1. Prep: Gather all ${translatedIngredients.length} ingredients (${translatedIngredients.join(", ")}) plus ${fin} so every ingredient is used.`,
+              `2. Cut evenly: Chop all ${translatedIngredients.length} ingredients (${translatedIngredients.join(", ")}) into even, bite-sized pieces.`,
+              `3. Cook: ${styleByIdx.cook(translatedIngredients, fin)}`,
+              `4. Finish & serve: Stir in ${fin}, let flavors meld for 1–2 minutes, and serve warm.`
+            ])
+      : rec.steps;
+
+    return {
+      ...rec,
+      lang: outLang,
+      title,
+      ingredients: translatedIngredients,
+      steps
+    };
+  };
+
+  const syncStoredRecipesLanguage = () => {
+    const outLang = resolveOutputLang();
+    if (!state.recipes.length) return;
+    state.recipes = state.recipes.map(r => localizeStoredRecipe(r, outLang));
+    store.set(RECIPES_STORE_KEY, state.recipes);
   };
 
   const composeDiverseRecipes = (sourceText, outLang, batchSize = 3, startSeed = 0) => {
@@ -1813,6 +1919,7 @@
   };
 
   const applyTranslations = () => {
+    syncLangSelectToCurrent();
     const lang = currentLang();
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -1829,7 +1936,8 @@
 
   const populateFilters = () => {
     const lang = currentLang();
-    const selects = [...document.querySelectorAll("select")].filter(s => s.id !== "langSelect");
+    const langSel = getLangSelect();
+    const selects = [...document.querySelectorAll("select")].filter(s => s !== langSel);
     const fill = (sel, items) => {
       if (!sel) return;
       const prev = sel.value;
@@ -1884,11 +1992,21 @@
     nav.querySelectorAll("[data-nav]").forEach(btn => btn.addEventListener("click", () => switchTab(btn.getAttribute("data-nav"))));
   };
 
+  const handleLangChange = () => {
+    const sel = getLangSelect();
+    const detected = sel ? (normalizeLangCode(sel.value) || normalizeLangCode(sel.options?.[sel.selectedIndex]?.textContent)) : "";
+    if (detected) {
+      store.set(LANG_STORE_KEY, detected);
+    }
+    syncStoredRecipesLanguage();
+    refreshAll();
+  };
+
   const bindEvents = () => {
-    $("langSelect")?.addEventListener("change", () => {
-      store.set("mpd_lang", $("langSelect").value);
-      refreshAll();
-    });
+    const langSel = getLangSelect();
+    langSel?.addEventListener("change", handleLangChange);
+    langSel?.addEventListener("input", handleLangChange);
+
     getCategorySelect()?.addEventListener("change", () => renderRecipes());
     const themeBtn = $("btnTheme") || $("themeToggle") || document.querySelector("[data-theme-toggle]");
     themeBtn?.addEventListener("click", () => toggleTheme());
@@ -1962,6 +2080,7 @@
     runSafe(() => applyThemeClass(getSavedTheme()));
     runSafe(injectVibrantStyles);
     runSafe(bindEvents);
+    runSafe(syncStoredRecipesLanguage);
     refreshAll();
   };
 
