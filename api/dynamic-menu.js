@@ -3,6 +3,16 @@
 
   const $ = id => document.getElementById(id);
 
+  const BANNED_STARTERS = /\b(knusprig\w*|bunt\w*|würzig\w*|frisch\w*|crispy|colorful|spicy|fresh)\b/gi;
+
+  function cleanMenuText(str) {
+    return String(str || "")
+      .replace(BANNED_STARTERS, "")
+      .replace(/\s{2,}/g, " ")
+      .replace(/\s+([,.;:])/g, "$1")
+      .trim();
+  }
+
   function getLang() {
     const sel = $("langSelect") || document.querySelector("select[id*='lang' i]");
     const val = (sel?.value || localStorage.getItem("mpd_lang") || "de").toLowerCase();
@@ -13,78 +23,78 @@
     const lang = getLang();
     const ingredients = String(rawIngredients)
       .split(/[,;\n]+/)
-      .map(s => s.trim())
+      .map(s => cleanMenuText(s))
       .filter(Boolean);
 
     const pool = ingredients.length
       ? ingredients
       : (lang === "de" ? ["Kürbis", "Kartoffeln", "Brokkoli", "Zucchini"] : ["pumpkin", "potatoes", "broccoli", "zucchini"]);
 
-    const wateryOrDelicate = /(zucchini|aubergine|eggplant|brokkoli|broccoli|blumenkohl|cauliflower|pilz|champignon|tomate|tomato|spinat|gurke|cucumber|salat|lettuce)/i;
-
     const bases = lang === "de"
       ? [
-          { label: "Pasta", method: "al dente gekocht", isCrispy: false },
-          { label: "Schupfnudeln", method: "goldbraun angebraten", isCrispy: true },
-          { label: "Risotto", method: "cremig gerührt", isCrispy: false },
-          { label: "Bulgur", method: "locker gedämpft", isCrispy: false },
-          { label: "Kartoffelecken", method: "im heißen Ofen geröstet", isCrispy: true },
-          { label: "Salzkartoffeln", method: "sanft gar gekocht", isCrispy: false },
-          { label: "Ebly-Weizen", method: "bissfest gegart", isCrispy: false },
-          { label: "Gemüse-Quiche", method: "im Ofen gebacken", isCrispy: false }
+          { label: "Pasta", method: "al dente gekocht" },
+          { label: "Schupfnudeln", method: "goldbraun in der Pfanne gebraten" },
+          { label: "Risotto", method: "cremig gerührt" },
+          { label: "Bulgur", method: "locker gedämpft" },
+          { label: "Kartoffelecken", method: "im heißen Ofen geröstet" },
+          { label: "Salzkartoffeln", method: "sanft gar gekocht" },
+          { label: "Ebly-Weizen", method: "bissfest gegart" },
+          { label: "Gemüse-Quiche", method: "im Ofen gebacken" },
+          { label: "Kartoffel-Puffer", method: "in der Pfanne ausgebacken" }
         ]
       : [
-          { label: "Pasta", method: "cooked al dente", isCrispy: false },
-          { label: "Potato wedges", method: "high-heat roasted", isCrispy: true },
-          { label: "Creamy risotto", method: "slow-stirred", isCrispy: false },
-          { label: "Bulgur", method: "fluffy steamed", isCrispy: false },
-          { label: "Boiled potatoes", method: "gently simmered", isCrispy: false },
-          { label: "Wheat berries", method: "tender-chewy cooked", isCrispy: false },
-          { label: "Savory quiche", method: "oven-baked", isCrispy: false }
+          { label: "Pasta", method: "cooked al dente" },
+          { label: "Potato wedges", method: "high-heat roasted" },
+          { label: "Creamy risotto", method: "slow-stirred" },
+          { label: "Bulgur", method: "fluffy steamed" },
+          { label: "Boiled potatoes", method: "gently simmered" },
+          { label: "Wheat berries", method: "tender-chewy cooked" },
+          { label: "Savory quiche", method: "oven-baked" },
+          { label: "Potato patties", method: "pan-seared" }
         ];
 
     const sauces = lang === "de"
       ? [
-          "in cremiger Rahmsauce",
+          "in Rahmsauce",
           "in Tomaten-Rahmsauce",
           "im roten Thai-Curry",
-          "in würziger Erdnussbutter-Sauce",
+          "in Erdnussbutter-Sauce",
           "mit pikanter Sauce überbacken",
-          "in aromatischem Kürbis-Sugo",
+          "in Kürbis-Sugo",
           "in Kräuter-Butter geschwenkt",
-          "mit Käse goldbraun überbacken"
+          "mit Käse überbacken"
         ]
       : [
-          "in a creamy herb sauce",
+          "in cream sauce",
           "in tomato cream sauce",
-          "in a red Thai curry",
-          "in a savory peanut sauce",
-          "baked with a spicy sauce",
-          "tossed in roasted vegetable sugo",
-          "finished in garlic herb butter",
-          "gratinated with melted cheese"
+          "in red Thai curry",
+          "in peanut sauce",
+          "baked with spicy sauce",
+          "in roasted vegetable sugo",
+          "tossed in herb butter",
+          "baked with cheese"
         ];
 
     const toppings = lang === "de"
       ? [
-          "dazu Rucola und geröstete Mandeln",
-          "dazu Knoblauch-Joghurt und frische Kräuter",
+          "dazu Rucola und Mandel",
+          "dazu Knoblauch-Joghurt und Kräuter",
           "dazu Röstzwiebeln und Petersilie",
-          "dazu frischer Salat und Schmand",
+          "dazu Salat und Schmand",
           "dazu Parmesan und Zitronenöl",
-          "dazu Eisbergstreifen und Kräuter-Dip",
+          "dazu Eisbergstreifen und Dip",
           "dazu Spiegelei und Gewürzgurke",
-          "dazu Feldsalat und geröstete Kerne"
+          "dazu Feldsalat und Kerne"
         ]
       : [
-          "with wild arugula and toasted almonds",
-          "with garlic yogurt and fresh herbs",
-          "with crispy fried onions and parsley",
-          "with crisp greens and sour cream",
-          "with grated parmesan and lemon oil",
-          "with shredded lettuce and herb dip",
-          "with a fried egg and tangy pickles",
-          "with lamb's lettuce and toasted seeds"
+          "with arugula and almonds",
+          "with garlic yogurt and herbs",
+          "with fried onions and parsley",
+          "with salad and sour cream",
+          "with parmesan and lemon oil",
+          "with shredded lettuce and dip",
+          "with fried egg and pickles",
+          "with lamb's lettuce and seeds"
         ];
 
     const pick = (arr, idx) => arr[Math.abs(idx) % arr.length];
@@ -99,15 +109,14 @@
       const sauce = pick(sauces, n + 4);
       const topping = pick(toppings, n + 5);
 
-      const vegPair = [ingA, ingB].filter(Boolean).join(" & ");
-      const safeSauce =
-        !base.isCrispy && wateryOrDelicate.test(vegPair) && /knusprig|crispy/i.test(sauce)
-          ? (lang === "de" ? "in aromatischer Kräuter-Sauce" : "in an aromatic herb sauce")
-          : sauce;
+      const mainCombo = [ingA, ingB].filter((v, idx, arr) => v && arr.indexOf(v) === idx).join(" & ");
 
-      const title = lang === "de"
-        ? `${vegPair} auf ${base.label} ${safeSauce} ${topping}`
-        : `${vegPair} with ${base.label} ${safeSauce} ${topping}`;
+      // Lead directly with the main ingredient + dish base (no starter adjectives like "Knusprig" or "Bunte")
+      const rawTitle = lang === "de"
+        ? `${mainCombo} auf ${base.label} ${sauce} ${topping}`
+        : `${mainCombo} with ${base.label} ${sauce} ${topping}`;
+
+      const title = cleanMenuText(rawTitle);
 
       meals.push({
         title,
@@ -116,14 +125,14 @@
         kcal: 540 + ((n % 5) * 35),
         steps: lang === "de"
           ? [
-              `${base.label} nach Packungsanleitung (${base.method}) zubereiten.`,
-              `${vegPair} bei passender Hitze garen, damit Geschmack und Biss erhalten bleiben.`,
-              `Alles ${safeSauce} verbinden und ${topping} anrichten.`
+              `${base.label} (${base.method}) vorbereiten.`,
+              `${mainCombo} mit passender Hitze und Garzeit zubereiten.`,
+              `Mit ${sauce.replace(/^in |^im |^mit /, "")} verbinden und ${topping} servieren.`
             ]
           : [
               `Prepare the ${base.label} (${base.method}).`,
-              `Cook ${vegPair} over controlled heat to preserve texture and flavor.`,
-              `Bring everything together ${safeSauce} and serve ${topping}.`
+              `Cook ${mainCombo} using a suitable cooking method and timing.`,
+              `Combine ${sauce} and serve ${topping}.`
             ]
       });
     }
@@ -169,7 +178,6 @@
     renderMeals(meals, append);
   }
 
-  // Override Generate & Generate More buttons cleanly
   ["btnGenerate", "btnGenerateMore"].forEach(id => {
     const btn = $(id);
     if (!btn) return;
@@ -182,7 +190,14 @@
     });
   });
 
-  // Expose helper globally so AI Scan can feed scanned ingredients right into it
+  // Also run once on load if #recipes already has cards so old template cards are replaced right away
+  window.addEventListener("DOMContentLoaded", () => {
+    const grid = $("recipes") || document.querySelector(".recipes-grid");
+    if (grid && grid.children.length > 0) {
+      triggerGenerate(false);
+    }
+  });
+
   window.mpdRenderDynamicFromIngredients = rawText => {
     const input = getIngredientInput();
     if (input) input.value = rawText;
